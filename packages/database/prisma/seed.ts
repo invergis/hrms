@@ -1,0 +1,315 @@
+/**
+ * Seeds the database with the exact demo data that shipped in the original
+ * localStorage app, so the migrated app looks identical on first run.
+ *
+ * Run with: pnpm db:seed
+ */
+import { PrismaClient, AppModule, DeletionState, PaymentMethod, PayrollStatus, ExpenseApprovalStatus, RevenuePaymentStatus, ReportStatus, BackupType, LogLevel } from "@prisma/client";
+import * as bcrypt from "bcrypt";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const company = await prisma.company.create({
+    data: {
+      name: "Invergis Technologies",
+      address: "120 Market Street, San Francisco, CA 94105",
+      email: "hello@invergis.com",
+      phone: "(415) 555-0100",
+      website: "https://invergis.com",
+      currency: "USD",
+      language: "English",
+      timezone: "America/Los_Angeles",
+    },
+  });
+
+  // ---- Roles + permission matrix (from roles[] / permissions{} in the old app) ----
+  const roleDefs = [
+    { key: "ROLE-01", name: "Administrator", description: "Full access to all modules and settings" },
+    { key: "ROLE-02", name: "HR Manager", description: "Manage employees, payroll, and reports" },
+    { key: "ROLE-03", name: "Finance Manager", description: "Manage expenses, revenue, and financial reports" },
+    { key: "ROLE-04", name: "Payroll Officer", description: "Process and review payroll runs" },
+    { key: "ROLE-05", name: "Employee", description: "View-only access to personal profile" },
+  ];
+
+  const permissionMatrix: Record<string, Partial<Record<AppModule, boolean>>> = {
+    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true },
+    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false },
+    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
+    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
+  };
+
+  const roleIdByKey: Record<string, string> = {};
+  for (const r of roleDefs) {
+    const role = await prisma.role.create({
+      data: { companyId: company.id, name: r.name, description: r.description },
+    });
+    roleIdByKey[r.key] = role.id;
+    const perms = permissionMatrix[r.key];
+    await prisma.rolePermission.createMany({
+      data: Object.entries(perms).map(([module, allowed]) => ({
+        roleId: role.id,
+        module: module as AppModule,
+        canView: !!allowed,
+        canEdit: !!allowed && r.key !== "ROLE-05",
+        canDelete: r.key === "ROLE-01",
+      })),
+    });
+  }
+
+  // ---- Employees (employees[] in the old app) ----
+  const employeeSeed = [
+    { name: "Sonika Gupta", initials: "SG", dept: "Engineering", title: "Software Engineer", employment: "FULL_TIME", email: "sonika.gupta@invergis.com", phone: "(415) 555-0142", startDate: "2023-03-13", status: "ACTIVE", salary: 16138, visa: "Not required" },
+    { name: "Marcus Hill", initials: "MH", dept: "Operations", title: "Operations Manager", employment: "FULL_TIME", email: "marcus.hill@invergis.com", phone: "(415) 555-0180", startDate: "2022-10-17", status: "ACTIVE", salary: 87000, visa: "Not required" },
+    { name: "Ava Rodriguez", initials: "AR", dept: "Engineering", title: "Senior Developer", employment: "FULL_TIME", email: "ava.rodriguez@invergis.com", phone: "(415) 555-0118", startDate: "2021-08-09", status: "ACTIVE", salary: 106320, visa: "Not required" },
+    { name: "Jordan Lee", initials: "JL", dept: "Sales", title: "Account Executive", employment: "FULL_TIME", email: "jordan.lee@invergis.com", phone: "(415) 555-0166", startDate: "2023-01-23", status: "ACTIVE", salary: 91200, visa: "Not required" },
+    { name: "Priya Shah", initials: "PS", dept: "Finance", title: "Financial Analyst", employment: "FULL_TIME", email: "priya.shah@invergis.com", phone: "(415) 555-0125", startDate: "2024-02-05", status: "ACTIVE", salary: 78960, visa: "Not required" },
+    { name: "Daniel Morgan", initials: "DM", dept: "Operations", title: "Delivery Lead", employment: "FULL_TIME", email: "daniel.morgan@invergis.com", phone: "(415) 555-0134", startDate: "2020-06-15", status: "ACTIVE", salary: 147422, visa: "Not required" },
+    { name: "Emily Chen", initials: "EC", dept: "Engineering", title: "QA Engineer", employment: "CONTRACT", email: "emily.chen@invergis.com", phone: "(415) 555-0193", startDate: "2025-01-06", status: "INACTIVE", salary: 50400, visa: "H-1B" },
+    { name: "Noah Brown", initials: "NB", dept: "Sales", title: "Sales Associate", employment: "PART_TIME", email: "noah.brown@invergis.com", phone: "(415) 555-0171", startDate: "2025-03-03", status: "INACTIVE", salary: 21600, visa: "Not required" },
+  ] as const;
+
+  const employees = [];
+  for (let i = 0; i < employeeSeed.length; i++) {
+    const e = employeeSeed[i];
+    const employee = await prisma.employee.create({
+      data: {
+        companyId: company.id,
+        employeeCode: `INV-${String(101 + i).padStart(3, "0")}`,
+        name: e.name,
+        initials: e.initials,
+        gender: i % 2 ? "Male" : "Female",
+        dob: new Date(`${1987 + i}-0${(i % 8) + 1}-15`),
+        ssn: `XXX-XX-${String(3100 + i).slice(-4)}`, // already masked in source data
+        title: e.title,
+        department: e.dept,
+        employment: e.employment as any,
+        email: e.email,
+        phone: e.phone,
+        address: `${120 + i} Market Street, San Francisco, CA 94105`,
+        startDate: new Date(e.startDate),
+        status: e.status as any,
+        annualSalary: e.salary,
+        visa: e.visa,
+        emergencyContact: `Emergency contact on file · (415) 555-${String(2100 + i).slice(-4)}`,
+      },
+    });
+    employees.push(employee);
+  }
+
+  // ---- Admin user (currentUser = {name:'David Adams', role:'Administrator'}) ----
+  const passwordHash = await bcrypt.hash("ChangeMe!123", 12);
+  const adminUser = await prisma.user.create({
+    data: {
+      companyId: company.id,
+      name: "David Adams",
+      email: "david.adams@invergis.com",
+      passwordHash,
+      roleId: roleIdByKey["ROLE-01"],
+    },
+  });
+
+  // ---- Payroll (payroll[] in the old app) ----
+  const payrollSeed = [
+    { code: "PR-1001", emp: 0, dept: "Engineering", periodStart: "2026-07-01", periodEnd: "2026-07-15", date: "2026-07-16", hours: 80, ot: 2, rate: 26, bonus: 0, commission: 0, allowance: 50, tax: 310, insurance: 90, retirement: 60, other: 0, employer: 180, method: "BANK_TRANSFER", bankRef: "TRX-77120", status: "PAID" },
+    { code: "PR-1002", emp: 1, dept: "Operations", periodStart: "2026-07-01", periodEnd: "2026-07-15", date: "2026-07-16", hours: 80, ot: 0, rate: 41.5, bonus: 200, commission: 0, allowance: 0, tax: 520, insurance: 120, retirement: 110, other: 0, employer: 260, method: "BANK_TRANSFER", bankRef: "TRX-77121", status: "PAID" },
+    { code: "PR-1003", emp: 2, dept: "Engineering", periodStart: "2026-07-01", periodEnd: "2026-07-15", date: "2026-07-16", hours: 80, ot: 4, rate: 51, bonus: 400, commission: 0, allowance: 0, tax: 690, insurance: 140, retirement: 150, other: 0, employer: 330, method: "BANK_TRANSFER", bankRef: "TRX-77122", status: "PENDING" },
+    { code: "PR-1004", emp: 3, dept: "Sales", periodStart: "2026-07-01", periodEnd: "2026-07-15", date: "2026-07-16", hours: 80, ot: 0, rate: 36, bonus: 0, commission: 650, allowance: 0, tax: 480, insurance: 100, retirement: 90, other: 0, employer: 230, method: "CHECK", checkNumber: "10245", status: "PAID" },
+    { code: "PR-1005", emp: 4, dept: "Finance", periodStart: "2026-07-01", periodEnd: "2026-07-15", date: "2026-07-16", hours: 80, ot: 0, rate: 33, bonus: 0, commission: 0, allowance: 0, tax: 420, insurance: 95, retirement: 80, other: 0, employer: 200, method: "BANK_TRANSFER", bankRef: "TRX-77124", status: "DRAFT" },
+    { code: "PR-1006", emp: 5, dept: "Operations", periodStart: "2026-06-16", periodEnd: "2026-06-30", date: "2026-07-01", hours: 80, ot: 6, rate: 62, bonus: 0, commission: 0, allowance: 0, tax: 980, insurance: 160, retirement: 210, other: 0, employer: 420, method: "BANK_TRANSFER", bankRef: "TRX-76890", status: "PAID" },
+  ] as const;
+
+  for (const p of payrollSeed) {
+    const gross = p.hours * p.rate + p.ot * p.rate * 1.5;
+    const net = gross + p.bonus + p.commission + p.allowance - p.tax - p.insurance - p.retirement - p.other;
+    const expense = gross + p.employer;
+    await prisma.payrollRecord.create({
+      data: {
+        payrollCode: p.code,
+        employeeId: employees[p.emp].id,
+        department: p.dept,
+        periodStart: new Date(p.periodStart),
+        periodEnd: new Date(p.periodEnd),
+        payrollDate: new Date(p.date),
+        hours: p.hours,
+        overtimeHours: p.ot,
+        rate: p.rate,
+        bonus: p.bonus,
+        commission: p.commission,
+        allowance: p.allowance,
+        tax: p.tax,
+        insurance: p.insurance,
+        retirement: p.retirement,
+        otherDeductions: p.other,
+        employerLiability: p.employer,
+        grossPay: gross,
+        netPay: net,
+        payrollExpense: expense,
+        method: p.method as PaymentMethod,
+        checkNumber: "checkNumber" in p ? p.checkNumber : null,
+        bankRef: "bankRef" in p ? p.bankRef : null,
+        status: p.status as PayrollStatus,
+      },
+    });
+  }
+
+  // ---- Expenses (expenses[] in the old app) ----
+  const expenseSeed = [
+    { code: "EX-5001", emp: 0, dept: "Engineering", cat: "Software", vendor: "GitHub", amount: 180, status: "PAID", method: "COMPANY_CARD", client: "Northwind Retail", project: "Atlas Redesign", date: "2026-06-04", desc: "Annual GitHub Enterprise seat" },
+    { code: "EX-5002", emp: 1, dept: "Operations", cat: "Travel", vendor: "Delta Airlines", amount: 640, status: "APPROVED", method: "CREDIT_CARD", client: "Summit Logistics", date: "2026-06-10", desc: "Flight to client site visit" },
+    { code: "EX-5003", emp: 2, dept: "Engineering", cat: "Hardware", vendor: "Apple Store", amount: 2100, status: "PAID", method: "COMPANY_CARD", date: "2026-06-18", desc: "Replacement laptop for senior developer" },
+    { code: "EX-5004", emp: 3, dept: "Sales", cat: "Meals", vendor: "The Capital Grille", amount: 145, status: "PENDING", method: "CREDIT_CARD", client: "Northwind Retail", date: "2026-07-02", desc: "Client dinner" },
+    { code: "EX-5005", emp: 4, dept: "Finance", cat: "Training", vendor: "Coursera", amount: 299, status: "APPROVED", method: "COMPANY_CARD", date: "2026-07-05", desc: "Financial modeling certification course" },
+    { code: "EX-5006", emp: 5, dept: "Operations", cat: "Accommodation", vendor: "Marriott", amount: 520, status: "PAID", method: "COMPANY_CARD", client: "Summit Logistics", date: "2026-07-08", desc: "Two-night stay for vendor negotiation" },
+    { code: "EX-5007", emp: 6, dept: "Engineering", cat: "Software", vendor: "JetBrains", amount: 249, status: "PENDING", method: "COMPANY_CARD", date: "2026-07-12", desc: "IDE license renewal" },
+    { code: "EX-5008", emp: 7, dept: "Sales", cat: "Transportation", vendor: "Uber", amount: 38, status: "APPROVED", method: "CASH", client: "Jordan Lee", date: "2026-07-14", desc: "Client meeting rideshare" },
+    { code: "EX-5009", emp: 0, dept: "Engineering", cat: "Recruitment", vendor: "LinkedIn", amount: 400, status: "REJECTED", method: "BANK_TRANSFER", date: "2026-07-16", desc: "Job posting boost for open role" },
+    { code: "EX-5010", emp: 2, dept: "Engineering", cat: "Certification", vendor: "AWS Training", amount: 175, status: "PAID", method: "COMPANY_CARD", date: "2026-07-18", desc: "Cloud practitioner exam fee" },
+    { code: "EX-5011", emp: 1, dept: "Operations", cat: "Office Supplies", vendor: "Staples", amount: 64, status: "APPROVED", method: "CASH", date: "2026-07-20", desc: "Printer supplies for team" },
+    { code: "EX-5012", emp: 4, dept: "Finance", cat: "Utilities", vendor: "Comcast Business", amount: 210, status: "PAID", method: "BANK_TRANSFER", date: "2026-07-22", desc: "Office internet, monthly bill" },
+  ] as const;
+
+  for (const x of expenseSeed) {
+    await prisma.expenseRecord.create({
+      data: {
+        expenseCode: x.code,
+        employeeId: employees[x.emp].id,
+        department: x.dept,
+        category: x.cat,
+        vendor: x.vendor,
+        amount: x.amount,
+        currency: "USD",
+        description: x.desc,
+        approvalStatus: x.status as ExpenseApprovalStatus,
+        approvedById: x.status !== "PENDING" ? adminUser.id : null,
+        paymentMethod: x.method as PaymentMethod,
+        project: "project" in x ? x.project : null,
+        client: "client" in x ? x.client : null,
+        expenseDate: new Date(x.date),
+      },
+    });
+  }
+
+  // ---- Revenue (revenue[] in the old app) ----
+  const revenueSeed = [
+    { code: "RV-9001", emp: 2, dept: "Engineering", client: "Northwind Retail", project: "Atlas Redesign", invoiceNumber: "INV-3001", invoiceDate: "2026-06-05", dueDate: "2026-06-20", hours: 80, rate: 95, status: "PAID", receivedDate: "2026-06-18", received: 7600, method: "BANK_TRANSFER", tax: 0, discount: 0 },
+    { code: "RV-9002", emp: 3, dept: "Sales", client: "Summit Logistics", project: "Onboarding rollout", invoiceNumber: "INV-3002", invoiceDate: "2026-06-12", dueDate: "2026-06-27", hours: 60, rate: 110, status: "PAID", receivedDate: "2026-06-25", received: 6600, method: "CHEQUE", tax: 0, discount: 0 },
+    { code: "RV-9003", emp: 5, dept: "Operations", client: "Harbor & Co", project: "Fleet optimization", invoiceNumber: "INV-3003", invoiceDate: "2026-06-20", dueDate: "2026-07-05", hours: 100, rate: 120, status: "PARTIALLY_PAID", receivedDate: "2026-07-01", received: 6000, method: "BANK_TRANSFER", tax: 300, discount: 0 },
+    { code: "RV-9004", emp: 1, dept: "Operations", client: "Bright Path Media", project: "Vendor consolidation", invoiceNumber: "INV-3004", invoiceDate: "2026-07-02", dueDate: "2026-07-17", hours: 70, rate: 105, status: "PENDING", received: 0, method: "BANK_TRANSFER", tax: 0, discount: 100 },
+    { code: "RV-9005", emp: 4, dept: "Finance", client: "Northwind Retail", project: "Financial audit", invoiceNumber: "INV-3005", invoiceDate: "2026-07-08", dueDate: "2026-07-23", hours: 50, rate: 130, status: "OVERDUE", received: 0, method: "ONLINE_PAYMENT", tax: 150, discount: 0 },
+    { code: "RV-9006", emp: 2, dept: "Engineering", client: "Summit Logistics", project: "Atlas Redesign", invoiceNumber: "INV-3006", invoiceDate: "2026-07-15", dueDate: "2026-07-30", hours: 64, rate: 95, status: "PAID", receivedDate: "2026-07-22", received: 6080, method: "CREDIT_CARD", tax: 0, discount: 0 },
+  ] as const;
+
+  for (const r of revenueSeed) {
+    const revenueAmount = r.hours * r.rate;
+    const netRevenue = revenueAmount - r.discount - r.tax;
+    const outstanding = Math.max(0, revenueAmount - r.received);
+    await prisma.revenueRecord.create({
+      data: {
+        revenueCode: r.code,
+        employeeId: employees[r.emp].id,
+        department: r.dept,
+        client: r.client,
+        project: r.project,
+        invoiceNumber: r.invoiceNumber,
+        invoiceDate: new Date(r.invoiceDate),
+        dueDate: new Date(r.dueDate),
+        hoursWorked: r.hours,
+        billingRate: r.rate,
+        currency: "USD",
+        paymentStatus: r.status as RevenuePaymentStatus,
+        receivedDate: "receivedDate" in r ? new Date(r.receivedDate) : null,
+        amountReceived: r.received,
+        paymentMethod: r.method as PaymentMethod,
+        taxAmount: r.tax,
+        discount: r.discount,
+        revenueAmount,
+        netRevenue,
+        outstandingAmount: outstanding,
+      },
+    });
+  }
+
+  // ---- Reports (reports[] in the old app) ----
+  await prisma.report.createMany({
+    data: [
+      {
+        companyId: company.id,
+        reportCode: "RPT-7001",
+        name: "July payroll summary",
+        type: "Payroll Report",
+        generatedById: adminUser.id,
+        dateFrom: new Date("2026-07-01"),
+        dateTo: new Date("2026-07-31"),
+        groupBy: "Department",
+        sortBy: "Newest",
+        includeCharts: true,
+        includeSummary: true,
+        includeDetailed: true,
+        status: ReportStatus.GENERATED,
+      },
+      {
+        companyId: company.id,
+        reportCode: "RPT-7002",
+        name: "Q3 client revenue",
+        type: "Client Report",
+        generatedById: adminUser.id,
+        dateFrom: new Date("2026-06-01"),
+        dateTo: new Date("2026-07-31"),
+        groupBy: "Client",
+        sortBy: "Newest",
+        includeCharts: true,
+        includeSummary: true,
+        includeDetailed: false,
+        status: ReportStatus.GENERATED,
+      },
+    ],
+  });
+
+  // ---- Settings singletons ----
+  await prisma.payrollSettings.create({
+    data: { companyId: company.id, frequency: "Monthly", payDay: 1, overtimeRate: 1.5, taxRate: 22, currency: "USD", autoApprove: false },
+  });
+  await prisma.expenseSettings.create({
+    data: { companyId: company.id, threshold: 500, currency: "USD", receiptRequired: true, categories: ["Travel", "Software", "Training", "Meals", "Office Supplies", "Equipment"] },
+  });
+  await prisma.revenueSettings.create({
+    data: { companyId: company.id, invoicePrefix: "INV", paymentTerms: "Net 30", taxRate: 8.5, lateFeeRate: 1.5 },
+  });
+  await prisma.emailSettings.create({
+    data: { companyId: company.id, host: "smtp.invergis.com", port: 587, username: "notifications@invergis.com", passwordSecretRef: "secretsmanager://invergis/smtp-password", fromAddress: "no-reply@invergis.com", fromName: "Invergis Payroll", tls: true },
+  });
+  await prisma.smsSettings.create({
+    data: { companyId: company.id, provider: "Twilio", apiKeySecretRef: "secretsmanager://invergis/twilio-api-key", senderId: "INVERGIS", enabled: true },
+  });
+  await prisma.securitySettings.create({
+    data: { companyId: company.id, twoFactorRequired: true, minPasswordLength: 10, passwordExpiryDays: 90, sessionTimeoutMinutes: 30, maxLoginAttempts: 5, ipAllowList: [] },
+  });
+
+  // ---- Notification toggles (notificationSettings[] in the old app) ----
+  await prisma.notificationSetting.createMany({
+    data: [
+      { companyId: company.id, key: "payrollProcessed", label: "Payroll processed", description: "Notify when a payroll run is completed", enabled: true },
+      { companyId: company.id, key: "expenseSubmitted", label: "Expense submitted", description: "Notify when an employee submits a new expense", enabled: true },
+      { companyId: company.id, key: "expenseApproved", label: "Expense approved or rejected", description: "Notify the submitter of the outcome", enabled: true },
+      { companyId: company.id, key: "invoiceReceived", label: "Invoice payment received", description: "Notify when a client payment is recorded", enabled: true },
+      { companyId: company.id, key: "invoiceOverdue", label: "Invoice overdue", description: "Notify when an invoice passes its due date", enabled: true },
+      { companyId: company.id, key: "newEmployee", label: "New employee added", description: "Notify HR when a new employee is onboarded", enabled: false },
+      { companyId: company.id, key: "weeklySummary", label: "Weekly summary email", description: "Send a weekly profitability digest", enabled: true },
+      { companyId: company.id, key: "systemAlerts", label: "System alerts", description: "Notify on backup failures and system errors", enabled: true },
+    ],
+  });
+
+  console.log("Seed complete.");
+  console.log(`Admin login: ${adminUser.email} / ChangeMe!123 (change on first login)`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

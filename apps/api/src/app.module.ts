@@ -1,0 +1,33 @@
+import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { ConfigModule } from "@nestjs/config";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { PrismaModule } from "./prisma/prisma.module";
+import { AuthModule } from "./auth/auth.module";
+import { UsersModule } from "./users/users.module";
+import { AuditModule } from "./audit/audit.module";
+import { DashboardModule } from "./dashboard/dashboard.module";
+import { JwtAuthGuard } from "./auth/guards/jwt-auth.guard";
+import { RolesGuard } from "./auth/guards/roles.guard";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]), // global rate limit; auth endpoints tighten further
+    PrismaModule,
+    AuthModule,
+    UsersModule,
+    AuditModule,
+    DashboardModule,
+    // Next modules land here in this order, one at a time:
+    // EmployeesModule, PayrollModule, ExpensesModule, RevenueModule,
+    // ReportsModule, SettingsModule, AiModule
+  ],
+  providers: [
+    // Applied globally: every route requires a valid JWT unless marked @Public(),
+    // and every route enforcing @Roles(...)/@RequirePermission(...) gets checked.
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
+})
+export class AppModule {}

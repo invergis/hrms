@@ -1,0 +1,60 @@
+# Invergis HRMS — Migration Plan
+
+Source: single-file HTML/CSS/Bootstrap/JS app (`Invergis - Payroll & Profitability`),
+1,142 lines, state held in-memory/`localStorage`, no backend.
+
+Target: Next.js 15 (App Router) + NestJS + PostgreSQL/Prisma + Redis + BullMQ +
+Auth.js/JWT/RBAC/MFA + AWS S3 + OpenAI, as a Turborepo monorepo.
+
+Following the module order specified in the migration brief. Each module is
+built, and should be reviewed/run, before the next one starts.
+
+| # | Module | Status | Notes |
+|---|--------|--------|-------|
+| 1 | Project Setup | **Done** | Monorepo, full Prisma schema, seed data, env template |
+| 2 | Authentication | **Done** | Login, MFA (TOTP), forgot/reset password, JWT + refresh rotation, RBAC guard, protected routes/middleware, audit log on login/reset |
+| 3 | Dashboard | **Done** | Summary cards, 6-month payroll/revenue/profit chart (Recharts), top-performers ranking — all served from real DB queries via a new `DashboardModule` |
+| 4 | Employee Management | Not started | Directory, profile view/edit, soft/permanent delete with reason capture, bulk delete, photo upload to S3 |
+| 5 | Payroll | Not started | Payroll runs, `calcPayroll()` logic (already ported to `packages/shared`), check/bank ref, status workflow |
+| 6 | Attendance | **Skipped** | Not present in the source HTML app — no existing implementation to migrate |
+| 7 | Leave Management | **Skipped** | Not present in the source HTML app |
+| 8 | Recruitment | **Skipped** | Not present in the source HTML app |
+| 9 | Performance | **Skipped** | Not present in the source HTML app |
+| 10 | Expenses | Not started | Categories, approval workflow, receipt upload to S3 |
+| 11 | Revenue | Not started | Invoicing, `computeRevenueTotals()` logic (already ported), payment status |
+| 12 | Reports | Not started | Saved report configs, generation, export |
+| 13 | Settings | Not started | Company, Payroll/Expense/Revenue settings, Email/SMS (secrets-manager-backed), Notifications, Roles & Permissions, Security, Backups, System Logs, Audit Log |
+| 14 | AI Assistant | Not started | OpenAI integration: HR/Payroll/Policy assistants, report generator, resume parser, RAG knowledge base (pgvector) |
+| 15 | Testing | Not started | |
+| 16 | Deployment | Not started | |
+
+Modules 6–9 were skipped by explicit decision: the source HTML app never had
+Attendance/Leave/Recruitment/Performance functionality, so there was nothing
+to migrate. They can be added later as net-new modules if wanted.
+
+## What's in this drop
+
+```
+invergis-hrms/
+├── apps/
+│   ├── web/        Next.js 15 app — auth pages + protected route shell
+│   └── api/         NestJS app — auth module, Prisma/audit/users modules
+├── packages/
+│   ├── database/    Prisma schema + seed script (all existing demo data)
+│   └── shared/       Zod schemas + calculation logic ported from the old app
+└── docs/
+```
+
+## Running it locally
+
+```bash
+pnpm install
+cp .env.example .env        # fill in DATABASE_URL, JWT secrets, etc.
+pnpm db:migrate              # creates tables from schema.prisma
+pnpm db:seed                  # loads the original demo data
+pnpm dev                       # runs web (:3000) + api (:4000) together
+```
+
+Default seeded login: `david.adams@invergis.com` / `ChangeMe!123` (MFA disabled
+by default in seed data — enable via `mfaEnabled` on the User row to test the
+MFA step).

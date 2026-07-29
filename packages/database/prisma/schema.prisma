@@ -1,0 +1,576 @@
+// ============================================================================
+// Invergis HRMS — Prisma schema
+//
+// Derived directly from the data structures in the original localStorage app:
+// employees[], payroll[], expenses[], revenue[], reports[], companySettings,
+// payrollSettings, expenseSettings, revenueSettings, emailSettings,
+// smsSettings, notificationSettings[], roles[], permissions{}, securitySettings,
+// backups[], systemLogs[], auditLogs[].
+//
+// Array-index foreign keys (e.g. payroll[i].employeeIndex) are replaced with
+// real relational foreign keys (employeeId referencing Employee.id).
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Company / tenant
+// ---------------------------------------------------------------------------
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String   @default("Invergis Technologies")
+  address   String?
+  email     String?
+  phone     String?
+  website   String?
+  currency  String   @default("USD")
+  language  String   @default("English")
+  timezone  String   @default("America/Los_Angeles")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users             User[]
+  employees         Employee[]
+  payrollSettings   PayrollSettings?
+  expenseSettings   ExpenseSettings?
+  revenueSettings   RevenueSettings?
+  emailSettings     EmailSettings?
+  smsSettings       SmsSettings?
+  securitySettings  SecuritySettings?
+  notificationTypes NotificationSetting[]
+  roles             Role[]
+  backups           Backup[]
+  systemLogs        SystemLog[]
+  auditLogs         AuditLog[]
+  reports           Report[]
+
+  @@map("companies")
+}
+
+// ---------------------------------------------------------------------------
+// Auth / RBAC
+// (currentUser = {name, role} in the old app becomes a real User + Role)
+// ---------------------------------------------------------------------------
+
+model User {
+  id                String    @id @default(cuid())
+  companyId         String
+  company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name              String
+  email             String    @unique
+  passwordHash      String
+  roleId            String
+  role              Role      @relation(fields: [roleId], references: [id])
+  employeeId        String?   @unique
+  employee          Employee? @relation(fields: [employeeId], references: [id])
+
+  // MFA
+  mfaEnabled        Boolean   @default(false)
+  mfaSecret         String? // encrypted TOTP secret
+
+  // Refresh token rotation
+  refreshTokenHash  String?
+  refreshTokenExpiresAt DateTime?
+
+  // Password reset
+  resetToken        String?
+  resetTokenExpiresAt DateTime?
+
+  // Login attempt tracking (backs securitySettings.loginAttempts)
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  generatedReports  Report[]  @relation("ReportGeneratedBy")
+  auditLogEntries   AuditLog[]
+  sessions          Session[]
+
+  @@index([companyId])
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// roles[] in the old app: {id, name, description, users}
+model Role {
+  id          String       @id @default(cuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String // Administrator, HR Manager, Finance Manager, Payroll Officer, Employee
+  description String?
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([companyId, name])
+  @@map("roles")
+}
+
+enum AppModule {
+  DASHBOARD
+  EMPLOYEES
+  PAYROLL
+  EXPENSES
+  REVENUE
+  REPORTS
+  SETTINGS
+}
+
+// permissions{} matrix in the old app: permissions[roleId][module] = boolean
+model RolePermission {
+  id       String    @id @default(cuid())
+  roleId   String
+  role     Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module   AppModule
+  canView  Boolean   @default(false)
+  canEdit  Boolean   @default(false)
+  canDelete Boolean  @default(false)
+
+  @@unique([roleId, module])
+  @@map("role_permissions")
+}
+
+// ---------------------------------------------------------------------------
+// Employees
+// ---------------------------------------------------------------------------
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+}
+
+// Soft/permanent delete states from the old app's delete-employee feature
+enum DeletionState {
+  NONE
+  SOFT
+  PERMANENT
+}
+
+model Employee {
+  id                String          @id @default(cuid())
+  companyId         String
+  company           Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeCode      String // e.g. EMP-1001 (was employeeId string field)
+  name              String
+  initials          String
+  gender            String?
+  dob               DateTime?
+  ssn               String? // MUST be encrypted at the application layer / column-level encryption
+  title             String?
+  department         String
+  employment        EmploymentType  @default(FULL_TIME)
+  email             String?
+  phone             String?
+  address           String?
+  startDate         DateTime?
+  status            EmployeeStatus  @default(ACTIVE)
+  annualSalary      Decimal         @db.Decimal(12, 2)
+  visa              String?
+  emergencyContact  String?
+  photoS3Key        String? // AWS S3 object key for the employee photo
+
+  deleted           DeletionState   @default(NONE)
+  deletionReason    String?
+  deletedAt         DateTime?
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  userAccount       User?
+  payrollRecords    PayrollRecord[]
+  expenseRecords    ExpenseRecord[]
+  revenueRecords    RevenueRecord[]
+  reports           Report[]
+
+  @@unique([companyId, employeeCode])
+  @@index([companyId, status])
+  @@map("employees")
+}
+
+// ---------------------------------------------------------------------------
+// Payroll
+// ---------------------------------------------------------------------------
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CHECK
+  CASH
+  CREDIT_CARD
+  COMPANY_CARD
+  ONLINE_PAYMENT
+  CHEQUE
+}
+
+enum PayrollStatus {
+  DRAFT
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model PayrollRecord {
+  id                 String        @id @default(cuid())
+  payrollCode        String // e.g. PR-1001
+  employeeId         String
+  employee           Employee      @relation(fields: [employeeId], references: [id])
+  department         String
+  periodStart        DateTime
+  periodEnd          DateTime
+  payrollDate        DateTime
+  hours              Decimal       @db.Decimal(8, 2) @default(0)
+  overtimeHours      Decimal       @db.Decimal(8, 2) @default(0)
+  rate               Decimal       @db.Decimal(10, 2)
+  bonus              Decimal       @db.Decimal(10, 2) @default(0)
+  commission         Decimal       @db.Decimal(10, 2) @default(0)
+  allowance          Decimal       @db.Decimal(10, 2) @default(0)
+  tax                Decimal       @db.Decimal(10, 2) @default(0)
+  insurance          Decimal       @db.Decimal(10, 2) @default(0)
+  retirement         Decimal       @db.Decimal(10, 2) @default(0)
+  otherDeductions    Decimal       @db.Decimal(10, 2) @default(0)
+  employerLiability  Decimal       @db.Decimal(10, 2) @default(0)
+
+  // Persisted (not just derived) so history is stable even if calc logic changes later
+  grossPay           Decimal       @db.Decimal(12, 2)
+  netPay             Decimal       @db.Decimal(12, 2)
+  payrollExpense     Decimal       @db.Decimal(12, 2)
+
+  method             PaymentMethod @default(BANK_TRANSFER)
+  checkNumber        String?
+  bankRef            String?
+  status             PayrollStatus @default(DRAFT)
+  notes              String?
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@unique([employeeId, payrollCode])
+  @@index([employeeId])
+  @@index([periodStart, periodEnd])
+  @@map("payroll_records")
+}
+
+// ---------------------------------------------------------------------------
+// Expenses
+// ---------------------------------------------------------------------------
+
+enum ExpenseApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+model ExpenseRecord {
+  id             String                 @id @default(cuid())
+  expenseCode    String // e.g. EX-5001
+  employeeId     String
+  employee       Employee               @relation(fields: [employeeId], references: [id])
+  department     String
+  category       String // Equipment, Travel, Training, Recruitment, Visa, Insurance, Medical,
+                          // Office Supplies, Software, Hardware, Laptop, Phone, Bonus, Meals,
+                          // Transportation, Accommodation, Certification, Utilities, Miscellaneous
+  vendor         String
+  amount         Decimal                @db.Decimal(12, 2)
+  currency       String                 @default("USD")
+  description    String?
+  receiptS3Key   String? // AWS S3 object key for the uploaded receipt
+  approvalStatus ExpenseApprovalStatus  @default(PENDING)
+  approvedById   String?
+  paymentMethod  PaymentMethod
+  project        String?
+  client         String?
+  notes          String?
+  expenseDate    DateTime
+
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@index([employeeId])
+  @@index([expenseDate])
+  @@map("expense_records")
+}
+
+// ---------------------------------------------------------------------------
+// Revenue
+// ---------------------------------------------------------------------------
+
+enum RevenuePaymentStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model RevenueRecord {
+  id                String                @id @default(cuid())
+  revenueCode       String // e.g. RV-9001
+  employeeId        String
+  employee          Employee              @relation(fields: [employeeId], references: [id])
+  department        String
+  client            String
+  project           String?
+  invoiceNumber     String
+  invoiceDate       DateTime
+  dueDate           DateTime?
+  hoursWorked       Decimal               @db.Decimal(8, 2)
+  billingRate       Decimal               @db.Decimal(10, 2)
+  currency          String                @default("USD")
+  paymentStatus     RevenuePaymentStatus  @default(PENDING)
+  receivedDate      DateTime?
+  amountReceived    Decimal               @db.Decimal(12, 2) @default(0)
+  paymentMethod     PaymentMethod
+  taxAmount         Decimal               @db.Decimal(10, 2) @default(0)
+  discount          Decimal               @db.Decimal(10, 2) @default(0)
+
+  // Persisted derived totals (revenueAmount, netRevenue, outstandingAmount in the old app)
+  revenueAmount     Decimal               @db.Decimal(12, 2)
+  netRevenue        Decimal               @db.Decimal(12, 2)
+  outstandingAmount Decimal               @db.Decimal(12, 2)
+
+  description       String?
+  notes             String?
+
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  @@index([employeeId])
+  @@index([invoiceDate])
+  @@map("revenue_records")
+}
+
+// ---------------------------------------------------------------------------
+// Reports (saved report configurations, as in the old reports[] array)
+// ---------------------------------------------------------------------------
+
+enum ReportStatus {
+  DRAFT
+  GENERATED
+  SCHEDULED
+}
+
+model Report {
+  id              String       @id @default(cuid())
+  companyId       String
+  company         Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reportCode      String // e.g. RPT-7001
+  name            String
+  type            String // Employee/Payroll/Expense/Revenue/Profit/Department/Client/Project/
+                          // Attendance/Leave/Monthly/Quarterly/Yearly/Custom Date Range Report
+  generatedAt     DateTime     @default(now())
+  generatedById   String
+  generatedBy     User         @relation("ReportGeneratedBy", fields: [generatedById], references: [id])
+  dateFrom        DateTime?
+  dateTo          DateTime?
+  department      String?
+  employeeId      String?
+  employee        Employee?    @relation(fields: [employeeId], references: [id])
+  client          String?
+  project         String?
+  payPeriod       String?
+  expenseCategory String?
+  revenueStatus   String?
+  groupBy         String?
+  sortBy          String?
+  includeCharts   Boolean      @default(true)
+  includeSummary  Boolean      @default(true)
+  includeDetailed Boolean      @default(true)
+  status          ReportStatus @default(GENERATED)
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([companyId])
+  @@map("reports")
+}
+
+// ---------------------------------------------------------------------------
+// Settings (each was a single object in the old app — modeled as
+// one-row-per-company config tables)
+// ---------------------------------------------------------------------------
+
+model PayrollSettings {
+  id           String  @id @default(cuid())
+  companyId    String  @unique
+  company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  frequency    String  @default("Monthly")
+  payDay       Int     @default(1)
+  overtimeRate Decimal @db.Decimal(4, 2) @default(1.5)
+  taxRate      Decimal @db.Decimal(5, 2) @default(22)
+  currency     String  @default("USD")
+  autoApprove  Boolean @default(false)
+
+  @@map("payroll_settings")
+}
+
+model ExpenseSettings {
+  id         String  @id @default(cuid())
+  companyId  String  @unique
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  threshold  Decimal @db.Decimal(12, 2) @default(500)
+  currency   String  @default("USD")
+  receiptRequired Boolean @default(true)
+  categories String[] // Travel, Software, Training, Meals, Office Supplies, Equipment, ...
+
+  @@map("expense_settings")
+}
+
+model RevenueSettings {
+  id            String  @id @default(cuid())
+  companyId     String  @unique
+  company       Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoicePrefix String  @default("INV")
+  paymentTerms  String  @default("Net 30")
+  taxRate       Decimal @db.Decimal(5, 2) @default(8.5)
+  lateFeeRate   Decimal @db.Decimal(5, 2) @default(1.5)
+
+  @@map("revenue_settings")
+}
+
+model EmailSettings {
+  id       String  @id @default(cuid())
+  companyId String @unique
+  company  Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  host     String
+  port     Int     @default(587)
+  username String
+  // Never store plaintext SMTP credentials — this holds a reference to a secret
+  // in a secrets manager (AWS Secrets Manager / SSM Parameter Store), not the value itself.
+  passwordSecretRef String
+  fromAddress String
+  fromName String
+  tls      Boolean @default(true)
+
+  @@map("email_settings")
+}
+
+model SmsSettings {
+  id        String  @id @default(cuid())
+  companyId String  @unique
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  provider  String  @default("Twilio")
+  // Reference to a secret, never the raw API key
+  apiKeySecretRef String
+  senderId  String
+  enabled   Boolean @default(true)
+
+  @@map("sms_settings")
+}
+
+model NotificationSetting {
+  id          String  @id @default(cuid())
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  key         String // payrollProcessed, expenseSubmitted, expenseApproved, invoiceReceived,
+                      // invoiceOverdue, newEmployee, weeklySummary, systemAlerts
+  label       String
+  description String?
+  enabled     Boolean @default(true)
+
+  @@unique([companyId, key])
+  @@map("notification_settings")
+}
+
+model SecuritySettings {
+  id              String  @id @default(cuid())
+  companyId       String  @unique
+  company         Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  twoFactorRequired Boolean @default(true)
+  minPasswordLength Int    @default(10)
+  passwordExpiryDays Int   @default(90)
+  sessionTimeoutMinutes Int @default(30)
+  maxLoginAttempts Int    @default(5)
+  ipAllowList     String[] @default([])
+
+  @@map("security_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Backups / logs
+// ---------------------------------------------------------------------------
+
+enum BackupType {
+  AUTOMATIC
+  MANUAL
+}
+
+model Backup {
+  id         String     @id @default(cuid())
+  companyId  String
+  company    Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  backupCode String // e.g. BKP-1042
+  type       BackupType @default(AUTOMATIC)
+  sizeBytes  BigInt
+  s3Key      String
+  createdAt  DateTime   @default(now())
+
+  @@map("backups")
+}
+
+enum LogLevel {
+  INFO
+  WARNING
+  ERROR
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  level     LogLevel @default(INFO)
+  source    String // Payroll, Backup, Email, Auth, Expenses, Revenue, ...
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@map("system_logs")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String // Created, Updated, Approved, Deleted, Restored, Soft-Deleted, Permanently Deleted, ...
+  module    String // Employees, Payroll, Expenses, Revenue, Reports, Settings
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@map("audit_logs")
+}
