@@ -33,20 +33,20 @@ export interface TopPerformer {
 export function useDashboardSummary() {
   return useQuery({
     queryKey: ["dashboard", "summary"],
-    queryFn: () => apiFetchClient<DashboardSummary>("/api/dashboard/summary"),
+    queryFn: () => apiFetchClient.get<DashboardSummary>("/api/dashboard/summary"),
   });
 }
 
 export function useMonthlyPerformance() {
   return useQuery({
     queryKey: ["dashboard", "monthly-performance"],
-    queryFn: () => apiFetchClient<MonthlyPerformance[]>("/api/dashboard/monthly-performance"),
+    queryFn: () => apiFetchClient.get<MonthlyPerformance[]>("/api/dashboard/monthly-performance"),
   });
 }
 
 export function useTopPerformers() {
   return useQuery({
     queryKey: ["dashboard", "top-performers"],
-    queryFn: () => apiFetchClient<TopPerformer[]>("/api/dashboard/top-performers"),
+    queryFn: () => apiFetchClient.get<TopPerformer[]>("/api/dashboard/top-performers"),
   });
 }

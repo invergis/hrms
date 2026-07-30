@@ -13,10 +13,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <aside className="w-60 border-r border-border bg-white p-4">
         <div className="mb-6 text-sm font-semibold">Invergis HRMS</div>
         <nav className="space-y-1 text-sm">
-          <a href="/dashboard" className="block rounded-md px-3 py-2 font-medium text-primary">
+          <a href="/dashboard" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
             Dashboard
           </a>
-          <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Employees</span>
+          <a href="/employees" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
+            Employees
+          </a>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Payroll</span>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Expenses</span>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Revenue</span>

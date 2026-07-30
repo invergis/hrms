@@ -21,13 +21,17 @@ export const employeeSchema = z.object({
 });
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 
-// Mirrors the delete-employee dialog's required-reason validation.
+export const DELETE_REASONS = ["Duplicate Employee", "Resigned", "Terminated", "Incorrect Record", "Test Record", "Other"] as const;
+
+// Mirrors the delete-employee dialog's required-reason validation, including
+// the cascade-vs-keep choice shown when the employee has related payroll/
+// expense/revenue/report records and "Permanent Delete" is selected.
 export const employeeDeleteSchema = z
   .object({
-    mode: z.enum(["SOFT", "PERMANENT"]),
+    type: z.enum(["soft", "permanent"]),
     reason: z.string().min(1, "Please select a reason for deletion."),
     reasonOther: z.string().optional(),
-    keepRelatedRecords: z.boolean().optional(),
+    relatedMode: z.enum(["cascade", "keep"]).optional(), // only relevant when type === "permanent" and related records exist
   })
   .refine((data) => data.reason !== "Other" || !!data.reasonOther?.trim(), {
     message: "Please describe the reason for deletion.",

@@ -1,12 +1,24 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-
-// Client-component counterpart to lib/api-client.ts (which is server-only,
-// since it calls the server-only `auth()` helper). Reads the access token
-// from the Auth.js session already available on the client.
-export async function apiFetchClient<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/proxy${path}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-  return res.json();
+// Client-component API helper. Routes through /api/proxy/* (same-origin),
+// which attaches the Auth.js-managed access token server-side — the browser
+// never holds the raw JWT.
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/proxy${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message ?? `Request failed: ${res.status}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : (undefined as T);
 }
+
+export const apiFetchClient = {
+  get: <T>(path: string) => request<T>(path),
+  post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
+  put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined }),
+  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+};
