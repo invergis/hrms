@@ -1,8 +1,12 @@
+cat > "apps/web/app/api/proxy/[...path]/route.ts" << 'EOF'
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
 async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const session = await auth();
+  if ((session as any)?.error === "RefreshAccessTokenError") {
+    return NextResponse.json({ message: "Session expired, please log in again." }, { status: 401 });
+  }
   const accessToken = (session as any)?.accessToken;
   if (!accessToken) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 

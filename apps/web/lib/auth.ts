@@ -1,11 +1,8 @@
+cat > apps/web/lib/auth.ts << 'EOF'
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { loginSchema } from "@invergis/shared";
 
-// Auth.js delegates the actual credential check to the NestJS API (single
-// source of truth for auth logic, MFA, and lockout — shared by any future
-// non-Next.js client too). This just wraps the resulting JWT pair in a
-// Next.js session cookie.
 export const { handlers, signIn, signOut, auth } = NextAuth({
   session: { strategy: "jwt" },
   pages: {
@@ -31,14 +28,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const data = await res.json();
 
         if (data.requiresMfa) {
-          // Signals the login form to show the MFA step; no session is created yet.
           throw new Error(`MFA_REQUIRED:${data.mfaToken}`);
         }
 
         return {
-          id: "pending", // replaced by JWT callback below, decoded from the access token
+          id: "pending",
           accessToken: data.accessToken,
           refreshToken: data.refreshToken,
+          accessTokenExpires: Date.now() + 14 * 60 * 1000,
         } as any;
       },
     }),
@@ -46,14 +43,39 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        Object.assign(token, user);
+        return { ...token, ...user };
       }
-      return token;
+      if (Date.now() < (token as any).accessTokenExpires) {
+        return token;
+      }
+      return refreshAccessToken(token);
     },
     async session({ session, token }) {
-      (session as any).accessToken = token.accessToken;
-      (session as any).refreshToken = token.refreshToken;
+      (session as any).accessToken = (token as any).accessToken;
+      (session as any).refreshToken = (token as any).refreshToken;
+      (session as any).error = (token as any).error;
       return session;
     },
   },
 });
+
+async function refreshAccessToken(token: any) {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: token.refreshToken }),
+    });
+    if (!res.ok) throw new Error("Refresh failed");
+    const refreshed = await res.json();
+    return {
+      ...token,
+      accessToken: refreshed.accessToken,
+      refreshToken: refreshed.refreshToken ?? token.refreshToken,
+      accessTokenExpires: Date.now() + 14 * 60 * 1000,
+      error: undefined,
+    };
+  } catch {
+    return { ...token, error: "RefreshAccessTokenError" };
+  }
+}
