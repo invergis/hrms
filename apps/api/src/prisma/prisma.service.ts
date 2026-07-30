@@ -1,11 +1,15 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
-import { prisma } from "@invergis/database";
+import { PrismaClient } from "@prisma/client";
 
-// Thin wrapper so Nest can manage the shared Prisma client's lifecycle
-// (connect on boot, disconnect on shutdown) via standard DI.
+// Constructs its own PrismaClient directly (via the @prisma/client dependency
+// declared in this app's own package.json) rather than importing the shared
+// instance from @invergis/database's raw TS source — cross-package TS-source
+// imports don't reliably resolve at runtime in this monorepo setup.
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
-  readonly client = prisma;
+  readonly client = new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  });
 
   async onModuleInit() {
     await this.client.$connect();

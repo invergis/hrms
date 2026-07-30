@@ -37,8 +37,8 @@ export class AuthService {
 
   /** Step 1 of login: password already verified by LocalStrategy. Issues either
    *  full tokens, or — if MFA is enabled for the user — a short-lived mfaToken. */
-  async login(user: { id: string; email: string; companyId: string; roleId: string; role: { name: string } }) {
-    if (user["mfaEnabled"]) {
+    async login(user: { id: string; email: string; companyId: string; roleId: string; role: { name: string }; mfaEnabled: boolean }) {
+    if (user.mfaEnabled) {
       const mfaToken = this.jwtService.sign({ sub: user.id, stage: "mfa" }, { expiresIn: "5m" });
       return { requiresMfa: true, mfaToken };
     }
