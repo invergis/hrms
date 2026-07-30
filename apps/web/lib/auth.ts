@@ -1,4 +1,3 @@
-cat > apps/web/lib/auth.ts << 'EOF'
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { loginSchema } from "@invergis/shared";
