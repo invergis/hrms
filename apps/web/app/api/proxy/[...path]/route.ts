@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
-// Same-origin proxy so client components can call apiFetchClient("/api/...")
-// without ever holding the raw JWT in browser JS — the access token is
-// attached here, server-side, from the Auth.js session cookie.
-async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
+async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const session = await auth();
   const accessToken = (session as any)?.accessToken;
   if (!accessToken) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
-  const targetPath = params.path.join("/");
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/api/${targetPath}${req.nextUrl.search}`;
+  const { path } = await params;
+  const targetPath = path.join("/");
+  const url = `${process.env.NEXT_PUBLIC_API_URL}/${targetPath}${req.nextUrl.search}`;
 
   const res = await fetch(url, {
     method: req.method,
