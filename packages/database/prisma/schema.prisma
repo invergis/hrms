@@ -52,6 +52,8 @@ model Company {
   systemLogs        SystemLog[]
   auditLogs         AuditLog[]
   reports           Report[]
+  jobPostings       JobPosting[]
+  candidates        Candidate[]
 
   @@map("companies")
 }
@@ -214,6 +216,8 @@ model Employee {
   expenseRecords    ExpenseRecord[]
   revenueRecords    RevenueRecord[]
   reports           Report[]
+  managedJobs       JobPosting[]    @relation("JobHiringManager")
+  hiredFromCandidate Candidate?     @relation("CandidateHired")
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -573,4 +577,115 @@ model AuditLog {
 
   @@index([companyId, createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Recruitment
+//
+// Net-new functionality — not present in the original localStorage app.
+// Job postings, candidates, and a six-stage application pipeline.
+// ---------------------------------------------------------------------------
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  ON_HOLD
+  CLOSED
+}
+
+model JobPosting {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobCode       String // e.g. JOB-1001
+  title         String
+  department    String
+  location      String?
+  employment    EmploymentType @default(FULL_TIME)
+  openings      Int            @default(1)
+  salaryMin     Decimal?       @db.Decimal(12, 2)
+  salaryMax     Decimal?       @db.Decimal(12, 2)
+  description   String?
+  requirements  String?
+  status        JobStatus      @default(OPEN)
+  postedDate    DateTime       @default(now())
+  closingDate   DateTime?
+  hiringManagerId String?
+  hiringManager Employee?      @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  candidates    Candidate[]
+
+  @@unique([companyId, jobCode])
+  @@index([companyId, status])
+  @@map("job_postings")
+}
+
+enum CandidateStage {
+  APPLIED
+  SCREENING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+model Candidate {
+  id            String         @id @default(cuid())
+  companyId     String
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidateCode String // e.g. CAND-4001
+  jobPostingId  String
+  jobPosting    JobPosting     @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+
+  name          String
+  initials      String
+  email         String?
+  phone         String?
+  location      String?
+  source        String? // Referral, LinkedIn, Job Board, Careers Page, Agency, Other
+  currentTitle  String?
+  currentEmployer String?
+  yearsExperience Decimal?     @db.Decimal(4, 1)
+  expectedSalary  Decimal?     @db.Decimal(12, 2)
+  noticePeriod  String?
+  resumeS3Key   String? // AWS S3 object key for the uploaded resume
+  linkedinUrl   String?
+  notes         String?
+
+  stage         CandidateStage @default(APPLIED)
+  rating        Int? // 1-5 quick rating
+  rejectedReason String?
+  appliedDate   DateTime       @default(now())
+  stageUpdatedAt DateTime      @default(now())
+
+  // Set when the candidate is hired and converted into an employee record.
+  hiredEmployeeId String?      @unique
+  hiredEmployee Employee?      @relation("CandidateHired", fields: [hiredEmployeeId], references: [id])
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  stageHistory  CandidateStageEvent[]
+
+  @@unique([companyId, candidateCode])
+  @@index([jobPostingId, stage])
+  @@map("candidates")
+}
+
+/// Audit trail of pipeline movements, so time-in-stage can be reported on.
+model CandidateStageEvent {
+  id          String         @id @default(cuid())
+  candidateId String
+  candidate   Candidate      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  fromStage   CandidateStage?
+  toStage     CandidateStage
+  note        String?
+  movedById   String?
+  createdAt   DateTime       @default(now())
+
+  @@index([candidateId, createdAt])
+  @@map("candidate_stage_events")
 }
