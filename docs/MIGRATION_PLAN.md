@@ -23,7 +23,7 @@ built, and should be reviewed/run, before the next one starts.
 | 10 | Expenses | **Done** | CRUD, search/filter by department/category/status, sort, pagination, summary cards, inline approve/reject workflow |
 | 11 | Revenue | **Done** | CRUD, search/filter by department/client/status, sort, pagination, summary cards, live revenue/net/outstanding calc preview |
 | 12 | Reports | **Done** | Saved report configs, live totals preview against real data, group-by aggregation (department/employee/client/project/month), CSV export, filters, delete |
-| 13 | Settings | Not started | Company, Payroll/Expense/Revenue settings, Email/SMS (secrets-manager-backed), Notifications, Roles & Permissions, Security, Backups, System Logs, Audit Log |
+| 13 | Settings | **Done** | All tabs: company, payroll/expense/revenue config, email/SMS (secrets-ref based), notification toggles, roles + permission matrix, security policy, backups, system + audit logs |
 | 14 | AI Assistant | Not started | OpenAI integration: HR/Payroll/Policy assistants, report generator, resume parser, RAG knowledge base (pgvector) |
 | 15 | Testing | Not started | |
 | 16 | Deployment | Not started | |

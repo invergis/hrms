@@ -31,7 +31,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <a href="/reports" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
             Reports
           </a>
-          <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Settings</span>
+          <a href="/settings" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
+            Settings
+          </a>
         </nav>
       </aside>
       <main className="flex-1 p-6">{children}</main>

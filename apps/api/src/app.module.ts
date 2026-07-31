@@ -12,6 +12,7 @@ import { PayrollModule } from "./payroll/payroll.module";
 import { ExpensesModule } from "./expenses/expenses.module";
 import { RevenueModule } from "./revenue/revenue.module";
 import { ReportsModule } from "./reports/reports.module";
+import { SettingsModule } from "./settings/settings.module";
 import { JwtAuthGuard } from "./auth/guards/jwt-auth.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
 
@@ -29,8 +30,9 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     ExpensesModule,
     RevenueModule,
     ReportsModule,
+    SettingsModule,
     // Next modules land here in this order, one at a time:
-    // SettingsModule, AiModule
+    // AiModule
   ],
   providers: [
     // Applied globally: every route requires a valid JWT unless marked @Public(),
