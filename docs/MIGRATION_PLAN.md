@@ -15,7 +15,7 @@ built, and should be reviewed/run, before the next one starts.
 | 2 | Authentication | **Done** | Login, MFA (TOTP), forgot/reset password, JWT + refresh rotation, RBAC guard, protected routes/middleware, audit log on login/reset |
 | 3 | Dashboard | **Done** | Summary cards, 6-month payroll/revenue/profit chart (Recharts), top-performers ranking — all served from real DB queries via a new `DashboardModule` |
 | 4 | Employee Management | Not started | Directory, profile view/edit, soft/permanent delete with reason capture, bulk delete, photo upload to S3 |
-| 5 | Payroll | Not started | Payroll runs, `calcPayroll()` logic (already ported to `packages/shared`), check/bank ref, status workflow |
+| 5 | Payroll | **Done** | Full CRUD, search/filter (department/employee/status/method/period)/sort/pagination, summary cards, duplicate action, live gross/net/expense calc preview — matches original `calcPayroll()` logic exactly |
 | 6 | Attendance | **Skipped** | Not present in the source HTML app — no existing implementation to migrate |
 | 7 | Leave Management | **Skipped** | Not present in the source HTML app |
 | 8 | Recruitment | **Skipped** | Not present in the source HTML app |

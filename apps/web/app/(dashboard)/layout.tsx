@@ -19,7 +19,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <a href="/employees" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
             Employees
           </a>
-          <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Payroll</span>
+          <a href="/payroll" className="block rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-50">
+            Payroll
+          </a>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Expenses</span>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Revenue</span>
           <span className="block cursor-not-allowed rounded-md px-3 py-2 text-slate-300">Reports</span>

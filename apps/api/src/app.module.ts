@@ -8,6 +8,7 @@ import { UsersModule } from "./users/users.module";
 import { AuditModule } from "./audit/audit.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { EmployeesModule } from "./employees/employees.module";
+import { PayrollModule } from "./payroll/payroll.module";
 import { JwtAuthGuard } from "./auth/guards/jwt-auth.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
 
@@ -21,8 +22,9 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     AuditModule,
     DashboardModule,
     EmployeesModule,
+    PayrollModule,
     // Next modules land here in this order, one at a time:
-    // PayrollModule, ExpensesModule, RevenueModule,
+    // ExpensesModule, RevenueModule,
     // ReportsModule, SettingsModule, AiModule
   ],
   providers: [
