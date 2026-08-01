@@ -18,7 +18,7 @@ built, and should be reviewed/run, before the next one starts.
 | 5 | Payroll | **Done** | Full CRUD, search/filter (department/employee/status/method/period)/sort/pagination, summary cards, duplicate action, live gross/net/expense calc preview — matches original `calcPayroll()` logic exactly |
 | 6 | Attendance | **Skipped** | Not present in the source HTML app — no existing implementation to migrate |
 | 7 | Leave Management | **Skipped** | Not present in the source HTML app |
-| 8 | Recruitment | **Done** | *Net-new (not in source app)* — job postings, candidates, six-stage kanban pipeline, stage-history audit trail, hire-to-employee conversion |
+| 8 | Recruitment (ATS) | **Done** | *Net-new (not in source app)* — job postings, full candidate profiles (skills, education, experience, certifications, visa, recruiter, tags), six-stage kanban pipeline, recruiter tasks, analytics dashboard (funnel, time-to-hire, offer acceptance, source & recruiter performance, monthly trend), hire-to-employee conversion. Resume parsing + AI features pending an OpenAI key. |
 | 9 | Performance | **Skipped** | Not present in the source HTML app |
 | 10 | Expenses | **Done** | CRUD, search/filter by department/category/status, sort, pagination, summary cards, inline approve/reject workflow |
 | 11 | Revenue | **Done** | CRUD, search/filter by department/client/status, sort, pagination, summary cards, live revenue/net/outstanding calc preview |

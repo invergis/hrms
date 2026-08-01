@@ -54,6 +54,7 @@ model Company {
   reports           Report[]
   jobPostings       JobPosting[]
   candidates        Candidate[]
+  recruiterTasks    RecruiterTask[]
 
   @@map("companies")
 }
@@ -218,6 +219,8 @@ model Employee {
   reports           Report[]
   managedJobs       JobPosting[]    @relation("JobHiringManager")
   hiredFromCandidate Candidate?     @relation("CandidateHired")
+  recruitingCandidates Candidate[]  @relation("CandidateRecruiter")
+  recruiterTasks    RecruiterTask[] @relation("TaskAssignee")
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -650,10 +653,21 @@ model Candidate {
   currentEmployer String?
   yearsExperience Decimal?     @db.Decimal(4, 1)
   expectedSalary  Decimal?     @db.Decimal(12, 2)
+  currentSalary   Decimal?     @db.Decimal(12, 2)
   noticePeriod  String?
   resumeS3Key   String? // AWS S3 object key for the uploaded resume
+  resumeFileName String?
   linkedinUrl   String?
+  portfolioUrl  String?
   notes         String?
+
+  // ATS profile fields
+  skills        String[]       @default([])
+  tags          String[]       @default([])
+  visaStatus    String? // e.g. Citizen, Green Card, H-1B, Requires sponsorship
+  workAuthorized Boolean?      // authorized to work without sponsorship
+  recruiterId   String?
+  recruiter     Employee?      @relation("CandidateRecruiter", fields: [recruiterId], references: [id])
 
   stage         CandidateStage @default(APPLIED)
   rating        Int? // 1-5 quick rating
@@ -669,6 +683,10 @@ model Candidate {
   updatedAt     DateTime       @updatedAt
 
   stageHistory  CandidateStageEvent[]
+  education     CandidateEducation[]
+  experience    CandidateExperience[]
+  certifications CandidateCertification[]
+  tasks         RecruiterTask[]
 
   @@unique([companyId, candidateCode])
   @@index([jobPostingId, stage])
@@ -688,4 +706,104 @@ model CandidateStageEvent {
 
   @@index([candidateId, createdAt])
   @@map("candidate_stage_events")
+}
+
+// ---------------------------------------------------------------------------
+// ATS: candidate education / experience / certifications
+// ---------------------------------------------------------------------------
+
+model CandidateEducation {
+  id           String    @id @default(cuid())
+  candidateId  String
+  candidate    Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  institution  String
+  degree       String?
+  fieldOfStudy String?
+  startYear    Int?
+  endYear      Int?
+  grade        String?
+
+  @@index([candidateId])
+  @@map("candidate_education")
+}
+
+model CandidateExperience {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  company     String
+  title       String
+  location    String?
+  startDate   DateTime?
+  endDate     DateTime? // null = current role
+  isCurrent   Boolean   @default(false)
+  description String?
+
+  @@index([candidateId])
+  @@map("candidate_experience")
+}
+
+model CandidateCertification {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  name        String
+  issuer      String?
+  issuedDate  DateTime?
+  expiryDate  DateTime?
+  credentialId String?
+  credentialUrl String?
+
+  @@index([candidateId])
+  @@map("candidate_certifications")
+}
+
+// ---------------------------------------------------------------------------
+// Recruiter tasks — follow-ups, reminders, calls, emails, interview reminders
+// ---------------------------------------------------------------------------
+
+enum TaskType {
+  FOLLOW_UP
+  CALL
+  EMAIL
+  INTERVIEW_REMINDER
+  REMINDER
+  OTHER
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+model RecruiterTask {
+  id          String       @id @default(cuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title       String
+  type        TaskType     @default(FOLLOW_UP)
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(OPEN)
+  dueDate     DateTime?
+  notes       String?
+
+  candidateId String?
+  candidate   Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  assigneeId  String?
+  assignee    Employee?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  completedAt DateTime?
+  createdById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([companyId, status, dueDate])
+  @@map("recruiter_tasks")
 }

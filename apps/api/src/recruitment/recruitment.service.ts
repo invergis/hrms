@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { UpsertJobPostingDto, UpsertCandidateDto, MoveStageDto, HireCandidateDto } from "./dto/recruitment.dto";
+import { UpsertJobPostingDto, UpsertCandidateDto, MoveStageDto, HireCandidateDto, CandidateEducationDto, CandidateExperienceDto, CandidateCertificationDto } from "./dto/recruitment.dto";
 import { CandidateStage, Prisma } from "@prisma/client";
 
 export const CANDIDATE_STAGES: CandidateStage[] = ["APPLIED", "SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJECTED"];
@@ -133,13 +133,16 @@ export class RecruitmentService {
 
   // ---------------- Candidates ----------------
 
-  async listCandidates(companyId: string, query: { search?: string; jobPostingId?: string; stage?: string; source?: string; page?: number; pageSize?: number }) {
-    const { search, jobPostingId, stage, source, page = 1, pageSize = 20 } = query;
+  async listCandidates(companyId: string, query: { search?: string; jobPostingId?: string; stage?: string; source?: string; skill?: string; tag?: string; recruiterId?: string; page?: number; pageSize?: number }) {
+    const { search, jobPostingId, stage, source, skill, tag, recruiterId, page = 1, pageSize = 20 } = query;
     const where: Prisma.CandidateWhereInput = {
       companyId,
       ...(jobPostingId ? { jobPostingId } : {}),
       ...(stage ? { stage: stage as any } : {}),
       ...(source ? { source } : {}),
+      ...(skill ? { skills: { has: skill } } : {}),
+      ...(tag ? { tags: { has: tag } } : {}),
+      ...(recruiterId ? { recruiterId } : {}),
       ...(search
         ? { OR: [
             { name: { contains: search, mode: "insensitive" } },
@@ -157,7 +160,10 @@ export class RecruitmentService {
         orderBy: { appliedDate: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: { jobPosting: { select: { id: true, title: true, jobCode: true, department: true } } },
+        include: {
+          jobPosting: { select: { id: true, title: true, jobCode: true, department: true } },
+          recruiter: { select: { id: true, name: true } },
+        },
       }),
     ]);
 
@@ -186,6 +192,11 @@ export class RecruitmentService {
         jobPosting: { select: { id: true, title: true, jobCode: true, department: true, employment: true } },
         stageHistory: { orderBy: { createdAt: "desc" } },
         hiredEmployee: { select: { id: true, name: true, employeeCode: true } },
+        recruiter: { select: { id: true, name: true } },
+        education: { orderBy: { endYear: "desc" } },
+        experience: { orderBy: { startDate: "desc" } },
+        certifications: { orderBy: { issuedDate: "desc" } },
+        tasks: { where: { status: "OPEN" }, orderBy: { dueDate: "asc" } },
       },
     });
     if (!candidate) throw new NotFoundException("Candidate not found.");
@@ -215,6 +226,14 @@ export class RecruitmentService {
         rating: dto.rating,
         stage: dto.stage ?? "APPLIED",
         resumeS3Key: dto.resumeS3Key,
+        resumeFileName: dto.resumeFileName,
+        currentSalary: dto.currentSalary,
+        portfolioUrl: dto.portfolioUrl,
+        skills: dto.skills ?? [],
+        tags: dto.tags ?? [],
+        visaStatus: dto.visaStatus,
+        workAuthorized: dto.workAuthorized,
+        recruiterId: dto.recruiterId || null,
       },
     });
     await this.prisma.client.candidateStageEvent.create({
@@ -245,7 +264,14 @@ export class RecruitmentService {
         linkedinUrl: dto.linkedinUrl,
         notes: dto.notes,
         rating: dto.rating,
-        ...(dto.resumeS3Key ? { resumeS3Key: dto.resumeS3Key } : {}),
+        currentSalary: dto.currentSalary,
+        portfolioUrl: dto.portfolioUrl,
+        skills: dto.skills ?? [],
+        tags: dto.tags ?? [],
+        visaStatus: dto.visaStatus,
+        workAuthorized: dto.workAuthorized,
+        recruiterId: dto.recruiterId || null,
+        ...(dto.resumeS3Key ? { resumeS3Key: dto.resumeS3Key, resumeFileName: dto.resumeFileName } : {}),
       },
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Updated", module: "Recruitment", details: `Updated candidate ${candidate.candidateCode}` });
@@ -339,4 +365,103 @@ export class RecruitmentService {
 
 function initialsOf(name: string) {
   return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
+}
+
+// ---------------------------------------------------------------------------
+// Candidate sub-records (education / experience / certifications)
+// Kept in a separate injectable so the main service stays readable.
+// ---------------------------------------------------------------------------
+
+
+@Injectable()
+export class CandidateProfileService {
+  constructor(private prisma: PrismaService) {}
+
+  private async assertCandidate(companyId: string, candidateId: string) {
+    const c = await this.prisma.client.candidate.findFirst({ where: { id: candidateId, companyId } });
+    if (!c) throw new NotFoundException("Candidate not found.");
+    return c;
+  }
+
+  // ---- Education ----
+  async addEducation(companyId: string, candidateId: string, dto: CandidateEducationDto) {
+    await this.assertCandidate(companyId, candidateId);
+    return this.prisma.client.candidateEducation.create({
+      data: {
+        candidateId,
+        institution: dto.institution,
+        degree: dto.degree,
+        fieldOfStudy: dto.fieldOfStudy,
+        startYear: dto.startYear,
+        endYear: dto.endYear,
+        grade: dto.grade,
+      },
+    });
+  }
+
+  async deleteEducation(companyId: string, candidateId: string, id: string) {
+    await this.assertCandidate(companyId, candidateId);
+    await this.prisma.client.candidateEducation.delete({ where: { id } });
+    return { deleted: true };
+  }
+
+  // ---- Experience ----
+  async addExperience(companyId: string, candidateId: string, dto: CandidateExperienceDto) {
+    await this.assertCandidate(companyId, candidateId);
+    return this.prisma.client.candidateExperience.create({
+      data: {
+        candidateId,
+        company: dto.company,
+        title: dto.title,
+        location: dto.location,
+        startDate: dto.startDate ? new Date(dto.startDate) : null,
+        endDate: dto.isCurrent ? null : dto.endDate ? new Date(dto.endDate) : null,
+        isCurrent: dto.isCurrent ?? false,
+        description: dto.description,
+      },
+    });
+  }
+
+  async deleteExperience(companyId: string, candidateId: string, id: string) {
+    await this.assertCandidate(companyId, candidateId);
+    await this.prisma.client.candidateExperience.delete({ where: { id } });
+    return { deleted: true };
+  }
+
+  // ---- Certifications ----
+  async addCertification(companyId: string, candidateId: string, dto: CandidateCertificationDto) {
+    await this.assertCandidate(companyId, candidateId);
+    return this.prisma.client.candidateCertification.create({
+      data: {
+        candidateId,
+        name: dto.name,
+        issuer: dto.issuer,
+        issuedDate: dto.issuedDate ? new Date(dto.issuedDate) : null,
+        expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
+        credentialId: dto.credentialId,
+        credentialUrl: dto.credentialUrl,
+      },
+    });
+  }
+
+  async deleteCertification(companyId: string, candidateId: string, id: string) {
+    await this.assertCandidate(companyId, candidateId);
+    await this.prisma.client.candidateCertification.delete({ where: { id } });
+    return { deleted: true };
+  }
+
+  /** Distinct skills and tags across all candidates — powers filter dropdowns. */
+  async facets(companyId: string) {
+    const rows = await this.prisma.client.candidate.findMany({
+      where: { companyId },
+      select: { skills: true, tags: true },
+    });
+    const skills = new Set<string>();
+    const tags = new Set<string>();
+    rows.forEach((r) => {
+      r.skills.forEach((s) => skills.add(s));
+      r.tags.forEach((t) => tags.add(t));
+    });
+    return { skills: [...skills].sort(), tags: [...tags].sort() };
+  }
 }

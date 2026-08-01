@@ -99,11 +99,13 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
   const [v, setV] = useState<any>({
     candidateCode: "", jobPostingId: defaultJobId ?? "", name: "", email: "", phone: "", location: "",
     source: "", currentTitle: "", currentEmployer: "", yearsExperience: 0, expectedSalary: 0,
-    noticePeriod: "", linkedinUrl: "", notes: "", rating: undefined,
+    noticePeriod: "", linkedinUrl: "", portfolioUrl: "", notes: "", rating: undefined,
+    currentSalary: 0, skills: [], tags: [], visaStatus: "", workAuthorized: false, recruiterId: "",
     ...initial,
   });
   const { data: jobs } = useJobs({ pageSize: 100 });
   const { data: meta } = useRecruitmentMeta();
+  const { data: employees } = useEmployees({ pageSize: 200 });
   const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
 
   return (
@@ -140,7 +142,35 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
         <label className={labelClass}>EXPECTED SALARY<input type="number" step="0.01" min={0} className={inputClass} value={v.expectedSalary ?? 0} onChange={set("expectedSalary")} /></label>
         <label className={labelClass}>NOTICE PERIOD<input className={inputClass} value={v.noticePeriod ?? ""} onChange={set("noticePeriod")} placeholder="e.g. 30 days" /></label>
         <label className={labelClass}>RATING (1-5)<input type="number" min={1} max={5} className={inputClass} value={v.rating ?? ""} onChange={set("rating")} /></label>
-        <label className={`${labelClass} md:col-span-2`}>LINKEDIN URL<input className={inputClass} value={v.linkedinUrl ?? ""} onChange={set("linkedinUrl")} /></label>
+        <label className={labelClass}>CURRENT SALARY<input type="number" step="0.01" min={0} className={inputClass} value={v.currentSalary ?? 0} onChange={set("currentSalary")} /></label>
+        <label className={labelClass}>VISA / WORK AUTHORIZATION
+          <select className={inputClass} value={v.visaStatus ?? ""} onChange={set("visaStatus")}>
+            <option value="">Select…</option>
+            {["Citizen", "Permanent Resident", "H-1B", "L-1", "OPT / CPT", "Requires sponsorship", "Other"].map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </label>
+        <label className="mt-6 flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={!!v.workAuthorized} onChange={(e) => setV({ ...v, workAuthorized: e.target.checked })} />
+          Authorized to work without sponsorship
+        </label>
+        <label className={labelClass}>LINKEDIN URL<input className={inputClass} value={v.linkedinUrl ?? ""} onChange={set("linkedinUrl")} /></label>
+        <label className={labelClass}>PORTFOLIO URL<input className={inputClass} value={v.portfolioUrl ?? ""} onChange={set("portfolioUrl")} /></label>
+        <label className={`${labelClass} md:col-span-2`}>RECRUITER ASSIGNED
+          <select className={inputClass} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
+            <option value="">Unassigned</option>
+            {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </select>
+        </label>
+        <label className={`${labelClass} md:col-span-2`}>SKILLS (comma-separated)
+          <input className={inputClass} value={(v.skills ?? []).join(", ")}
+            onChange={(e) => setV({ ...v, skills: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) })}
+            placeholder="e.g. React, TypeScript, PostgreSQL" />
+        </label>
+        <label className={`${labelClass} md:col-span-2`}>TAGS (comma-separated)
+          <input className={inputClass} value={(v.tags ?? []).join(", ")}
+            onChange={(e) => setV({ ...v, tags: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) })}
+            placeholder="e.g. senior, remote-ok, referral" />
+        </label>
         <label className={`${labelClass} md:col-span-2`}>NOTES<textarea rows={3} className={inputClass} value={v.notes ?? ""} onChange={set("notes")} /></label>
       </div>
     </Shell>

@@ -8,6 +8,8 @@ import {
   type JobPosting, type Candidate, type CandidateStage,
 } from "@/hooks/use-recruitment";
 import { JobDialog, CandidateDialog, MoveStageDialog, HireDialog } from "@/components/recruitment-dialogs";
+import { TasksView, AnalyticsView } from "@/components/recruitment-extras";
+import Link from "next/link";
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
@@ -30,7 +32,7 @@ const stageStyle: Record<string, string> = {
 };
 
 export default function RecruitmentPage() {
-  const [view, setView] = useState<"jobs" | "pipeline" | "candidates">("jobs");
+  const [view, setView] = useState<"dashboard" | "jobs" | "pipeline" | "candidates" | "tasks">("dashboard");
 
   return (
     <div className="space-y-4">
@@ -39,10 +41,10 @@ export default function RecruitmentPage() {
         <p className="text-sm text-slate-500">Job postings, candidates, and your hiring pipeline.</p>
       </div>
 
-      <SummaryCards />
+      {view !== "dashboard" && <SummaryCards />}
 
       <div className="flex gap-1 border-b border-border">
-        {(["jobs", "pipeline", "candidates"] as const).map((v) => (
+        {(["dashboard", "jobs", "pipeline", "candidates", "tasks"] as const).map((v) => (
           <button
             key={v}
             onClick={() => setView(v)}
@@ -53,9 +55,11 @@ export default function RecruitmentPage() {
         ))}
       </div>
 
+      {view === "dashboard" && <AnalyticsView />}
       {view === "jobs" && <JobsView />}
       {view === "pipeline" && <PipelineView />}
       {view === "candidates" && <CandidatesView />}
+      {view === "tasks" && <TasksView />}
     </div>
   );
 }
@@ -238,7 +242,7 @@ function PipelineView() {
                   <div key={c.id} className={`rounded-lg border-l-4 bg-white p-2 shadow-sm ${stageStyle[c.stage]}`}>
                     <div className="flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[10px] font-medium">{c.initials}</span>
-                      <span className="text-xs font-medium">{c.name}</span>
+                      <Link href={`/recruitment/candidates/${c.id}`} className="text-xs font-medium hover:underline">{c.name}</Link>
                     </div>
                     <div className="mt-1 text-[11px] text-slate-500">{c.jobPosting?.title}</div>
                     {c.rating && <div className="mt-0.5 text-[11px] text-amber-600">{"★".repeat(c.rating)}</div>}
@@ -340,7 +344,7 @@ function CandidatesView() {
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-medium">{c.initials}</span>
                     <div>
-                      <div className="font-medium">{c.name}</div>
+                      <Link href={`/recruitment/candidates/${c.id}`} className="font-medium hover:underline">{c.name}</Link>
                       <div className="text-xs text-slate-400">{c.email}</div>
                     </div>
                   </div>

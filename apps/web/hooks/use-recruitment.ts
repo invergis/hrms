@@ -165,3 +165,109 @@ export function useDeleteCandidate() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment"] }),
   });
 }
+
+// ---- Candidate profile sub-records ----
+export function useFacets() {
+  return useQuery({
+    queryKey: ["recruitment", "facets"],
+    queryFn: () => apiFetchClient.get<{ skills: string[]; tags: string[] }>("/api/recruitment/facets"),
+  });
+}
+
+export function useCandidate(id: string | undefined) {
+  return useQuery({
+    queryKey: ["recruitment", "candidate", id],
+    queryFn: () => apiFetchClient.get<any>(`/api/recruitment/candidates/${id}`),
+    enabled: !!id,
+  });
+}
+
+function useSubRecord(kind: "education" | "experience" | "certifications", candidateId: string) {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["recruitment", "candidate", candidateId] });
+  return {
+    add: useMutation({
+      mutationFn: (data: Record<string, unknown>) => apiFetchClient.post(`/api/recruitment/candidates/${candidateId}/${kind}`, data),
+      onSuccess: invalidate,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => apiFetchClient.delete(`/api/recruitment/candidates/${candidateId}/${kind}/${id}`),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
+export const useEducation = (candidateId: string) => useSubRecord("education", candidateId);
+export const useExperience = (candidateId: string) => useSubRecord("experience", candidateId);
+export const useCertifications = (candidateId: string) => useSubRecord("certifications", candidateId);
+
+// ---- Recruiter tasks ----
+export interface RecruiterTask {
+  id: string;
+  title: string;
+  type: string;
+  priority: string;
+  status: string;
+  dueDate?: string | null;
+  notes?: string | null;
+  candidate?: { id: string; name: string; initials: string } | null;
+  assignee?: { id: string; name: string } | null;
+  completedAt?: string | null;
+}
+
+export function useTasks(params: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ["recruitment", "tasks", params],
+    queryFn: () => apiFetchClient.get<{ items: RecruiterTask[]; total: number }>(`/api/recruitment/tasks${buildQuery(params)}`),
+  });
+}
+
+export function useTaskSummary() {
+  return useQuery({
+    queryKey: ["recruitment", "tasks", "summary"],
+    queryFn: () => apiFetchClient.get<{ open: number; overdue: number; dueToday: number; completed: number }>("/api/recruitment/tasks/summary"),
+  });
+}
+
+export function useCreateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) => apiFetchClient.post("/api/recruitment/tasks", data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment", "tasks"] }),
+  });
+}
+
+export function useCompleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetchClient.post(`/api/recruitment/tasks/${id}/complete`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment", "tasks"] }),
+  });
+}
+
+export function useDeleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetchClient.delete(`/api/recruitment/tasks/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment", "tasks"] }),
+  });
+}
+
+// ---- Analytics ----
+export interface RecruitmentAnalytics {
+  positions: { open: number; closed: number; onHold: number; draft: number; totalOpenings: number };
+  candidatesByStage: { stage: string; count: number }[];
+  funnel: { stage: string; count: number; conversionFromPrevious: number | null }[];
+  timeToHire: { averageDays: number | null; medianDays: number | null; sampleSize: number };
+  offerAcceptance: { offersMade: number; accepted: number; declined: number; acceptanceRate: number | null };
+  sourcePerformance: { source: string; total: number; hired: number; inPipeline: number; hireRate: number }[];
+  recruiterPerformance: { recruiterId: string; name: string; assigned: number; hired: number; inPipeline: number; hireRate: number }[];
+  monthlyTrend: { month: string; label: string; applications: number; hires: number }[];
+}
+
+export function useRecruitmentAnalytics() {
+  return useQuery({
+    queryKey: ["recruitment", "analytics"],
+    queryFn: () => apiFetchClient.get<RecruitmentAnalytics>("/api/recruitment/analytics"),
+  });
+}
