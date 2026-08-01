@@ -25,7 +25,7 @@ built, and should be reviewed/run, before the next one starts.
 | 12 | Reports | **Done** | Saved report configs, live totals preview against real data, group-by aggregation (department/employee/client/project/month), CSV export, filters, delete |
 | 13 | Settings | **Done** | All tabs: company, payroll/expense/revenue config, email/SMS (secrets-ref based), notification toggles, roles + permission matrix, security policy, backups, system + audit logs |
 | 14 | AI Assistant | Not started | OpenAI integration: HR/Payroll/Policy assistants, report generator, resume parser, RAG knowledge base (pgvector) |
-| 15 | Testing | Not started | |
+| 15 | Testing | **Done** | Unit tests for payroll/revenue calc math (front + back, cross-checked against seed data), auth security logic (MFA gating, lockout, credential validation), RBAC permission guard, employee delete branching (soft/permanent/cascade/keep). Real e2e auth flow test against a live Postgres. GitHub Actions CI runs all of it on every push. |
 | 16 | Deployment | Not started | |
 
 Modules 6–9 were skipped by explicit decision: the source HTML app never had

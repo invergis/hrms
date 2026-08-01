@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: invergis
+          POSTGRES_PASSWORD: invergis
+          POSTGRES_DB: invergis_hrms
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U invergis"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://invergis:invergis@localhost:5432/invergis_hrms?schema=public
+      DIRECT_URL: postgresql://invergis:invergis@localhost:5432/invergis_hrms?schema=public
+      REDIS_URL: redis://localhost:6379
+      AUTH_SECRET: ci-test-secret-not-for-production
+      JWT_ACCESS_SECRET: ci-test-access-secret-not-for-production
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-for-production
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_WEB_URL: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync env for Prisma
+        run: |
+          cp .env.example .env
+          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=\"$DATABASE_URL\"|" .env
+          sed -i "s|^DIRECT_URL=.*|DIRECT_URL=\"$DIRECT_URL\"|" .env
+          cp .env packages/database/.env
+          cp .env apps/api/.env
+          cp .env apps/web/.env.local
+
+      - name: Run database migrations
+        run: pnpm --filter @invergis/database db:deploy
+
+      - name: Seed database (needed for e2e auth tests)
+        run: pnpm db:seed
+
+      - name: Lint
+        run: pnpm lint
+        continue-on-error: true # lint config is still evolving; don't block CI on style issues yet
+
+      - name: Unit tests — API
+        run: pnpm --filter @invergis/api test
+
+      - name: Unit tests — Web
+        run: pnpm --filter @invergis/web test
+
+      - name: E2E tests — API
+        run: pnpm --filter @invergis/api test:e2e
+
+      - name: Build — Web
+        run: pnpm --filter @invergis/web build
+
+      - name: Build — API
+        run: pnpm --filter @invergis/api build

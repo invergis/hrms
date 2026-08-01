@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertRevenueDto } from "./dto/revenue.dto";
 import { Prisma } from "@prisma/client";
+import { computeRevenueTotals as computeTotals } from "./revenue.calc";
 
 export interface ListRevenueQuery {
   search?: string;
@@ -15,16 +16,6 @@ export interface ListRevenueQuery {
   pageSize?: number;
 }
 
-// revenueAmount = hours*rate; netRevenue = revenueAmount - discount - tax;
-// outstanding = max(0, revenueAmount - amountReceived). Same as
-// computeRevenueTotals() in packages/shared, which the web form uses for its
-// live preview.
-function computeTotals(v: { hoursWorked: number; billingRate: number; discount: number; taxAmount: number; amountReceived: number }) {
-  const revenueAmount = v.hoursWorked * v.billingRate;
-  const netRevenue = revenueAmount - v.discount - v.taxAmount;
-  const outstandingAmount = Math.max(0, revenueAmount - v.amountReceived);
-  return { revenueAmount, netRevenue, outstandingAmount };
-}
 
 @Injectable()
 export class RevenueService {

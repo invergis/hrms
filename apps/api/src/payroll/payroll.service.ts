@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertPayrollDto } from "./dto/payroll.dto";
 import { Prisma } from "@prisma/client";
+import { calcPayroll as calc } from "./payroll.calc";
 
 export interface ListPayrollQuery {
   search?: string;
@@ -17,17 +18,6 @@ export interface ListPayrollQuery {
   pageSize?: number;
 }
 
-// gross = hours*rate + overtime*rate*1.5; net = gross + bonus + commission +
-// allowance - tax - insurance - retirement - otherDeductions; expense = gross
-// + employerLiability. Kept in sync with calcPayroll() in packages/shared,
-// which the web app uses for its live preview — same math, computed locally
-// here rather than importing across the workspace boundary at runtime.
-function calc(v: { hours: number; overtimeHours: number; rate: number; bonus: number; commission: number; allowance: number; tax: number; insurance: number; retirement: number; otherDeductions: number; employerLiability: number }) {
-  const gross = v.hours * v.rate + v.overtimeHours * v.rate * 1.5;
-  const net = gross + v.bonus + v.commission + v.allowance - v.tax - v.insurance - v.retirement - v.otherDeductions;
-  const expense = gross + v.employerLiability;
-  return { gross, net, expense };
-}
 
 @Injectable()
 export class PayrollService {

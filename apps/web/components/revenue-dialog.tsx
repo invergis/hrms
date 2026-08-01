@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useEmployees } from "@/hooks/use-employees";
+import { computeRevenueTotals } from "@/lib/revenue-calc";
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "INR"];
@@ -63,9 +64,7 @@ export function RevenueDialog({ title, initial, onCancel, onSave, isPending, err
     setValues((s) => ({ ...s, [k]: v }));
   };
 
-  const revenueAmount = values.hoursWorked * values.billingRate;
-  const netRevenue = revenueAmount - values.discount - values.taxAmount;
-  const outstanding = Math.max(0, revenueAmount - values.amountReceived);
+  const { revenueAmount, netRevenue, outstandingAmount: outstanding } = computeRevenueTotals(values);
 
   const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
   const labelClass = "text-xs font-medium text-slate-500";

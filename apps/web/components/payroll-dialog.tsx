@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useEmployees } from "@/hooks/use-employees";
+import { calcPayroll } from "@/lib/payroll-calc";
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const METHODS = [
@@ -63,9 +64,7 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
     setValues((s) => ({ ...s, [k]: v }));
   };
 
-  const gross = values.hours * values.rate + values.overtimeHours * values.rate * 1.5;
-  const net = gross + values.bonus + values.commission + values.allowance - values.tax - values.insurance - values.retirement - values.otherDeductions;
-  const expense = gross + values.employerLiability;
+  const { gross, net, expense } = calcPayroll(values);
 
   const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
   const labelClass = "text-xs font-medium text-slate-500";
