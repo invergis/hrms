@@ -1,19 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
-  usePayrollList,
-  usePayrollSummary,
-  useCreatePayroll,
-  useUpdatePayroll,
-  useDuplicatePayroll,
-  useDeletePayroll,
-  type PayrollListItem,
+  usePayrollList, usePayrollSummary, useCreatePayroll, useUpdatePayroll,
+  useDuplicatePayroll, useDeletePayroll, type PayrollListItem,
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog } from "@/components/ui";
 
 const money = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["DRAFT", "PENDING", "PAID", "CANCELLED"];
@@ -24,13 +21,6 @@ const METHODS = [
 ];
 const PAGE_SIZE = 10;
 
-const statusStyle: Record<string, string> = {
-  DRAFT: "bg-slate-200 text-slate-600",
-  PENDING: "bg-amber-100 text-amber-700",
-  PAID: "bg-green-100 text-green-700",
-  CANCELLED: "bg-red-100 text-red-700",
-};
-
 export default function PayrollPage() {
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
@@ -39,14 +29,14 @@ export default function PayrollPage() {
   const [sort, setSort] = useState<"newest" | "oldest" | "grossHigh" | "netHigh">("newest");
   const [page, setPage] = useState(1);
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
-  const [activeRecord, setActiveRecord] = useState<PayrollListItem | null>(null);
+  const [active, setActive] = useState<PayrollListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PayrollListItem | null>(null);
   const [viewRecord, setViewRecord] = useState<PayrollListItem | null>(null);
 
   const { data, isLoading } = usePayrollList({ search, department, status, method, sort, page, pageSize: PAGE_SIZE });
   const { data: summary } = usePayrollSummary();
   const createPayroll = useCreatePayroll();
-  const updatePayroll = useUpdatePayroll(activeRecord?.id ?? "");
+  const updatePayroll = useUpdatePayroll(active?.id ?? "");
   const duplicatePayroll = useDuplicatePayroll();
   const deletePayroll = useDeletePayroll();
 
@@ -54,137 +44,138 @@ export default function PayrollPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   function handleSave(values: PayrollFormValues) {
-    if (dialogMode === "edit" && activeRecord) {
-      updatePayroll.mutate(values, { onSuccess: () => { setDialogMode(null); setActiveRecord(null); } });
+    if (dialogMode === "edit" && active) {
+      updatePayroll.mutate(values, { onSuccess: () => { setDialogMode(null); setActive(null); } });
     } else {
       createPayroll.mutate(values, { onSuccess: () => setDialogMode(null) });
     }
   }
 
+  function exportCsv() {
+    const header = ["Payroll ID", "Employee", "Department", "Gross", "Net", "Expense", "Method", "Status", "Date"];
+    const lines = items.map((p) => [p.payrollCode, p.employee.name, p.department, p.gross, p.net, p.expense, p.method, p.status, new Date(p.payrollDate).toLocaleDateString()].join(","));
+    const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "payroll.csv"; link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">Payroll</h1>
-          <p className="text-sm text-slate-500">{data ? `${data.total} payroll records` : "Loading…"}</p>
+    <div>
+      <PageHeader
+        title="Payroll management"
+        subtitle="Process, review, and track every payroll run."
+        actions={
+          <>
+            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add payroll</button>
+          </>
+        }
+      />
+
+      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="TOTAL PAYROLL" value={summary ? money(summary.totalGross) : "…"} note="Gross pay across all runs" />
+        <Metric label="TOTAL NET PAY" value={summary ? money(summary.totalNet) : "…"} note="Paid to employees" />
+        <Metric label="PAYROLL EXPENSE" value={summary ? money(summary.totalExpense) : "…"} note="Gross + employer liability" />
+        <Metric label="EMPLOYEES PAID" value={summary ? String(summary.uniqueEmployees) : "…"} note="Unique employees on record" />
+        <Metric label="PENDING PAYROLL" value={summary ? String(summary.pending) : "…"} note="Draft + Pending runs" />
+        <Metric label="COMPLETED PAYROLL" value={summary ? String(summary.completed) : "…"} note="Marked as Paid" good />
+      </section>
+
+      <section className="filters">
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search employee or payroll ID" className="input min-w-[190px]" />
+        <label className="filter-label">DEPARTMENT
+          <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
+            <option value="">All departments</option>
+            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">STATUS
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[130px]">
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">METHOD
+          <select value={method} onChange={(e) => { setMethod(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
+            <option value="">All methods</option>
+            {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">SORT
+          <select value={sort} onChange={(e) => setSort(e.target.value as any)} className="input ml-1.5 min-w-[150px]">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="grossHigh">Highest gross pay</option>
+            <option value="netHigh">Highest net pay</option>
+          </select>
+        </label>
+        <span className="flex-1" />
+        <button onClick={() => { setSearch(""); setDepartment(""); setStatus(""); setMethod(""); setSort("newest"); setPage(1); }} className="btn-secondary">Reset filters</button>
+      </section>
+
+      <Panel title="Payroll records" subtitle="All pay periods">
+        <div className="overflow-auto">
+          <table className="data-table min-w-[1000px]">
+            <thead>
+              <tr>
+                <th>Payroll ID</th><th>Employee</th><th>Department</th><th>Pay period</th>
+                <th>Gross pay</th><th>Net pay</th><th>Payroll expense</th>
+                <th>Method</th><th>Status</th><th>Date</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? <EmptyRow colSpan={11} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={11} message="No payroll records match your filters." />
+                : items.map((p) => (
+                  <tr key={p.id}>
+                    <td className="font-mono text-[12px]">{p.payrollCode}</td>
+                    <td>
+                      <div className="flex items-center gap-[9px] font-bold">
+                        <Avatar initials={p.employee.initials} />{p.employee.name}
+                      </div>
+                    </td>
+                    <td>{p.department}</td>
+                    <td className="text-[12px] text-muted">
+                      {new Date(p.periodStart).toLocaleDateString()} – {new Date(p.periodEnd).toLocaleDateString()}
+                    </td>
+                    <td>{money(p.gross)}</td>
+                    <td className="font-bold">{money(p.net)}</td>
+                    <td>{money(p.expense)}</td>
+                    <td>{p.method.replace(/_/g, " ")}</td>
+                    <td><StatusPill status={p.status} /></td>
+                    <td>{new Date(p.payrollDate).toLocaleDateString()}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button onClick={() => setViewRecord(p)} className="icon-btn">View</button>
+                        <button onClick={() => { setActive(p); setDialogMode("edit"); }} className="icon-btn">Edit</button>
+                        <button onClick={() => duplicatePayroll.mutate(p.id)} className="icon-btn">Copy</button>
+                        <button onClick={() => setDeleteTarget(p)} className="icon-btn-danger">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
-        <button onClick={() => setDialogMode("add")} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-          + Add Payroll
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <SummaryCard label="Total gross" value={summary ? money(summary.totalGross) : "…"} />
-        <SummaryCard label="Total net" value={summary ? money(summary.totalNet) : "…"} />
-        <SummaryCard label="Total expense" value={summary ? money(summary.totalExpense) : "…"} />
-        <SummaryCard label="Employees paid" value={summary ? String(summary.uniqueEmployees) : "…"} />
-        <SummaryCard label="Pending" value={summary ? String(summary.pending) : "…"} />
-        <SummaryCard label="Completed" value={summary ? String(summary.completed) : "…"} />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search employee or payroll ID"
-          className="flex-1 min-w-[200px] rounded-md border border-border px-3 py-2 text-sm"
+        <TableFoot
+          showing={items.length} total={data?.total ?? 0} page={page} totalPages={totalPages}
+          onPrev={() => setPage((p) => p - 1)} onNext={() => setPage((p) => p + 1)}
         />
-        <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All departments</option>
-          {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
-        </select>
-        <select value={method} onChange={(e) => { setMethod(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All methods</option>
-          {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value as any)} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="grossHigh">Highest gross</option>
-          <option value="netHigh">Highest net</option>
-        </select>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-border bg-white">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border bg-slate-50">
-            <tr>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Payroll ID</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Employee</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Department</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Gross</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Net</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Expense</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Method</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Status</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Date</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-slate-500">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-400">Loading…</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-400">No payroll records match your filters.</td></tr>
-            ) : (
-              items.map((p) => (
-                <tr key={p.id} className="border-b border-border last:border-0 hover:bg-slate-50">
-                  <td className="px-3 py-2 font-mono text-xs">{p.payrollCode}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-medium">{p.employee.initials}</span>
-                      {p.employee.name}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">{p.department}</td>
-                  <td className="px-3 py-2">{money(p.gross)}</td>
-                  <td className="px-3 py-2">{money(p.net)}</td>
-                  <td className="px-3 py-2">{money(p.expense)}</td>
-                  <td className="px-3 py-2">{p.method.replace("_", " ")}</td>
-                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs ${statusStyle[p.status]}`}>{p.status}</span></td>
-                  <td className="px-3 py-2">{new Date(p.payrollDate).toLocaleDateString()}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-2 text-xs">
-                      <button onClick={() => setViewRecord(p)} className="text-primary hover:underline">View</button>
-                      <button onClick={() => { setActiveRecord(p); setDialogMode("edit"); }} className="text-primary hover:underline">Edit</button>
-                      <button onClick={() => duplicatePayroll.mutate(p.id)} className="text-slate-500 hover:underline">Duplicate</button>
-                      <button onClick={() => setDeleteTarget(p)} className="text-red-600 hover:underline">Delete</button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex items-center justify-between text-sm text-slate-500">
-        <span>Showing {items.length} of {data?.total ?? 0} records</span>
-        <div className="flex items-center gap-2">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-border px-3 py-1 disabled:opacity-40">‹ Prev</button>
-          <span>{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-border px-3 py-1 disabled:opacity-40">Next ›</button>
-        </div>
-      </div>
+      </Panel>
 
       {dialogMode && (
         <PayrollDialog
           title={dialogMode === "edit" ? "Edit payroll" : "Add payroll"}
-          initial={
-            dialogMode === "edit" && activeRecord
-              ? {
-                  ...(activeRecord as any),
-                  periodStart: activeRecord.periodStart.slice(0, 10),
-                  periodEnd: activeRecord.periodEnd.slice(0, 10),
-                  payrollDate: activeRecord.payrollDate.slice(0, 10),
-                }
-              : undefined
-          }
-          onCancel={() => { setDialogMode(null); setActiveRecord(null); }}
+          initial={dialogMode === "edit" && active ? {
+            ...(active as any),
+            periodStart: active.periodStart.slice(0, 10),
+            periodEnd: active.periodEnd.slice(0, 10),
+            payrollDate: active.payrollDate.slice(0, 10),
+          } : undefined}
+          onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={handleSave}
           isPending={createPayroll.isPending || updatePayroll.isPending}
           error={(createPayroll.error as Error)?.message || (updatePayroll.error as Error)?.message}
@@ -192,66 +183,41 @@ export default function PayrollPage() {
       )}
 
       {viewRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold">Payroll record</h2>
-              <button onClick={() => setViewRecord(null)} className="text-slate-400 hover:text-slate-600">×</button>
-            </div>
-            <div className="space-y-1 text-sm">
-              <Row label="Payroll ID" value={viewRecord.payrollCode} />
-              <Row label="Employee" value={viewRecord.employee.name} />
-              <Row label="Department" value={viewRecord.department} />
-              <Row label="Gross pay" value={money(viewRecord.gross)} />
-              <Row label="Net pay" value={money(viewRecord.net)} />
-              <Row label="Payroll expense" value={money(viewRecord.expense)} />
-              <Row label="Method" value={viewRecord.method.replace("_", " ")} />
-              <Row label="Status" value={viewRecord.status} />
-              <Row label="Date" value={new Date(viewRecord.payrollDate).toLocaleDateString()} />
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button onClick={() => setViewRecord(null)} className="rounded-md border border-border px-4 py-2 text-sm">Close</button>
-            </div>
+        <DialogShell
+          title={`Payroll ${viewRecord.payrollCode}`}
+          onCancel={() => setViewRecord(null)}
+          footer={<button onClick={() => setViewRecord(null)} className="btn-secondary">Close</button>}
+        >
+          <div className="grid gap-2">
+            {[
+              ["Employee", viewRecord.employee.name],
+              ["Department", viewRecord.department],
+              ["Pay period", `${new Date(viewRecord.periodStart).toLocaleDateString()} – ${new Date(viewRecord.periodEnd).toLocaleDateString()}`],
+              ["Gross pay", money(viewRecord.gross)],
+              ["Net pay", money(viewRecord.net)],
+              ["Payroll expense", money(viewRecord.expense)],
+              ["Payment method", viewRecord.method.replace(/_/g, " ")],
+              ["Status", viewRecord.status],
+              ["Payroll date", new Date(viewRecord.payrollDate).toLocaleDateString()],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 border-b border-[#edf0f4] pb-2 last:border-0">
+                <span className="text-muted">{label}</span>
+                <b className="text-right">{value}</b>
+              </div>
+            ))}
           </div>
-        </div>
+        </DialogShell>
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-            <h2 className="mb-2 text-base font-semibold">Delete payroll record</h2>
-            <p className="text-sm text-slate-600">Are you sure you want to delete {deleteTarget.payrollCode}? This cannot be undone.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setDeleteTarget(null)} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
-              <button
-                onClick={() => deletePayroll.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })}
-                disabled={deletePayroll.isPending}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-              >
-                {deletePayroll.isPending ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Delete payroll record"
+          message={`Are you sure you want to delete ${deleteTarget.payrollCode}?`}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => deletePayroll.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })}
+          isPending={deletePayroll.isPending}
+        />
       )}
-    </div>
-  );
-}
-
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-white p-3">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="mt-1 text-lg font-semibold">{value}</div>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between border-b border-border py-1.5 last:border-0">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium">{value}</span>
     </div>
   );
 }

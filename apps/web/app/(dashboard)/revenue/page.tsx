@@ -1,21 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useRevenueList, useRevenueSummary, useRevenueClients, useCreateRevenue, useUpdateRevenue, useDeleteRevenue, type RevenueListItem } from "@/hooks/use-revenue";
+import Link from "next/link";
+import {
+  useRevenueList, useRevenueSummary, useRevenueClients, useCreateRevenue,
+  useUpdateRevenue, useDeleteRevenue, type RevenueListItem,
+} from "@/hooks/use-revenue";
 import { RevenueDialog, type RevenueFormValues } from "@/components/revenue-dialog";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const money = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
+
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["PENDING", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"];
 const PAGE_SIZE = 10;
-
-const statusStyle: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-700",
-  PARTIALLY_PAID: "bg-blue-100 text-blue-700",
-  PAID: "bg-green-100 text-green-700",
-  OVERDUE: "bg-red-100 text-red-700",
-  CANCELLED: "bg-slate-200 text-slate-600",
-};
 
 export default function RevenuePage() {
   const [search, setSearch] = useState("");
@@ -38,106 +37,158 @@ export default function RevenuePage() {
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
-  function handleSave(values: RevenueFormValues) {
-    if (dialogMode === "edit" && active) {
-      updateRevenue.mutate(values, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-    } else {
-      createRevenue.mutate(values, { onSuccess: () => setDialogMode(null) });
-    }
+  // Revenue by client, from the current page — mirrors the original's hbar panel.
+  const byClient = Object.entries(
+    items.reduce<Record<string, number>>((acc, r) => {
+      acc[r.client] = (acc[r.client] ?? 0) + Number(r.revenueAmount);
+      return acc;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const clientMax = Math.max(...byClient.map(([, v]) => v), 1);
+  const barColors = ["bg-blue-chart", "bg-good-chart", "bg-expense", "bg-[#a35fd0]", "bg-bad", "bg-[#26abc2]"];
+
+  function exportCsv() {
+    const header = ["Invoice", "Client", "Employee", "Revenue", "Received", "Outstanding", "Status", "Date"];
+    const lines = items.map((r) => [r.invoiceNumber, r.client, r.employee.name, r.revenueAmount, r.amountReceived, r.outstandingAmount, r.paymentStatus, new Date(r.invoiceDate).toLocaleDateString()].join(","));
+    const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "revenue.csv"; link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">Revenue</h1>
-          <p className="text-sm text-slate-500">{data ? `${data.total} invoices` : "Loading…"}</p>
+    <div>
+      <PageHeader
+        title="Revenue & invoicing"
+        subtitle="Track client billing, payments, and outstanding balances."
+        actions={
+          <>
+            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add revenue</button>
+          </>
+        }
+      />
+
+      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="TOTAL REVENUE" value={summary ? money(summary.totalRevenue) : "…"} note="Gross billed" />
+        <Metric label="NET REVENUE" value={summary ? money(summary.netRevenue) : "…"} note="After tax & discounts" />
+        <Metric label="RECEIVED" value={summary ? money(summary.received) : "…"} note="Payments collected" good />
+        <Metric label="OUTSTANDING" value={summary ? money(summary.outstanding) : "…"} note="Awaiting payment" />
+        <Metric label="INVOICES" value={summary ? String(summary.invoiceCount) : "…"} note="All time" />
+        <Metric label="OVERDUE" value={summary ? money(summary.overdueAmount) : "…"} note={summary ? `${summary.overdueCount} past due` : ""} />
+      </section>
+
+      <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
+        <Panel title="Revenue by client" subtitle="Current page">
+          <div className="grid gap-[11px] px-[18px] pb-[18px] pt-0.5">
+            {byClient.length === 0 ? (
+              <p className="py-4 text-muted">No revenue data yet.</p>
+            ) : byClient.map(([name, val], i) => (
+              <div key={name} className="grid grid-cols-[110px_1fr_auto] items-center gap-2.5 text-[12px]">
+                <span className="truncate font-semibold text-muted">{name}</span>
+                <div className="h-2 overflow-hidden rounded-md bg-[#eef1f6]">
+                  <div className={`h-full rounded-md ${barColors[i % barColors.length]}`} style={{ width: `${(val / clientMax) * 100}%` }} />
+                </div>
+                <b className="font-bold">{money(val)}</b>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel title="Payment status" subtitle="Breakdown of current records">
+          <div className="grid grid-cols-2 gap-3 px-[18px] pb-[18px]">
+            {["PAID", "PENDING", "PARTIALLY_PAID", "OVERDUE"].map((s) => {
+              const rows = items.filter((r) => r.paymentStatus === s);
+              const total = rows.reduce((sum, r) => sum + Number(r.revenueAmount), 0);
+              return (
+                <div key={s} className="rounded-[10px] bg-[#f6f8fc] p-[15px]">
+                  <span className="block text-[12px] font-bold uppercase text-muted">{s.replace(/_/g, " ")}</span>
+                  <strong className={`mt-2 block text-[24px] tracking-tight ${s === "OVERDUE" && rows.length ? "text-bad" : ""}`}>{rows.length}</strong>
+                  <span className="text-[12px] text-muted">{money(total)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+      </section>
+
+      <section className="filters">
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search client, invoice, or employee" className="input min-w-[220px]" />
+        <label className="filter-label">DEPARTMENT
+          <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
+            <option value="">All departments</option>
+            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">CLIENT
+          <select value={client} onChange={(e) => { setClient(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[150px]">
+            <option value="">All clients</option>
+            {clients?.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">STATUS
+          <select value={paymentStatus} onChange={(e) => { setPaymentStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[145px]">
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">SORT
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className="input ml-1.5 min-w-[160px]">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="amountHigh">Highest amount</option>
+            <option value="outstandingHigh">Most outstanding</option>
+          </select>
+        </label>
+        <span className="flex-1" />
+        <button onClick={() => { setSearch(""); setDepartment(""); setClient(""); setPaymentStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary">Reset filters</button>
+      </section>
+
+      <Panel title="Revenue records" subtitle="All client invoices">
+        <div className="overflow-auto">
+          <table className="data-table min-w-[1050px]">
+            <thead>
+              <tr>
+                <th>Invoice</th><th>Client</th><th>Employee</th><th>Project</th>
+                <th>Revenue</th><th>Received</th><th>Outstanding</th><th>Status</th><th>Invoice date</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? <EmptyRow colSpan={10} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={10} message="No revenue records match your filters." />
+                : items.map((r) => (
+                  <tr key={r.id}>
+                    <td className="font-mono text-[12px]">{r.invoiceNumber}</td>
+                    <td className="font-bold">{r.client}</td>
+                    <td>
+                      <div className="flex items-center gap-[9px]">
+                        <Avatar initials={r.employee.initials} />{r.employee.name}
+                      </div>
+                    </td>
+                    <td className="text-[12px] text-muted">{r.project ?? "—"}</td>
+                    <td className="font-bold">{money(Number(r.revenueAmount))}</td>
+                    <td className="text-good">{money(Number(r.amountReceived))}</td>
+                    <td className={Number(r.outstandingAmount) > 0 ? "font-bold text-warn" : "text-muted"}>{money(Number(r.outstandingAmount))}</td>
+                    <td><StatusPill status={r.paymentStatus} /></td>
+                    <td>{new Date(r.invoiceDate).toLocaleDateString()}</td>
+                    <td>
+                      <div className="flex gap-1.5">
+                        <button onClick={() => { setActive(r); setDialogMode("edit"); }} className="icon-btn">Edit</button>
+                        <button onClick={() => setDeleteTarget(r)} className="icon-btn-danger">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
-        <button onClick={() => setDialogMode("add")} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">+ Add Revenue</button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <Card label="Total revenue" value={summary ? money(summary.totalRevenue) : "…"} />
-        <Card label="Net revenue" value={summary ? money(summary.netRevenue) : "…"} />
-        <Card label="Received" value={summary ? money(summary.received) : "…"} />
-        <Card label="Outstanding" value={summary ? money(summary.outstanding) : "…"} />
-        <Card label="Invoices" value={summary ? String(summary.invoiceCount) : "…"} />
-        <Card label="Overdue" value={summary ? money(summary.overdueAmount) : "…"} />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search client, invoice, or employee" className="flex-1 min-w-[200px] rounded-md border border-border px-3 py-2 text-sm" />
-        <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All departments</option>
-          {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-        <select value={client} onChange={(e) => { setClient(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All clients</option>
-          {clients?.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select value={paymentStatus} onChange={(e) => { setPaymentStatus(e.target.value); setPage(1); }} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
-        </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-md border border-border px-3 py-2 text-sm">
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="amountHigh">Highest amount</option>
-          <option value="outstandingHigh">Most outstanding</option>
-        </select>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-border bg-white">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border bg-slate-50">
-            <tr>
-              {["Invoice", "Client", "Employee", "Revenue", "Received", "Outstanding", "Status", "Date", "Actions"].map((h) => (
-                <th key={h} className="px-3 py-2 text-left text-xs font-medium text-slate-500">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">Loading…</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">No revenue records match your filters.</td></tr>
-            ) : (
-              items.map((r) => (
-                <tr key={r.id} className="border-b border-border last:border-0 hover:bg-slate-50">
-                  <td className="px-3 py-2 font-mono text-xs">{r.invoiceNumber}</td>
-                  <td className="px-3 py-2">{r.client}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-medium">{r.employee.initials}</span>
-                      {r.employee.name}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">{money(Number(r.revenueAmount))}</td>
-                  <td className="px-3 py-2">{money(Number(r.amountReceived))}</td>
-                  <td className={`px-3 py-2 ${Number(r.outstandingAmount) > 0 ? "text-amber-700 font-medium" : ""}`}>{money(Number(r.outstandingAmount))}</td>
-                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs ${statusStyle[r.paymentStatus]}`}>{r.paymentStatus.replace("_", " ")}</span></td>
-                  <td className="px-3 py-2">{new Date(r.invoiceDate).toLocaleDateString()}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-2 text-xs">
-                      <button onClick={() => { setActive(r); setDialogMode("edit"); }} className="text-primary hover:underline">Edit</button>
-                      <button onClick={() => setDeleteTarget(r)} className="text-red-600 hover:underline">Delete</button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex items-center justify-between text-sm text-slate-500">
-        <span>Showing {items.length} of {data?.total ?? 0} records</span>
-        <div className="flex items-center gap-2">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-border px-3 py-1 disabled:opacity-40">‹ Prev</button>
-          <span>{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-border px-3 py-1 disabled:opacity-40">Next ›</button>
-        </div>
-      </div>
+        <TableFoot
+          showing={items.length} total={data?.total ?? 0} page={page} totalPages={totalPages}
+          onPrev={() => setPage((p) => p - 1)} onNext={() => setPage((p) => p + 1)}
+        />
+      </Panel>
 
       {dialogMode && (
         <RevenueDialog
@@ -154,35 +205,24 @@ export default function RevenuePage() {
             receivedDate: active.receivedDate ? active.receivedDate.slice(0, 10) : "",
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
-          onSave={handleSave}
+          onSave={(v: RevenueFormValues) => {
+            if (dialogMode === "edit" && active) updateRevenue.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createRevenue.mutate(v, { onSuccess: () => setDialogMode(null) });
+          }}
           isPending={createRevenue.isPending || updateRevenue.isPending}
           error={(createRevenue.error as Error)?.message || (updateRevenue.error as Error)?.message}
         />
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-lg">
-            <h2 className="mb-2 text-base font-semibold">Delete revenue record</h2>
-            <p className="text-sm text-slate-600">Are you sure you want to delete {deleteTarget.revenueCode}? This cannot be undone.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setDeleteTarget(null)} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
-              <button onClick={() => deleteRevenue.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })} disabled={deleteRevenue.isPending} className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
-                {deleteRevenue.isPending ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Delete revenue record"
+          message={`Are you sure you want to delete ${deleteTarget.revenueCode}?`}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => deleteRevenue.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })}
+          isPending={deleteRevenue.isPending}
+        />
       )}
-    </div>
-  );
-}
-
-function Card({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-white p-3">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="mt-1 text-lg font-semibold">{value}</div>
     </div>
   );
 }

@@ -20,18 +20,18 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
   });
 
   const err = (field: keyof EmployeeInput) => form.formState.errors[field]?.message as string | undefined;
-  const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-  const labelClass = "text-xs font-medium text-slate-500";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <label className={labelClass}>EMPLOYEE ID
         <input className={inputClass} {...form.register("employeeCode")} />
-        {err("employeeCode") && <p className="mt-1 text-xs text-red-600">{err("employeeCode")}</p>}
+        {err("employeeCode") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("employeeCode")}</p>}
       </label>
       <label className={labelClass}>FULL NAME
         <input className={inputClass} {...form.register("name")} />
-        {err("name") && <p className="mt-1 text-xs text-red-600">{err("name")}</p>}
+        {err("name") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("name")}</p>}
       </label>
       <label className={labelClass}>GENDER
         <input className={inputClass} {...form.register("gender")} />
@@ -47,7 +47,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
           <option value="">Select…</option>
           {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
-        {err("department") && <p className="mt-1 text-xs text-red-600">{err("department")}</p>}
+        {err("department") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("department")}</p>}
       </label>
       <label className={labelClass}>EMPLOYMENT TYPE
         <select className={inputClass} {...form.register("employment")}>
@@ -59,7 +59,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
       </label>
       <label className={labelClass}>EMAIL
         <input type="email" className={inputClass} {...form.register("email")} />
-        {err("email") && <p className="mt-1 text-xs text-red-600">{err("email")}</p>}
+        {err("email") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("email")}</p>}
       </label>
       <label className={labelClass}>PHONE
         <input className={inputClass} {...form.register("phone")} />
@@ -69,7 +69,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
       </label>
       <label className={labelClass}>DATE OF JOINING
         <input type="date" className={inputClass} {...form.register("startDate")} />
-        {err("startDate") && <p className="mt-1 text-xs text-red-600">{err("startDate")}</p>}
+        {err("startDate") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("startDate")}</p>}
       </label>
       <label className={labelClass}>STATUS
         <select className={inputClass} {...form.register("status")}>
@@ -79,7 +79,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
       </label>
       <label className={labelClass}>ANNUAL SALARY
         <input type="number" step="0.01" className={inputClass} {...form.register("annualSalary")} />
-        {err("annualSalary") && <p className="mt-1 text-xs text-red-600">{err("annualSalary")}</p>}
+        {err("annualSalary") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("annualSalary")}</p>}
       </label>
       <label className={labelClass}>VISA STATUS
         <input className={inputClass} {...form.register("visa")} />
@@ -89,7 +89,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
       </label>
 
       <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-        <button type="submit" disabled={isPending} className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button type="submit" disabled={isPending} className="btn-primary disabled:opacity-60">
           {isPending ? "Saving…" : submitLabel}
         </button>
       </div>

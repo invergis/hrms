@@ -23,18 +23,20 @@ export default function SettingsPage() {
   const [tab, setTab] = useState("Company");
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold">Settings</h1>
-        <p className="text-sm text-slate-500">Configure your organization, modules, security, and integrations.</p>
-      </div>
+    <div>
+      <header className="mb-[25px]">
+        <h1 className="page-title">Settings</h1>
+        <div className="subtitle">Configure your organization, modules, security, and integrations.</div>
+      </header>
 
-      <div className="flex flex-wrap gap-1 border-b border-border">
+      <div className="mb-[19px] flex flex-wrap gap-[7px] rounded-[11px] border border-line bg-white p-3.5">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-3 py-2 text-sm ${tab === t ? "border-b-2 border-primary font-medium text-primary" : "text-slate-500 hover:text-slate-700"}`}
+            className={`rounded-full border px-[13px] py-2 text-[12.5px] font-semibold transition-colors ${
+              tab === t ? "border-blue bg-blue text-white" : "border-line bg-white text-[#526176] hover:bg-[#f3f6fb]"
+            }`}
           >
             {t}
           </button>

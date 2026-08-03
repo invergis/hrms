@@ -2,10 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-  --border: 214 32% 91%;
-  --primary: 221 83% 53%;
-  --primary-foreground: 0 0% 100%;
+@layer base {
+  body {
+    @apply bg-bg text-ink;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+
+@layer components {
+  /* --- Cards & panels --- */
+  .panel {
+    @apply rounded-[11px] border border-line bg-white overflow-hidden;
+  }
+  .panel-head {
+    @apply flex items-center justify-between gap-2.5 px-[18px] pt-[17px] pb-[13px];
+  }
+  .panel-title {
+    @apply text-[15px] font-semibold tracking-tight m-0;
+  }
+
+  /* --- Metric cards --- */
+  .metric {
+    @apply min-h-[117px] rounded-[11px] border border-line bg-white p-4;
+  }
+  .metric-label {
+    @apply text-[12px] font-bold uppercase text-muted tracking-wide;
+  }
+  .metric-value {
+    @apply my-[9px] mb-1 text-[24px] font-bold tracking-tight;
+  }
+  .metric-note {
+    @apply text-[12px] font-semibold text-good;
+  }
+  .metric-note-neutral {
+    @apply text-[12px] font-semibold text-muted;
+  }
+
+  /* --- Buttons --- */
+  .btn {
+    @apply cursor-pointer rounded-lg px-[13px] py-2.5 font-semibold border-0;
+  }
+  .btn-primary {
+    @apply btn bg-blue text-white shadow-[0_2px_5px_#0E65A744] hover:bg-blue-dark;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-white text-[#283b55] hover:bg-[#f3f6fb];
+  }
+  .btn-link {
+    @apply cursor-pointer border-0 bg-transparent p-0 text-blue font-medium hover:underline;
+  }
+  .icon-btn {
+    @apply rounded-md border border-line bg-white px-[9px] py-1.5 text-[12px] font-semibold text-[#526176] hover:bg-[#f3f6fb] hover:border-[#c4cddb];
+  }
+  .icon-btn-danger {
+    @apply icon-btn hover:bg-bad-bg hover:text-bad hover:border-[#f3c6cb];
+  }
+
+  /* --- Forms --- */
+  .input {
+    @apply rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449];
+  }
+  .field-label {
+    @apply grid gap-[5px] text-[12px] font-semibold text-[#526176];
+  }
+  .filters {
+    @apply mb-5 flex flex-wrap items-center gap-3 rounded-[11px] border border-line bg-white p-3;
+  }
+  .filter-label {
+    @apply ml-1 text-[12px] font-bold text-muted;
+  }
+
+  /* --- Tables --- */
+  .data-table {
+    @apply w-full border-collapse;
+  }
+  .data-table th {
+    @apply border-y border-line bg-[#fafbfd] px-[18px] py-[11px] text-left text-[11px] font-normal uppercase tracking-[.35px] text-muted;
+  }
+  .data-table td {
+    @apply border-b border-[#edf0f4] px-[18px] py-[13px] align-middle;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-[#fbfcff];
+  }
+  .table-foot {
+    @apply flex justify-between px-[18px] py-[13px] text-[12px] text-muted;
+  }
+
+  /* --- Status pills --- */
+  .status {
+    @apply rounded-full px-[7px] py-1 text-[11px] font-bold;
+  }
+  .status-positive { @apply status bg-good-bg text-good; }
+  .status-negative { @apply status bg-bad-bg text-bad; }
+  .status-neutral  { @apply status bg-[#eef1f5] text-muted; }
+  .status-pending  { @apply status bg-warn-bg text-warn; }
+  .status-paid     { @apply status bg-good-bg text-good; }
+
+  /* --- Avatars --- */
+  .avatar-sm {
+    @apply grid h-[27px] w-[27px] place-items-center rounded-full bg-[#e7f1f9] text-[10px] font-bold text-[#0E65A7];
+  }
+  .avatar-md {
+    @apply grid h-[33px] w-[33px] place-items-center rounded-full bg-[#d6e8f5] text-[11px] font-extrabold text-[#0b5189];
+  }
+
+  /* --- Page header --- */
+  .page-title {
+    @apply mb-[3px] text-[25px] font-bold tracking-[-.6px];
+  }
+  .subtitle {
+    @apply text-muted;
+  }
 }

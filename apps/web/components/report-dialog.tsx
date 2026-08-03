@@ -67,18 +67,18 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
     setValues((s) => ({ ...s, [k]: v }));
   };
 
-  const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-  const labelClass = "text-xs font-medium text-slate-500";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const labelClass = "text-[12px] font-semibold text-[#526176]";
   const totals = preview.data?.totals;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#10243d88] px-4 py-8">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#13243a55]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">Generate report</h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">×</button>
+          <h2 className="m-0 text-[16px] font-semibold">Generate report</h2>
+          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
-        {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className={`${labelClass} md:col-span-2`}>REPORT NAME
@@ -157,43 +157,43 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
             </label>
           </div>
 
-          <div className="md:col-span-2 rounded-md bg-slate-50 p-3">
+          <div className="md:col-span-2 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] p-3.5">
             {preview.isPending ? (
-              <div className="text-sm text-slate-400">Calculating…</div>
+              <div className="text-muted">Calculating…</div>
             ) : totals ? (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><span className="text-xs text-slate-500">Total revenue</span><div className="font-semibold">{money(totals.totalRevenue)}</div></div>
-                  <div><span className="text-xs text-slate-500">Total cost</span><div className="font-semibold">{money(totals.totalCost)}</div></div>
-                  <div><span className="text-xs text-slate-500">Total profit</span><div className={`font-semibold ${totals.totalProfit < 0 ? "text-red-600" : ""}`}>{money(totals.totalProfit)}</div></div>
+                  <div><span className="block text-[11px] font-bold uppercase text-muted">Total revenue</span><div className="mt-1 block text-[16px] font-bold">{money(totals.totalRevenue)}</div></div>
+                  <div><span className="block text-[11px] font-bold uppercase text-muted">Total cost</span><div className="mt-1 block text-[16px] font-bold">{money(totals.totalCost)}</div></div>
+                  <div><span className="block text-[11px] font-bold uppercase text-muted">Total profit</span><div className={`mt-1 block text-[16px] font-bold ${totals.totalProfit < 0 ? "text-bad" : ""}`}>{money(totals.totalProfit)}</div></div>
                 </div>
-                <div className="mt-2 text-xs text-slate-500">
+                <div className="mt-2 text-[12px] text-muted">
                   {totals.employeeCount} employees · {totals.payrollCount} payroll · {totals.expenseCount} expenses · {totals.revenueCount} invoices · {totals.margin.toFixed(1)}% margin
                 </div>
                 {preview.data!.grouped.length > 0 && (
-                  <div className="mt-3 border-t border-border pt-2">
-                    <div className="mb-1 text-xs font-medium text-slate-500">Grouped by {values.groupBy}</div>
+                  <div className="mt-3 border-t border-line pt-2">
+                    <div className="mb-1 text-[11px] font-bold uppercase text-muted">Grouped by {values.groupBy}</div>
                     {preview.data!.grouped.slice(0, 6).map((g) => (
-                      <div key={g.key} className="flex justify-between py-0.5 text-xs">
+                      <div key={g.key} className="flex justify-between py-0.5 text-[12px]">
                         <span>{g.key}</span>
-                        <span className={g.profit < 0 ? "text-red-600" : ""}>{money(g.profit)}</span>
+                        <span className={g.profit < 0 ? "text-bad" : "text-good"}>{money(g.profit)}</span>
                       </div>
                     ))}
                   </div>
                 )}
               </>
             ) : (
-              <div className="text-sm text-slate-400">Select a report type to see totals.</div>
+              <div className="text-muted">Select a report type to see totals.</div>
             )}
           </div>
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
             onClick={() => onSave(values)}
             disabled={isPending || !values.type}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            className="btn-primary disabled:opacity-60"
           >
             {isPending ? "Generating…" : "Generate report"}
           </button>

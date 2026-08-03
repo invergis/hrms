@@ -66,18 +66,18 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
 
   const { gross, net, expense } = calcPayroll(values);
 
-  const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-  const labelClass = "text-xs font-medium text-slate-500";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#10243d88] px-4 py-8">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#13243a55]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">×</button>
+          <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
+          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
 
-        {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className={labelClass}>EMPLOYEE
@@ -161,19 +161,19 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
             <textarea className={inputClass} placeholder="Optional notes about this payroll run" value={values.notes} onChange={set("notes")} />
           </label>
 
-          <div className="md:col-span-2 grid grid-cols-3 gap-3 rounded-md bg-slate-50 p-3">
-            <div><span className="text-xs text-slate-500">Gross pay</span><div className="font-semibold">{money(gross)}</div></div>
-            <div><span className="text-xs text-slate-500">Net pay</span><div className="font-semibold">{money(net)}</div></div>
-            <div><span className="text-xs text-slate-500">Payroll expense</span><div className="font-semibold">{money(expense)}</div></div>
+          <div className="md:col-span-2 grid grid-cols-3 gap-2.5 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
+            <div><span className="block text-[11px] font-bold uppercase text-muted">Gross pay</span><div className="mt-1 block text-[16px] font-bold">{money(gross)}</div></div>
+            <div><span className="block text-[11px] font-bold uppercase text-muted">Net pay</span><div className="mt-1 block text-[16px] font-bold">{money(net)}</div></div>
+            <div><span className="block text-[11px] font-bold uppercase text-muted">Payroll expense</span><div className="mt-1 block text-[16px] font-bold">{money(expense)}</div></div>
           </div>
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
             onClick={() => onSave(values)}
             disabled={isPending}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            className="btn-primary disabled:opacity-60"
           >
             {isPending ? "Saving…" : "Save payroll"}
           </button>

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-export const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-export const labelClass = "text-xs font-medium text-slate-500";
+export const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+export const labelClass = "text-[12px] font-semibold text-[#526176]";
 
 /** Small wrapper that keeps a local draft of a settings section and exposes
  *  save/dirty state — used by every simple config tab. */
@@ -21,8 +21,8 @@ export function useSettingsForm<T extends Record<string, any>>(loaded: T | undef
 export function SaveBar({ onSave, isPending, saved }: { onSave: () => void; isPending?: boolean; saved?: boolean }) {
   return (
     <div className="mt-4 flex items-center justify-end gap-3">
-      {saved && <span className="text-xs text-green-600">Saved</span>}
-      <button onClick={onSave} disabled={isPending} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+      {saved && <span className="text-[12px] font-semibold text-good">✓ Saved</span>}
+      <button onClick={onSave} disabled={isPending} className="btn-primary disabled:opacity-60">
         {isPending ? "Saving…" : "Save changes"}
       </button>
     </div>
@@ -31,10 +31,10 @@ export function SaveBar({ onSave, isPending, saved }: { onSave: () => void; isPe
 
 export function Panel({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-white p-6">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
-      <div className="mt-4">{children}</div>
+    <div className="panel p-[21px]">
+      <h3 className="m-0 mb-1 text-[16px] font-semibold">{title}</h3>
+      {description && <p className="subtitle mb-4">{description}</p>}
+      <div>{children}</div>
     </div>
   );
 }

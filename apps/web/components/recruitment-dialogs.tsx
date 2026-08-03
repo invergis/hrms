@@ -13,16 +13,16 @@ const EMPLOYMENT = [
 ];
 const JOB_STATUSES = ["DRAFT", "OPEN", "ON_HOLD", "CLOSED"];
 
-const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-const labelClass = "text-xs font-medium text-slate-500";
+const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+const labelClass = "text-[12px] font-semibold text-[#526176]";
 
 function Shell({ title, onCancel, children, footer }: { title: string; onCancel: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] px-4 py-8">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#0d2f4a55]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">×</button>
+          <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
+          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
         {children}
         <div className="mt-4 flex justify-end gap-2">{footer}</div>
@@ -47,13 +47,13 @@ export function JobDialog({ title, initial, onCancel, onSave, isPending, error }
   return (
     <Shell title={title} onCancel={onCancel} footer={
       <>
-        <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
-        <button onClick={() => onSave(v)} disabled={isPending || !v.title || !v.department} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button onClick={onCancel} className="btn-secondary">Cancel</button>
+        <button onClick={() => onSave(v)} disabled={isPending || !v.title || !v.department} className="btn-primary disabled:opacity-60">
           {isPending ? "Saving…" : "Save job"}
         </button>
       </>
     }>
-      {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <label className={labelClass}>JOB TITLE<input className={inputClass} value={v.title} onChange={set("title")} placeholder="e.g. Senior Developer" /></label>
         <label className={labelClass}>JOB ID<input className={inputClass} value={v.jobCode} onChange={set("jobCode")} placeholder="Auto-generated if blank" /></label>
@@ -111,13 +111,13 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
   return (
     <Shell title={title} onCancel={onCancel} footer={
       <>
-        <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
-        <button onClick={() => onSave(v)} disabled={isPending || !v.name || !v.jobPostingId} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button onClick={onCancel} className="btn-secondary">Cancel</button>
+        <button onClick={() => onSave(v)} disabled={isPending || !v.name || !v.jobPostingId} className="btn-primary disabled:opacity-60">
           {isPending ? "Saving…" : "Save candidate"}
         </button>
       </>
     }>
-      {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <label className={labelClass}>FULL NAME<input className={inputClass} value={v.name} onChange={set("name")} /></label>
         <label className={labelClass}>CANDIDATE ID<input className={inputClass} value={v.candidateCode} onChange={set("candidateCode")} placeholder="Auto-generated if blank" /></label>
@@ -191,7 +191,7 @@ export function MoveStageDialog({ candidate, toStage, onCancel, onConfirm, isPen
   return (
     <Shell title={isReject ? "Reject candidate" : `Move to ${toStage}`} onCancel={onCancel} footer={
       <>
-        <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
+        <button onClick={onCancel} className="btn-secondary">Cancel</button>
         <button
           onClick={() => onConfirm({ toStage, note: note || undefined, rejectedReason: isReject ? reason : undefined })}
           disabled={isPending || (isReject && !reason.trim())}
@@ -201,7 +201,7 @@ export function MoveStageDialog({ candidate, toStage, onCancel, onConfirm, isPen
         </button>
       </>
     }>
-      {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       <p className="text-sm text-slate-600">
         Move <b>{candidate.name}</b> from {candidate.stage} to {toStage}.
       </p>
@@ -235,17 +235,17 @@ export function HireDialog({ candidate, onCancel, onConfirm, isPending, error }:
   return (
     <Shell title="Hire candidate" onCancel={onCancel} footer={
       <>
-        <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
+        <button onClick={onCancel} className="btn-secondary">Cancel</button>
         <button
           onClick={() => onConfirm(v)}
           disabled={isPending || !v.employeeCode.trim() || !v.startDate}
-          className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          className="btn bg-good text-white disabled:opacity-60"
         >
           {isPending ? "Hiring…" : "Confirm hire"}
         </button>
       </>
     }>
-      {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       <p className="text-sm text-slate-600">
         This creates an employee record for <b>{candidate.name}</b> and marks the candidate as Hired.
       </p>

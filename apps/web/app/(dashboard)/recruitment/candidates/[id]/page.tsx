@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCandidate, useEducation, useExperience, useCertifications } from "@/hooks/use-recruitment";
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
-const inputClass = "w-full rounded-md border border-border px-2 py-1.5 text-sm";
+const inputClass = "w-full rounded-[7px] border border-[#d5dce6] bg-white px-2 py-1.5 text-[#263449]";
 
 export default function CandidateProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -19,28 +19,28 @@ export default function CandidateProfilePage() {
   const [showExp, setShowExp] = useState(false);
   const [showCert, setShowCert] = useState(false);
 
-  if (isLoading || !c) return <div className="text-sm text-slate-400">Loading…</div>;
+  if (isLoading || !c) return <div className="text-muted">Loading…</div>;
 
   return (
     <div className="max-w-4xl space-y-4">
-      <Link href="/recruitment" className="text-sm text-primary hover:underline">‹ Back to recruitment</Link>
+      <Link href="/recruitment" className="btn-link">‹ Back to recruitment</Link>
 
-      <div className="flex items-start justify-between rounded-xl border border-border bg-white p-6">
+      <div className="panel flex items-start justify-between p-6">
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-lg font-medium">{c.initials}</span>
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e7f1f9] text-[16px] font-bold text-[#0E65A7]">{c.initials}</span>
           <div>
-            <h1 className="text-lg font-semibold">{c.name}</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="page-title">{c.name}</h1>
+            <p className="subtitle">
               {c.currentTitle}{c.currentEmployer ? ` @ ${c.currentEmployer}` : ""}
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-[12px] text-muted">
               {c.candidateCode} · Applying for {c.jobPosting?.title} · {c.source ?? "No source"}
             </p>
           </div>
         </div>
         <div className="text-right">
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{c.stage}</span>
-          {c.rating && <div className="mt-1 text-sm text-amber-600">{"★".repeat(c.rating)}</div>}
+          <span className="status-neutral">{c.stage}</span>
+          {c.rating && <div className="mt-1 text-warn">{"★".repeat(c.rating)}</div>}
         </div>
       </div>
 
@@ -65,17 +65,17 @@ export default function CandidateProfilePage() {
             <div className="mb-1 text-xs text-slate-500">SKILLS</div>
             {c.skills?.length ? (
               <div className="flex flex-wrap gap-1">
-                {c.skills.map((s: string) => <span key={s} className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">{s}</span>)}
+                {c.skills.map((s: string) => <span key={s} className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-semibold text-[#0b5189]">{s}</span>)}
               </div>
-            ) : <p className="text-xs text-slate-400">None listed</p>}
+            ) : <p className="text-[12px] text-muted">None listed</p>}
           </div>
           <div>
             <div className="mb-1 text-xs text-slate-500">TAGS</div>
             {c.tags?.length ? (
               <div className="flex flex-wrap gap-1">
-                {c.tags.map((t: string) => <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t}</span>)}
+                {c.tags.map((t: string) => <span key={t} className="status-neutral">{t}</span>)}
               </div>
-            ) : <p className="text-xs text-slate-400">None listed</p>}
+            ) : <p className="text-[12px] text-muted">None listed</p>}
           </div>
           {c.notes && (
             <div className="mt-3 border-t border-border pt-3">
@@ -87,7 +87,7 @@ export default function CandidateProfilePage() {
       </div>
 
       {/* Experience */}
-      <Panel title="Experience" action={<button onClick={() => setShowExp(!showExp)} className="text-xs text-primary hover:underline">{showExp ? "Cancel" : "+ Add"}</button>}>
+      <Panel title="Experience" action={<button onClick={() => setShowExp(!showExp)} className="btn-link">{showExp ? "Cancel" : "+ Add"}</button>}>
         {showExp && (
           <InlineForm
             fields={[
@@ -103,22 +103,22 @@ export default function CandidateProfilePage() {
           />
         )}
         {c.experience?.length ? c.experience.map((e: any) => (
-          <div key={e.id} className="flex items-start justify-between border-b border-border py-2 last:border-0">
+          <div key={e.id} className="flex items-start justify-between border-b border-[#edf0f4] py-2 last:border-0">
             <div>
-              <div className="text-sm font-medium">{e.title} · {e.company}</div>
-              <div className="text-xs text-slate-500">
+              <div className="font-bold">{e.title} · {e.company}</div>
+              <div className="text-[12px] text-muted">
                 {e.startDate ? new Date(e.startDate).getFullYear() : "?"} – {e.isCurrent ? "Present" : e.endDate ? new Date(e.endDate).getFullYear() : "?"}
                 {e.location ? ` · ${e.location}` : ""}
               </div>
               {e.description && <p className="mt-1 text-xs text-slate-600">{e.description}</p>}
             </div>
-            <button onClick={() => experience.remove.mutate(e.id)} className="text-xs text-red-600 hover:underline">Remove</button>
+            <button onClick={() => experience.remove.mutate(e.id)} className="icon-btn-danger">Remove</button>
           </div>
-        )) : !showExp && <p className="text-xs text-slate-400">No experience recorded.</p>}
+        )) : !showExp && <p className="text-[12px] text-muted">No experience recorded.</p>}
       </Panel>
 
       {/* Education */}
-      <Panel title="Education" action={<button onClick={() => setShowEdu(!showEdu)} className="text-xs text-primary hover:underline">{showEdu ? "Cancel" : "+ Add"}</button>}>
+      <Panel title="Education" action={<button onClick={() => setShowEdu(!showEdu)} className="btn-link">{showEdu ? "Cancel" : "+ Add"}</button>}>
         {showEdu && (
           <InlineForm
             fields={[
@@ -134,20 +134,20 @@ export default function CandidateProfilePage() {
           />
         )}
         {c.education?.length ? c.education.map((e: any) => (
-          <div key={e.id} className="flex items-start justify-between border-b border-border py-2 last:border-0">
+          <div key={e.id} className="flex items-start justify-between border-b border-[#edf0f4] py-2 last:border-0">
             <div>
-              <div className="text-sm font-medium">{e.degree ? `${e.degree}, ` : ""}{e.institution}</div>
-              <div className="text-xs text-slate-500">
+              <div className="font-bold">{e.degree ? `${e.degree}, ` : ""}{e.institution}</div>
+              <div className="text-[12px] text-muted">
                 {e.fieldOfStudy ?? ""}{e.startYear || e.endYear ? ` · ${e.startYear ?? "?"} – ${e.endYear ?? "?"}` : ""}{e.grade ? ` · ${e.grade}` : ""}
               </div>
             </div>
-            <button onClick={() => education.remove.mutate(e.id)} className="text-xs text-red-600 hover:underline">Remove</button>
+            <button onClick={() => education.remove.mutate(e.id)} className="icon-btn-danger">Remove</button>
           </div>
-        )) : !showEdu && <p className="text-xs text-slate-400">No education recorded.</p>}
+        )) : !showEdu && <p className="text-[12px] text-muted">No education recorded.</p>}
       </Panel>
 
       {/* Certifications */}
-      <Panel title="Certifications" action={<button onClick={() => setShowCert(!showCert)} className="text-xs text-primary hover:underline">{showCert ? "Cancel" : "+ Add"}</button>}>
+      <Panel title="Certifications" action={<button onClick={() => setShowCert(!showCert)} className="btn-link">{showCert ? "Cancel" : "+ Add"}</button>}>
         {showCert && (
           <InlineForm
             fields={[
@@ -163,27 +163,27 @@ export default function CandidateProfilePage() {
           />
         )}
         {c.certifications?.length ? c.certifications.map((cert: any) => (
-          <div key={cert.id} className="flex items-start justify-between border-b border-border py-2 last:border-0">
+          <div key={cert.id} className="flex items-start justify-between border-b border-[#edf0f4] py-2 last:border-0">
             <div>
-              <div className="text-sm font-medium">{cert.name}</div>
-              <div className="text-xs text-slate-500">
+              <div className="font-bold">{cert.name}</div>
+              <div className="text-[12px] text-muted">
                 {cert.issuer ?? ""}{cert.issuedDate ? ` · Issued ${new Date(cert.issuedDate).toLocaleDateString()}` : ""}
                 {cert.expiryDate ? ` · Expires ${new Date(cert.expiryDate).toLocaleDateString()}` : ""}
               </div>
             </div>
-            <button onClick={() => certifications.remove.mutate(cert.id)} className="text-xs text-red-600 hover:underline">Remove</button>
+            <button onClick={() => certifications.remove.mutate(cert.id)} className="icon-btn-danger">Remove</button>
           </div>
-        )) : !showCert && <p className="text-xs text-slate-400">No certifications recorded.</p>}
+        )) : !showCert && <p className="text-[12px] text-muted">No certifications recorded.</p>}
       </Panel>
 
       {/* Stage history */}
       <Panel title="Pipeline history">
         {c.stageHistory?.length ? c.stageHistory.map((h: any) => (
-          <div key={h.id} className="flex items-center justify-between border-b border-border py-2 text-sm last:border-0">
+          <div key={h.id} className="flex items-center justify-between border-b border-[#edf0f4] py-2 last:border-0">
             <span>{h.fromStage ? `${h.fromStage} → ` : ""}<b>{h.toStage}</b>{h.note ? ` — ${h.note}` : ""}</span>
-            <span className="text-xs text-slate-400">{new Date(h.createdAt).toLocaleString()}</span>
+            <span className="text-[12px] text-muted">{new Date(h.createdAt).toLocaleString()}</span>
           </div>
-        )) : <p className="text-xs text-slate-400">No history yet.</p>}
+        )) : <p className="text-[12px] text-muted">No history yet.</p>}
       </Panel>
     </div>
   );
@@ -191,9 +191,9 @@ export default function CandidateProfilePage() {
 
 function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-white p-4">
+    <div className="panel p-[18px]">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="panel-title">{title}</h2>
         {action}
       </div>
       {children}
@@ -203,8 +203,8 @@ function Panel({ title, action, children }: { title: string; action?: React.Reac
 
 function Row({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="flex justify-between border-b border-border py-1.5 text-sm last:border-0">
-      <span className="text-slate-500">{label}</span>
+    <div className="flex justify-between border-b border-[#edf0f4] py-1.5 last:border-0">
+      <span className="text-muted">{label}</span>
       <span>{value || "—"}</span>
     </div>
   );
@@ -212,9 +212,9 @@ function Row({ label, value }: { label: string; value?: string | null }) {
 
 function LinkRow({ label, href }: { label: string; href: string }) {
   return (
-    <div className="flex justify-between border-b border-border py-1.5 text-sm last:border-0">
-      <span className="text-slate-500">{label}</span>
-      <a href={href} target="_blank" rel="noreferrer" className="text-primary hover:underline">Open ↗</a>
+    <div className="flex justify-between border-b border-[#edf0f4] py-1.5 last:border-0">
+      <span className="text-muted">{label}</span>
+      <a href={href} target="_blank" rel="noreferrer" className="btn-link">Open ↗</a>
     </div>
   );
 }
@@ -227,10 +227,10 @@ function InlineForm({ fields, onSubmit, isPending }: {
   const [v, setV] = useState<any>({});
   const canSubmit = fields.filter((f) => f.required).every((f) => v[f.key]?.toString().trim());
   return (
-    <div className="mb-3 rounded-md bg-slate-50 p-3">
+    <div className="mb-3 rounded-lg bg-[#f6f8fc] p-3">
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {fields.map((f) => (
-          <label key={f.key} className="text-xs text-slate-500">
+          <label key={f.key} className="text-[12px] text-muted">
             {f.label}{f.required && " *"}
             <input
               type={f.type ?? "text"}
@@ -241,7 +241,7 @@ function InlineForm({ fields, onSubmit, isPending }: {
           </label>
         ))}
       </div>
-      <button onClick={() => onSubmit(v)} disabled={!canSubmit || isPending} className="mt-2 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-60">
+      <button onClick={() => onSubmit(v)} disabled={!canSubmit || isPending} className="btn-primary mt-2 px-3 py-1.5 text-[12px] disabled:opacity-60">
         {isPending ? "Saving…" : "Save"}
       </button>
     </div>

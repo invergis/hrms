@@ -37,26 +37,26 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2f4acc] px-4">
+      <div className="w-full max-w-md rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#0d2f4a55]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">×</button>
+          <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
+          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
 
-        <p className="text-sm text-slate-600">
+        <p className="text-[#526176]">
           Are you sure you want to delete <b>{targetLabel}</b>?
         </p>
 
         {relatedCounts?.hasRelated && (
-          <div className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="mt-3 rounded-lg bg-warn-bg px-3 py-2.5 text-[12px] font-semibold text-warn">
             This employee has related records — Payroll: {relatedCounts.payroll}, Expenses: {relatedCounts.expenses}, Revenue:{" "}
             {relatedCounts.revenue}, Reports: {relatedCounts.reports}.
           </div>
         )}
 
         {showRelatedChoice && (
-          <div className="mt-3 space-y-2 text-sm">
+          <div className="mt-3 space-y-2">
             <label className="flex items-start gap-2">
               <input type="radio" checked={relatedMode === "cascade"} onChange={() => setRelatedMode("cascade")} className="mt-1" />
               Delete employee and all related records
@@ -68,14 +68,14 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
           </div>
         )}
 
-        <label className="mt-4 block text-xs font-medium text-slate-500">DELETE TYPE</label>
-        <select value={type} onChange={(e) => setType(e.target.value as "soft" | "permanent")} className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
+        <label className="mt-4 block text-[12px] font-semibold text-[#526176]">DELETE TYPE</label>
+        <select value={type} onChange={(e) => setType(e.target.value as "soft" | "permanent")} className="mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]">
           <option value="soft">Soft Delete (mark as Deleted, keep all data)</option>
           <option value="permanent">Permanent Delete (remove all data)</option>
         </select>
 
-        <label className="mt-3 block text-xs font-medium text-slate-500">REASON FOR DELETION</label>
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm">
+        <label className="mt-3 block text-[12px] font-semibold text-[#526176]">REASON FOR DELETION</label>
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]">
           <option value="">Select a reason…</option>
           {DELETE_REASONS.map((r) => (
             <option key={r} value={r}>{r}</option>
@@ -87,20 +87,20 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
             value={reasonOther}
             onChange={(e) => setReasonOther(e.target.value)}
             placeholder="Enter reason"
-            className="mt-3 w-full rounded-md border border-border px-3 py-2 text-sm"
+            className="mt-3 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]"
           />
         )}
 
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        {error && <p className="mt-2 text-[12px] font-semibold text-bad">{error}</p>}
 
-        <div className="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">⚠ This action cannot be undone.</div>
+        <div className="mt-3.5 rounded-lg bg-bad-bg px-3 py-2.5 text-[12px] font-semibold text-bad">⚠ This action cannot be undone.</div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
             onClick={handleConfirm}
             disabled={isPending}
-            className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+            className="btn bg-bad text-white disabled:opacity-60"
           >
             {isPending ? "Deleting…" : "Delete"}
           </button>

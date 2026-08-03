@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,78 +49,73 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold">Invergis HRMS</h1>
-        <p className="mb-6 text-sm text-slate-500">
-          {mfaToken ? "Enter the 6-digit code from your authenticator app." : "Sign in to your account."}
-        </p>
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
+      <div className="w-full max-w-[400px]">
+        <div className="mb-6 flex justify-center">
+          <Image src="/logo.jpg" alt="Invergis Technologies" width={220} height={66} priority className="h-auto" />
+        </div>
 
-        {serverError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{serverError}</div>
-        )}
+        <div className="panel p-8">
+          <h1 className="mb-1 text-[20px] font-bold tracking-tight">
+            {mfaToken ? "Two-factor authentication" : "Sign in"}
+          </h1>
+          <p className="subtitle mb-6">
+            {mfaToken ? "Enter the 6-digit code from your authenticator app." : "Access your payroll workspace."}
+          </p>
 
-        {!mfaToken ? (
-          <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Email</label>
-              <input
-                type="email"
-                className="w-full rounded-md border border-border px-3 py-2 text-sm"
-                {...loginForm.register("email")}
-              />
-              {loginForm.formState.errors.email && (
-                <p className="mt-1 text-xs text-red-600">{loginForm.formState.errors.email.message}</p>
-              )}
-            </div>
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <label className="text-sm font-medium">Password</label>
-                <a href="/forgot-password" className="text-xs text-primary hover:underline">
-                  Forgot password?
-                </a>
-              </div>
-              <input
-                type="password"
-                className="w-full rounded-md border border-border px-3 py-2 text-sm"
-                {...loginForm.register("password")}
-              />
-              {loginForm.formState.errors.password && (
-                <p className="mt-1 text-xs text-red-600">{loginForm.formState.errors.password.message}</p>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={loginForm.formState.isSubmitting}
-              className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
-              {loginForm.formState.isSubmitting ? "Signing in…" : "Sign in"}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={mfaForm.handleSubmit(onMfaSubmit)} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Authentication code</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                className="w-full rounded-md border border-border px-3 py-2 text-center text-lg tracking-widest"
-                {...mfaForm.register("code")}
-              />
-              {mfaForm.formState.errors.code && (
-                <p className="mt-1 text-xs text-red-600">{mfaForm.formState.errors.code.message}</p>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={mfaForm.formState.isSubmitting}
-              className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
-              Verify
-            </button>
-          </form>
-        )}
+          {serverError && (
+            <div className="mb-4 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{serverError}</div>
+          )}
+
+          {!mfaToken ? (
+            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="grid gap-4">
+              <label className="field-label">
+                EMAIL
+                <input type="email" className="input" {...loginForm.register("email")} />
+                {loginForm.formState.errors.email && (
+                  <span className="text-[12px] font-normal text-bad">{loginForm.formState.errors.email.message}</span>
+                )}
+              </label>
+
+              <label className="field-label">
+                <span className="flex items-center justify-between">
+                  PASSWORD
+                  <a href="/forgot-password" className="text-[12px] font-semibold text-blue hover:underline">Forgot password?</a>
+                </span>
+                <input type="password" className="input" {...loginForm.register("password")} />
+                {loginForm.formState.errors.password && (
+                  <span className="text-[12px] font-normal text-bad">{loginForm.formState.errors.password.message}</span>
+                )}
+              </label>
+
+              <button type="submit" disabled={loginForm.formState.isSubmitting} className="btn-primary w-full disabled:opacity-60">
+                {loginForm.formState.isSubmitting ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={mfaForm.handleSubmit(onMfaSubmit)} className="grid gap-4">
+              <label className="field-label">
+                AUTHENTICATION CODE
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  className="input text-center text-[20px] tracking-[0.4em]"
+                  {...mfaForm.register("code")}
+                />
+                {mfaForm.formState.errors.code && (
+                  <span className="text-[12px] font-normal text-bad">{mfaForm.formState.errors.code.message}</span>
+                )}
+              </label>
+              <button type="submit" disabled={mfaForm.formState.isSubmitting} className="btn-primary w-full disabled:opacity-60">
+                Verify
+              </button>
+              <button type="button" onClick={() => { setMfaToken(null); setServerError(null); }} className="btn-link">
+                ← Back to sign in
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

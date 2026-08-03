@@ -56,17 +56,17 @@ export function ExpenseDialog({ title, initial, onCancel, onSave, isPending, err
     setValues((s) => ({ ...s, [k]: v }));
   };
 
-  const inputClass = "mt-1 w-full rounded-md border border-border px-3 py-2 text-sm";
-  const labelClass = "text-xs font-medium text-slate-500";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#10243d88] px-4 py-8">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#13243a55]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">×</button>
+          <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
+          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
-        {error && <div className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className={labelClass}>EMPLOYEE
@@ -129,8 +129,8 @@ export function ExpenseDialog({ title, initial, onCancel, onSave, isPending, err
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-md border border-border px-4 py-2 text-sm">Cancel</button>
-          <button onClick={() => onSave(values)} disabled={isPending} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button onClick={() => onSave(values)} disabled={isPending} className="btn-primary disabled:opacity-60">
             {isPending ? "Saving…" : "Save expense"}
           </button>
         </div>
