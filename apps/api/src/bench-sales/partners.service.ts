@@ -127,18 +127,26 @@ export class PartnersService {
 
   // ---------------------------- Requirements ----------------------------
 
-  async listRequirements(companyId: string, q: { search?: string; status?: string; clientId?: string; vendorId?: string; page?: number; pageSize?: number }) {
-    const { search, status, clientId, vendorId, page = 1, pageSize = 20 } = q;
+  async listRequirements(companyId: string, q: {
+    search?: string; status?: string; clientId?: string; vendorId?: string;
+    technology?: string; recruiterId?: string; priority?: string; page?: number; pageSize?: number;
+  }) {
+    const { search, status, clientId, vendorId, technology, recruiterId, priority, page = 1, pageSize = 20 } = q;
     const where: Prisma.RequirementWhereInput = {
       companyId,
       ...(status ? { status: status as any } : {}),
       ...(clientId ? { clientId } : {}),
       ...(vendorId ? { vendorId } : {}),
+      ...(recruiterId ? { recruiterId } : {}),
+      ...(priority ? { priority: priority as any } : {}),
+      ...(technology ? { OR: [{ primarySkill: technology }, { skills: { has: technology } }] } : {}),
       ...(search
         ? { OR: [
             { title: { contains: search, mode: "insensitive" } },
             { requirementCode: { contains: search, mode: "insensitive" } },
             { primarySkill: { contains: search, mode: "insensitive" } },
+            { endClient: { contains: search, mode: "insensitive" } },
+            { client: { name: { contains: search, mode: "insensitive" } } },
           ] }
         : {}),
     };
@@ -153,7 +161,8 @@ export class PartnersService {
         include: {
           client: { select: { id: true, name: true } },
           vendor: { select: { id: true, name: true } },
-          _count: { select: { submissions: true } },
+          recruiter: { select: { id: true, name: true } },
+          _count: { select: { submissions: true, candidates: true } },
         },
       }),
     ]);
@@ -178,6 +187,10 @@ export class PartnersService {
         maxBillRate: dto.maxBillRate,
         visaRestrictions: dto.visaRestrictions ?? [],
         description: dto.description,
+        endClient: dto.endClient,
+        employmentType: dto.employmentType ?? "FULL_TIME",
+        priority: dto.priority ?? "MEDIUM",
+        recruiterId: dto.recruiterId || null,
         receivedDate: dto.receivedDate ? new Date(dto.receivedDate) : new Date(),
         closingDate: dto.closingDate ? new Date(dto.closingDate) : null,
         status: dto.status,
@@ -205,6 +218,10 @@ export class PartnersService {
         maxBillRate: dto.maxBillRate,
         visaRestrictions: dto.visaRestrictions ?? [],
         description: dto.description,
+        endClient: dto.endClient,
+        employmentType: dto.employmentType ?? "FULL_TIME",
+        priority: dto.priority ?? "MEDIUM",
+        recruiterId: dto.recruiterId || null,
         receivedDate: dto.receivedDate ? new Date(dto.receivedDate) : undefined,
         closingDate: dto.closingDate ? new Date(dto.closingDate) : null,
         status: dto.status,
@@ -223,6 +240,20 @@ export class PartnersService {
     await this.prisma.client.requirement.delete({ where: { id } });
     await this.log(companyId, actorId, "Deleted", `requirement ${req.title}`);
     return { deleted: true };
+  }
+
+  /** Distinct technologies across requirements, for the filter dropdown. */
+  async requirementFacets(companyId: string) {
+    const rows = await this.prisma.client.requirement.findMany({
+      where: { companyId },
+      select: { primarySkill: true, skills: true },
+    });
+    const tech = new Set<string>();
+    rows.forEach((r) => {
+      if (r.primarySkill) tech.add(r.primarySkill);
+      r.skills.forEach((s) => tech.add(s));
+    });
+    return { technologies: [...tech].sort() };
   }
 
   // ------------------------------ helpers ------------------------------

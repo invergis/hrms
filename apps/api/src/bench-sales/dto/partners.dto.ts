@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min } from "class-validator";
-import { PartnerStatus, RequirementStatus } from "@prisma/client";
+import { PartnerStatus, RequirementStatus, RequirementPriority, EmploymentType } from "@prisma/client";
 
 export class UpsertVendorDto {
   @ApiPropertyOptional() @IsOptional() @IsString() vendorCode?: string;
@@ -16,6 +16,10 @@ export class UpsertVendorDto {
   @ApiPropertyOptional() @IsOptional() @IsString() taxId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() paymentTerms?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isPrimeVendor?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsString() vendorType?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() agreementStart?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() agreementEnd?: string;
+  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) preferredTechnologies?: string[];
   @ApiProperty({ enum: PartnerStatus }) @IsEnum(PartnerStatus) status!: PartnerStatus;
   @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
 }
@@ -23,6 +27,9 @@ export class UpsertVendorDto {
 export class UpsertClientDto {
   @ApiPropertyOptional() @IsOptional() @IsString() clientCode?: string;
   @ApiProperty() @IsString() name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() endClient?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() hiringManager?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() billingAddress?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() industry?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() contactName?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() email?: string;
@@ -54,4 +61,8 @@ export class UpsertRequirementDto {
   @ApiPropertyOptional() @IsOptional() @IsString() receivedDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() closingDate?: string;
   @ApiProperty({ enum: RequirementStatus }) @IsEnum(RequirementStatus) status!: RequirementStatus;
+  @ApiPropertyOptional() @IsOptional() @IsString() endClient?: string;
+  @ApiPropertyOptional({ enum: EmploymentType }) @IsOptional() @IsEnum(EmploymentType) employmentType?: EmploymentType;
+  @ApiPropertyOptional({ enum: RequirementPriority }) @IsOptional() @IsEnum(RequirementPriority) priority?: RequirementPriority;
+  @ApiPropertyOptional() @IsOptional() @IsString() recruiterId?: string;
 }

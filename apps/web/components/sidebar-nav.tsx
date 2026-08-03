@@ -11,8 +11,21 @@ import { useState } from "react";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "▦" },
   { href: "/employees", label: "Employees", icon: "♙" },
-  { href: "/recruitment", label: "Recruitment", icon: "◇" },
   {
+    key: "recruitment",
+    label: "Recruitment",
+    icon: "◇",
+    children: [
+      { href: "/recruitment", label: "Dashboard" },
+      { href: "/recruitment/requirements", label: "Requirements" },
+      { href: "/recruitment/candidates", label: "Candidates" },
+      { href: "/recruitment/pipeline", label: "Pipeline" },
+      { href: "/recruitment/partners", label: "Vendors & Clients" },
+      { href: "/recruitment/tasks", label: "Tasks" },
+    ],
+  },
+  {
+    key: "bench-sales",
     label: "Bench Sales",
     icon: "◈",
     children: [
@@ -20,8 +33,6 @@ const NAV = [
       { href: "/bench-sales/consultants", label: "Consultants" },
       { href: "/bench-sales/submissions", label: "Submissions" },
       { href: "/bench-sales/interviews", label: "Interviews" },
-      { href: "/bench-sales/partners", label: "Vendors & Clients" },
-      { href: "/bench-sales/requirements", label: "Requirements" },
       { href: "/bench-sales/reports", label: "Reports" },
     ],
   },
@@ -34,8 +45,13 @@ const NAV = [
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
-  const benchSalesActive = pathname.startsWith("/bench-sales");
-  const [benchOpen, setBenchOpen] = useState(benchSalesActive);
+  // Each collapsible group tracks its own open state, defaulting to open when
+  // the current route lives inside it.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    recruitment: pathname.startsWith("/recruitment"),
+    "bench-sales": pathname.startsWith("/bench-sales"),
+  });
+  const toggleGroup = (key: string) => setOpenGroups((g) => ({ ...g, [key]: !g[key] }));
 
   const initials = (userName ?? "")
     .split(/[\s@.]/)
@@ -44,8 +60,11 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
     .map((p) => p[0]?.toUpperCase())
     .join("") || "U";
 
+  // Group landing pages ("/recruitment", "/bench-sales") must match exactly,
+  // otherwise every child route would also light up the parent link.
+  const EXACT_ONLY = ["/recruitment", "/bench-sales"];
   const isActive = (href: string) =>
-    href === "/bench-sales" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+    EXACT_ONLY.includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
   return (
     <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
@@ -76,19 +95,23 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
             );
           }
 
+          const groupKey = item.key!;
+          const groupActive = pathname.startsWith(`/${groupKey}`);
+          const isOpen = openGroups[groupKey];
+
           return (
             <div key={item.label}>
               <button
-                onClick={() => setBenchOpen((o) => !o)}
+                onClick={() => toggleGroup(groupKey)}
                 className={`flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left transition-colors ${
-                  benchSalesActive ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
+                  groupActive ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
                 }`}
               >
                 <span className="w-[17px] text-center">{item.icon}</span>
                 <span className="flex-1">{item.label}</span>
-                <span className="text-[10px]">{benchOpen ? "▾" : "▸"}</span>
+                <span className="text-[10px]">{isOpen ? "▾" : "▸"}</span>
               </button>
-              {benchOpen && (
+              {isOpen && (
                 <div className="mt-0.5 grid gap-0.5 border-l border-navy-border pl-3 ml-[19px]">
                   {item.children.map((child) => (
                     <Link

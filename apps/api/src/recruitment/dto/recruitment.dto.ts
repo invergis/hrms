@@ -1,26 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsArray, IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, Max } from "class-validator";
-import { EmploymentType, JobStatus, CandidateStage, TaskType, TaskPriority, TaskStatus } from "@prisma/client";
-
-export class UpsertJobPostingDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() jobCode?: string;
-  @ApiProperty() @IsString() title!: string;
-  @ApiProperty() @IsString() department!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() location?: string;
-  @ApiProperty({ enum: EmploymentType }) @IsEnum(EmploymentType) employment!: EmploymentType;
-  @ApiProperty() @IsInt() @Min(1) openings!: number;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) salaryMin?: number;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) salaryMax?: number;
-  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() requirements?: string;
-  @ApiProperty({ enum: JobStatus }) @IsEnum(JobStatus) status!: JobStatus;
-  @ApiPropertyOptional() @IsOptional() @IsString() closingDate?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() hiringManagerId?: string;
-}
+import { CandidateStage, TaskType, TaskPriority, TaskStatus } from "@prisma/client";
 
 export class UpsertCandidateDto {
   @ApiPropertyOptional() @IsOptional() @IsString() candidateCode?: string;
-  @ApiProperty() @IsString() jobPostingId!: string;
+  @ApiPropertyOptional({ description: "Legacy — use requirementId." }) @IsOptional() @IsString() jobPostingId?: string;
+  @ApiProperty() @IsString() requirementId!: string;
   @ApiProperty() @IsString() name!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() email?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() phone?: string;

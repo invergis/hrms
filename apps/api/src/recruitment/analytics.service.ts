@@ -10,10 +10,11 @@ export class RecruitmentAnalyticsService {
 
   /** Everything the recruitment dashboard needs, in one round trip. */
   async dashboard(companyId: string) {
-    const [jobs, candidates, stageEvents, employees] = await Promise.all([
-      this.prisma.client.jobPosting.findMany({
+    const [requirements, candidates, stageEvents, employees] = await Promise.all([
+      // Requirements replaced job postings as the unit of open work.
+      this.prisma.client.requirement.findMany({
         where: { companyId },
-        select: { id: true, title: true, status: true, openings: true, postedDate: true },
+        select: { id: true, title: true, status: true, positions: true, receivedDate: true },
       }),
       this.prisma.client.candidate.findMany({
         where: { companyId },
@@ -31,7 +32,7 @@ export class RecruitmentAnalyticsService {
     ]);
 
     return {
-      positions: this.positions(jobs),
+      positions: this.positions(requirements),
       candidatesByStage: this.candidatesByStage(candidates),
       funnel: this.funnel(candidates, stageEvents),
       timeToHire: this.timeToHire(stageEvents),
@@ -42,13 +43,13 @@ export class RecruitmentAnalyticsService {
     };
   }
 
-  private positions(jobs: any[]) {
+  private positions(requirements: any[]) {
     return {
-      open: jobs.filter((j) => j.status === "OPEN").length,
-      closed: jobs.filter((j) => j.status === "CLOSED").length,
-      onHold: jobs.filter((j) => j.status === "ON_HOLD").length,
-      draft: jobs.filter((j) => j.status === "DRAFT").length,
-      totalOpenings: jobs.filter((j) => j.status === "OPEN").reduce((s, j) => s + j.openings, 0),
+      open: requirements.filter((r) => r.status === "OPEN").length,
+      closed: requirements.filter((r) => ["CLOSED", "FILLED"].includes(r.status)).length,
+      onHold: requirements.filter((r) => r.status === "ON_HOLD").length,
+      draft: requirements.filter((r) => r.status === "SUBMITTED").length,
+      totalOpenings: requirements.filter((r) => r.status === "OPEN").reduce((s, r) => s + r.positions, 0),
     };
   }
 

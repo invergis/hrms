@@ -232,6 +232,7 @@ model Employee {
   consultantsManaged   Consultant[] @relation("ConsultantAccountManager")
   consultantProfile    Consultant?  @relation("ConsultantEmployee")
   submissionsRecruited Submission[] @relation("SubmissionRecruiter")
+  requirementsOwned    Requirement[] @relation("RequirementRecruiter")
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -651,8 +652,12 @@ model Candidate {
   companyId     String
   company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   candidateCode String // e.g. CAND-4001
-  jobPostingId  String
-  jobPosting    JobPosting     @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  // jobPostingId is retained for historical data only — the UI now links
+  // candidates to Requirement. Kept nullable so nothing is lost.
+  jobPostingId  String?
+  jobPosting    JobPosting?    @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  requirementId String?
+  requirement   Requirement?   @relation(fields: [requirementId], references: [id], onDelete: SetNull)
 
   name          String
   initials      String
@@ -700,7 +705,8 @@ model Candidate {
   tasks         RecruiterTask[]
 
   @@unique([companyId, candidateCode])
-  @@index([jobPostingId, stage])
+  @@index([requirementId, stage])
+  @@index([jobPostingId])
   @@map("candidates")
 }
 
@@ -857,6 +863,10 @@ model Vendor {
   country       String?       @default("USA")
   taxId         String?
   paymentTerms  String?       @default("Net 30")
+  vendorType    String? // Prime / Sub / Implementation Partner / Direct
+  agreementStart DateTime?
+  agreementEnd  DateTime?
+  preferredTechnologies String[] @default([])
   isPrimeVendor Boolean       @default(false)
   status        PartnerStatus @default(ACTIVE)
   notes         String?
@@ -881,6 +891,9 @@ model Client {
   company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   clientCode   String // e.g. CLI-1001
   name         String
+  endClient    String? // the client's own end customer
+  hiringManager String?
+  billingAddress String?
   industry     String?
   contactName  String?
   email        String?
@@ -908,6 +921,13 @@ model Client {
 
 // ------------------------------ Requirements ------------------------------
 
+enum RequirementPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 enum RequirementStatus {
   OPEN
   SUBMITTED
@@ -931,8 +951,15 @@ model Requirement {
   workMode        String? // Remote / Hybrid / Onsite
   duration        String?
   positions       Int               @default(1)
-  primarySkill    String?
+  primarySkill    String? // surfaced as "Technology" in the UI
   skills          String[]          @default([])
+
+  // Added when Requirements moved from Bench Sales into Recruitment.
+  endClient       String? // the client's own client, common in staffing chains
+  employmentType  EmploymentType    @default(FULL_TIME)
+  priority        RequirementPriority @default(MEDIUM)
+  recruiterId     String?
+  recruiter       Employee?         @relation("RequirementRecruiter", fields: [recruiterId], references: [id])
   experienceYears Decimal?          @db.Decimal(4, 1)
   maxBillRate     Decimal?          @db.Decimal(10, 2)
   visaRestrictions String[]         @default([])
@@ -946,6 +973,7 @@ model Requirement {
 
   submissions     Submission[]
   interviews      Interview[]
+  candidates      Candidate[]
 
   @@unique([companyId, requirementCode])
   @@index([companyId, status])

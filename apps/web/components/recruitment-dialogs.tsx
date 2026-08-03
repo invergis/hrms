@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useEmployees } from "@/hooks/use-employees";
-import { useJobs, useRecruitmentMeta, type Candidate, type CandidateStage } from "@/hooks/use-recruitment";
+import { useRecruitmentMeta, type Candidate, type CandidateStage } from "@/hooks/use-recruitment";
+import { useRequirementList } from "@/hooks/use-requirements";
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const EMPLOYMENT = [
@@ -11,7 +12,6 @@ const EMPLOYMENT = [
   { value: "CONTRACT", label: "Contract" },
   { value: "INTERN", label: "Intern" },
 ];
-const JOB_STATUSES = ["DRAFT", "OPEN", "ON_HOLD", "CLOSED"];
 
 const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
 const labelClass = "text-[12px] font-semibold text-[#526176]";
@@ -31,79 +31,19 @@ function Shell({ title, onCancel, children, footer }: { title: string; onCancel:
   );
 }
 
-// ---------------- Job posting dialog ----------------
-
-export function JobDialog({ title, initial, onCancel, onSave, isPending, error }: {
-  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void; isPending?: boolean; error?: string;
-}) {
-  const [v, setV] = useState<any>({
-    jobCode: "", title: "", department: "", location: "", employment: "FULL_TIME", openings: 1,
-    salaryMin: 0, salaryMax: 0, description: "", requirements: "", status: "OPEN", closingDate: "", hiringManagerId: "",
-    ...initial,
-  });
-  const { data: employees } = useEmployees({ pageSize: 200 });
-  const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
-
-  return (
-    <Shell title={title} onCancel={onCancel} footer={
-      <>
-        <button onClick={onCancel} className="btn-secondary">Cancel</button>
-        <button onClick={() => onSave(v)} disabled={isPending || !v.title || !v.department} className="btn-primary disabled:opacity-60">
-          {isPending ? "Saving…" : "Save job"}
-        </button>
-      </>
-    }>
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className={labelClass}>JOB TITLE<input className={inputClass} value={v.title} onChange={set("title")} placeholder="e.g. Senior Developer" /></label>
-        <label className={labelClass}>JOB ID<input className={inputClass} value={v.jobCode} onChange={set("jobCode")} placeholder="Auto-generated if blank" /></label>
-        <label className={labelClass}>DEPARTMENT
-          <select className={inputClass} value={v.department} onChange={set("department")}>
-            <option value="">Select…</option>
-            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>LOCATION<input className={inputClass} value={v.location ?? ""} onChange={set("location")} placeholder="e.g. San Francisco / Remote" /></label>
-        <label className={labelClass}>EMPLOYMENT TYPE
-          <select className={inputClass} value={v.employment} onChange={set("employment")}>
-            {EMPLOYMENT.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>OPENINGS<input type="number" min={1} className={inputClass} value={v.openings} onChange={set("openings")} /></label>
-        <label className={labelClass}>SALARY MIN<input type="number" step="0.01" className={inputClass} value={v.salaryMin ?? 0} onChange={set("salaryMin")} /></label>
-        <label className={labelClass}>SALARY MAX<input type="number" step="0.01" className={inputClass} value={v.salaryMax ?? 0} onChange={set("salaryMax")} /></label>
-        <label className={labelClass}>STATUS
-          <select className={inputClass} value={v.status} onChange={set("status")}>
-            {JOB_STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>CLOSING DATE<input type="date" className={inputClass} value={v.closingDate ?? ""} onChange={set("closingDate")} /></label>
-        <label className={`${labelClass} md:col-span-2`}>HIRING MANAGER
-          <select className={inputClass} value={v.hiringManagerId ?? ""} onChange={set("hiringManagerId")}>
-            <option value="">Unassigned</option>
-            {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-          </select>
-        </label>
-        <label className={`${labelClass} md:col-span-2`}>DESCRIPTION<textarea rows={3} className={inputClass} value={v.description ?? ""} onChange={set("description")} /></label>
-        <label className={`${labelClass} md:col-span-2`}>REQUIREMENTS<textarea rows={3} className={inputClass} value={v.requirements ?? ""} onChange={set("requirements")} /></label>
-      </div>
-    </Shell>
-  );
-}
-
 // ---------------- Candidate dialog ----------------
 
 export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave, isPending, error }: {
   title: string; initial?: any; defaultJobId?: string; onCancel: () => void; onSave: (v: any) => void; isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
-    candidateCode: "", jobPostingId: defaultJobId ?? "", name: "", email: "", phone: "", location: "",
+    candidateCode: "", requirementId: defaultJobId ?? "", name: "", email: "", phone: "", location: "",
     source: "", currentTitle: "", currentEmployer: "", yearsExperience: 0, expectedSalary: 0,
     noticePeriod: "", linkedinUrl: "", portfolioUrl: "", notes: "", rating: undefined,
     currentSalary: 0, skills: [], tags: [], visaStatus: "", workAuthorized: false, recruiterId: "",
     ...initial,
   });
-  const { data: jobs } = useJobs({ pageSize: 100 });
+  const { data: requirements } = useRequirementList({ pageSize: 200 });
   const { data: meta } = useRecruitmentMeta();
   const { data: employees } = useEmployees({ pageSize: 200 });
   const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
@@ -112,7 +52,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
     <Shell title={title} onCancel={onCancel} footer={
       <>
         <button onClick={onCancel} className="btn-secondary">Cancel</button>
-        <button onClick={() => onSave(v)} disabled={isPending || !v.name || !v.jobPostingId} className="btn-primary disabled:opacity-60">
+        <button onClick={() => onSave(v)} disabled={isPending || !v.name || !v.requirementId} className="btn-primary disabled:opacity-60">
           {isPending ? "Saving…" : "Save candidate"}
         </button>
       </>
@@ -121,10 +61,12 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <label className={labelClass}>FULL NAME<input className={inputClass} value={v.name} onChange={set("name")} /></label>
         <label className={labelClass}>CANDIDATE ID<input className={inputClass} value={v.candidateCode} onChange={set("candidateCode")} placeholder="Auto-generated if blank" /></label>
-        <label className={`${labelClass} md:col-span-2`}>APPLYING FOR
-          <select className={inputClass} value={v.jobPostingId} onChange={set("jobPostingId")}>
-            <option value="">Select a job posting…</option>
-            {jobs?.items.map((j) => <option key={j.id} value={j.id}>{j.title} ({j.jobCode})</option>)}
+        <label className={`${labelClass} md:col-span-2`}>REQUIREMENT
+          <select className={inputClass} value={v.requirementId} onChange={set("requirementId")}>
+            <option value="">Select a requirement…</option>
+            {requirements?.items.map((r) => (
+              <option key={r.id} value={r.id}>{r.title} ({r.requirementCode})</option>
+            ))}
           </select>
         </label>
         <label className={labelClass}>EMAIL<input type="email" className={inputClass} value={v.email ?? ""} onChange={set("email")} /></label>
@@ -229,7 +171,7 @@ export function HireDialog({ candidate, onCancel, onConfirm, isPending, error }:
     employeeCode: "",
     startDate: "",
     annualSalary: Number(candidate.expectedSalary ?? 0),
-    title: candidate.jobPosting?.title ?? "",
+    title: candidate.requirement?.title ?? "",
   });
 
   return (

@@ -5,24 +5,6 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 
 export type CandidateStage = "APPLIED" | "SCREENING" | "INTERVIEW" | "OFFER" | "HIRED" | "REJECTED";
 
-export interface JobPosting {
-  id: string;
-  jobCode: string;
-  title: string;
-  department: string;
-  location?: string | null;
-  employment: string;
-  openings: number;
-  salaryMin?: string | number | null;
-  salaryMax?: string | number | null;
-  status: string;
-  postedDate: string;
-  closingDate?: string | null;
-  hiringManager?: { id: string; name: string } | null;
-  _count: { candidates: number };
-  hiredCount: number;
-}
-
 export interface Candidate {
   id: string;
   candidateCode: string;
@@ -43,8 +25,8 @@ export interface Candidate {
   stage: CandidateStage;
   rejectedReason?: string | null;
   appliedDate: string;
-  jobPostingId: string;
-  jobPosting?: { id: string; title: string; jobCode?: string; department?: string };
+  requirementId: string;
+  requirement?: { id: string; title: string; requirementCode?: string; primarySkill?: string };
   hiredEmployeeId?: string | null;
 }
 
@@ -66,41 +48,9 @@ export function useRecruitmentSummary() {
   return useQuery({
     queryKey: ["recruitment", "summary"],
     queryFn: () => apiFetchClient.get<{
-      totalJobs: number; openJobs: number; totalOpenings: number;
-      totalCandidates: number; inPipeline: number; hired: number;
+      activeRequirements: number; openPositions: number; totalCandidates: number;
+      vendors: number; clients: number; placements: number; inPipeline: number;
     }>("/api/recruitment/summary"),
-  });
-}
-
-// ---- Jobs ----
-export function useJobs(params: Record<string, unknown>) {
-  return useQuery({
-    queryKey: ["recruitment", "jobs", params],
-    queryFn: () => apiFetchClient.get<{ items: JobPosting[]; total: number }>(`/api/recruitment/jobs${buildQuery(params)}`),
-  });
-}
-
-export function useCreateJob() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: Record<string, unknown>) => apiFetchClient.post("/api/recruitment/jobs", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment"] }),
-  });
-}
-
-export function useUpdateJob(id: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: Record<string, unknown>) => apiFetchClient.put(`/api/recruitment/jobs/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment"] }),
-  });
-}
-
-export function useDeleteJob() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => apiFetchClient.delete(`/api/recruitment/jobs/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["recruitment"] }),
   });
 }
 
@@ -112,11 +62,11 @@ export function useCandidates(params: Record<string, unknown>) {
   });
 }
 
-export function usePipeline(jobPostingId?: string) {
+export function usePipeline(requirementId?: string) {
   return useQuery({
-    queryKey: ["recruitment", "pipeline", jobPostingId],
+    queryKey: ["recruitment", "pipeline", requirementId],
     queryFn: () => apiFetchClient.get<{ stage: CandidateStage; candidates: Candidate[]; count: number }[]>(
-      `/api/recruitment/pipeline${jobPostingId ? `?jobPostingId=${jobPostingId}` : ""}`,
+      `/api/recruitment/pipeline${requirementId ? `?requirementId=${requirementId}` : ""}`,
     ),
   });
 }

@@ -4,7 +4,7 @@ import { AppModule } from "@prisma/client";
 import { RecruitmentService, CandidateProfileService, CANDIDATE_STAGES, CANDIDATE_SOURCES } from "./recruitment.service";
 import { RecruiterTasksService } from "./tasks.service";
 import { RecruitmentAnalyticsService } from "./analytics.service";
-import { UpsertJobPostingDto, UpsertCandidateDto, MoveStageDto, HireCandidateDto, UpsertRecruiterTaskDto, CandidateEducationDto, CandidateExperienceDto, CandidateCertificationDto } from "./dto/recruitment.dto";
+import { UpsertCandidateDto, MoveStageDto, HireCandidateDto, UpsertRecruiterTaskDto, CandidateEducationDto, CandidateExperienceDto, CandidateCertificationDto } from "./dto/recruitment.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
@@ -34,55 +34,13 @@ export class RecruitmentController {
     return this.recruitmentService.jobSummary(user.companyId);
   }
 
-  // ---- Jobs ----
-  @Get("jobs")
-  @RequirePermission(AppModule.EMPLOYEES, "view")
-  listJobs(
-    @CurrentUser() user: AuthedUser,
-    @Query("search") search?: string,
-    @Query("department") department?: string,
-    @Query("status") status?: string,
-    @Query("page") page?: string,
-    @Query("pageSize") pageSize?: string,
-  ) {
-    return this.recruitmentService.listJobs(user.companyId, {
-      search, department, status,
-      page: page ? Number(page) : undefined,
-      pageSize: pageSize ? Number(pageSize) : undefined,
-    });
-  }
-
-  @Get("jobs/:id")
-  @RequirePermission(AppModule.EMPLOYEES, "view")
-  findJob(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.recruitmentService.findJob(user.companyId, id);
-  }
-
-  @Post("jobs")
-  @RequirePermission(AppModule.EMPLOYEES, "edit")
-  createJob(@CurrentUser() user: AuthedUser, @Body() dto: UpsertJobPostingDto) {
-    return this.recruitmentService.createJob(user.companyId, user.id, dto);
-  }
-
-  @Put("jobs/:id")
-  @RequirePermission(AppModule.EMPLOYEES, "edit")
-  updateJob(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: UpsertJobPostingDto) {
-    return this.recruitmentService.updateJob(user.companyId, user.id, id, dto);
-  }
-
-  @Delete("jobs/:id")
-  @RequirePermission(AppModule.EMPLOYEES, "delete")
-  deleteJob(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.recruitmentService.deleteJob(user.companyId, user.id, id);
-  }
-
   // ---- Candidates ----
   @Get("candidates")
   @RequirePermission(AppModule.EMPLOYEES, "view")
   listCandidates(
     @CurrentUser() user: AuthedUser,
     @Query("search") search?: string,
-    @Query("jobPostingId") jobPostingId?: string,
+    @Query("requirementId") requirementId?: string,
     @Query("stage") stage?: string,
     @Query("source") source?: string,
     @Query("skill") skill?: string,
@@ -92,7 +50,7 @@ export class RecruitmentController {
     @Query("pageSize") pageSize?: string,
   ) {
     return this.recruitmentService.listCandidates(user.companyId, {
-      search, jobPostingId, stage, source, skill, tag, recruiterId,
+      search, requirementId, stage, source, skill, tag, recruiterId,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
@@ -100,8 +58,8 @@ export class RecruitmentController {
 
   @Get("pipeline")
   @RequirePermission(AppModule.EMPLOYEES, "view")
-  pipeline(@CurrentUser() user: AuthedUser, @Query("jobPostingId") jobPostingId?: string) {
-    return this.recruitmentService.pipeline(user.companyId, jobPostingId);
+  pipeline(@CurrentUser() user: AuthedUser, @Query("requirementId") requirementId?: string) {
+    return this.recruitmentService.pipeline(user.companyId, requirementId);
   }
 
   @Get("candidates/:id")

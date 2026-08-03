@@ -25,7 +25,8 @@ export function VendorDialog({ title, initial, onCancel, onSave, isPending, erro
   const [v, setV] = useState<any>({
     name: "", contactName: "", email: "", phone: "", website: "", address: "",
     city: "", state: "", country: "USA", taxId: "", paymentTerms: "Net 30",
-    isPrimeVendor: false, status: "ACTIVE", notes: "", ...initial,
+    isPrimeVendor: false, status: "ACTIVE", notes: "",
+    vendorType: "Prime", agreementStart: "", agreementEnd: "", preferredTechnologies: [], ...initial,
   });
   const set = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -57,6 +58,17 @@ export function VendorDialog({ title, initial, onCancel, onSave, isPending, erro
         <Field label="STATE"><input className={inputClass} value={v.state ?? ""} onChange={set("state")} /></Field>
         <Field label="COUNTRY"><input className={inputClass} value={v.country ?? ""} onChange={set("country")} /></Field>
         <Field label="PAYMENT TERMS"><input className={inputClass} value={v.paymentTerms ?? ""} onChange={set("paymentTerms")} /></Field>
+        <Field label="VENDOR TYPE">
+          <select className={inputClass} value={v.vendorType ?? ""} onChange={set("vendorType")}>
+            {["Prime", "Sub", "Implementation Partner", "Direct"].map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </Field>
+        <Field label="AGREEMENT START"><input type="date" className={inputClass} value={v.agreementStart ?? ""} onChange={set("agreementStart")} /></Field>
+        <Field label="AGREEMENT END"><input type="date" className={inputClass} value={v.agreementEnd ?? ""} onChange={set("agreementEnd")} /></Field>
+        <Field label="PREFERRED TECHNOLOGIES (comma-separated)" wide>
+          <input className={inputClass} value={(v.preferredTechnologies ?? []).join(", ")}
+            onChange={(e) => setV({ ...v, preferredTechnologies: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) })} />
+        </Field>
         <Field label="STATUS">
           <select className={inputClass} value={v.status} onChange={set("status")}>
             {PARTNER_STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
@@ -77,7 +89,8 @@ export function ClientDialog({ title, initial, onCancel, onSave, isPending, erro
 }) {
   const [v, setV] = useState<any>({
     name: "", industry: "", contactName: "", email: "", phone: "", website: "",
-    address: "", city: "", state: "", country: "USA", status: "ACTIVE", notes: "", ...initial,
+    address: "", city: "", state: "", country: "USA", status: "ACTIVE", notes: "",
+    endClient: "", hiringManager: "", billingAddress: "", ...initial,
   });
   const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.value });
 
@@ -98,7 +111,10 @@ export function ClientDialog({ title, initial, onCancel, onSave, isPending, erro
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="CLIENT NAME"><input className={inputClass} value={v.name} onChange={set("name")} /></Field>
+        <Field label="END CLIENT"><input className={inputClass} value={v.endClient ?? ""} onChange={set("endClient")} placeholder="Client's own customer" /></Field>
         <Field label="INDUSTRY"><input className={inputClass} value={v.industry ?? ""} onChange={set("industry")} /></Field>
+        <Field label="HIRING MANAGER"><input className={inputClass} value={v.hiringManager ?? ""} onChange={set("hiringManager")} /></Field>
+        <Field label="BILLING ADDRESS" wide><input className={inputClass} value={v.billingAddress ?? ""} onChange={set("billingAddress")} /></Field>
         <Field label="CONTACT NAME"><input className={inputClass} value={v.contactName ?? ""} onChange={set("contactName")} /></Field>
         <Field label="EMAIL"><input type="email" className={inputClass} value={v.email ?? ""} onChange={set("email")} /></Field>
         <Field label="PHONE"><input className={inputClass} value={v.phone ?? ""} onChange={set("phone")} /></Field>

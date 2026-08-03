@@ -94,14 +94,23 @@ export class PartnersController {
     @Query("status") status?: string,
     @Query("clientId") clientId?: string,
     @Query("vendorId") vendorId?: string,
+    @Query("technology") technology?: string,
+    @Query("recruiterId") recruiterId?: string,
+    @Query("priority") priority?: string,
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
     return this.partners.listRequirements(user.companyId, {
-      search, status, clientId, vendorId,
+      search, status, clientId, vendorId, technology, recruiterId, priority,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
+  }
+
+  @Get("requirements/facets")
+  @RequirePermission(AppModule.BENCH_SALES, "view")
+  requirementFacets(@CurrentUser() user: AuthedUser) {
+    return this.partners.requirementFacets(user.companyId);
   }
 
   @Post("requirements")
