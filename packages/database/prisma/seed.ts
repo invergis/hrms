@@ -30,14 +30,21 @@ async function main() {
     { key: "ROLE-03", name: "Finance Manager", description: "Manage expenses, revenue, and financial reports" },
     { key: "ROLE-04", name: "Payroll Officer", description: "Process and review payroll runs" },
     { key: "ROLE-05", name: "Employee", description: "View-only access to personal profile" },
+    { key: "ROLE-06", name: "Bench Sales Manager", description: "Manage consultants, assign executives, approve submissions" },
+    { key: "ROLE-07", name: "Bench Sales Executive", description: "Submit profiles, update status, coordinate interviews" },
+    { key: "ROLE-08", name: "Account Manager", description: "Manage clients, vendors, requirements, and placements" },
   ];
 
   const permissionMatrix: Record<string, Partial<Record<AppModule, boolean>>> = {
-    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true },
-    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
-    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false },
-    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
-    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
+    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true, BENCH_SALES: true },
+    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, BENCH_SALES: false },
+    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
+    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, BENCH_SALES: false },
+    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, BENCH_SALES: false },
+    // Bench sales roles
+    "ROLE-06": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: false, EXPENSES: false, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
+    "ROLE-07": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
+    "ROLE-08": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
   };
 
   const roleIdByKey: Record<string, string> = {};
@@ -300,6 +307,70 @@ async function main() {
       { companyId: company.id, key: "systemAlerts", label: "System alerts", description: "Notify on backup failures and system errors", enabled: true },
     ],
   });
+
+  // ---- Bench Sales reference data ----
+  const vendorSeed = [
+    { name: "TechBridge Staffing", contact: "Alan Reyes", email: "alan@techbridge.com", phone: "(408) 555-0110", city: "San Jose", state: "CA", prime: true },
+    { name: "Nexus IT Partners", contact: "Maria Delgado", email: "maria@nexusit.com", phone: "(972) 555-0134", city: "Dallas", state: "TX", prime: true },
+    { name: "Vertex Consulting Group", contact: "Sam Okafor", email: "sam@vertexcg.com", phone: "(312) 555-0177", city: "Chicago", state: "IL", prime: false },
+    { name: "BlueRiver Solutions", contact: "Nina Patel", email: "nina@blueriver.com", phone: "(646) 555-0192", city: "New York", state: "NY", prime: false },
+  ];
+  const vendors = [];
+  for (let i = 0; i < vendorSeed.length; i++) {
+    const v = vendorSeed[i];
+    vendors.push(await prisma.vendor.create({
+      data: {
+        companyId: company.id,
+        vendorCode: `VEN-${1001 + i}`,
+        name: v.name, contactName: v.contact, email: v.email, phone: v.phone,
+        city: v.city, state: v.state, country: "USA",
+        isPrimeVendor: v.prime, paymentTerms: "Net 30", status: "ACTIVE",
+      },
+    }));
+  }
+
+  const clientSeed = [
+    { name: "Northwind Retail", industry: "Retail", contact: "Grace Liu", city: "Seattle", state: "WA" },
+    { name: "Summit Logistics", industry: "Logistics", contact: "Peter Novak", city: "Atlanta", state: "GA" },
+    { name: "Harbor & Co", industry: "Financial Services", contact: "Ruth Bennett", city: "Boston", state: "MA" },
+    { name: "Bright Path Media", industry: "Media", contact: "Diego Ramos", city: "Austin", state: "TX" },
+  ];
+  const clients = [];
+  for (let i = 0; i < clientSeed.length; i++) {
+    const c = clientSeed[i];
+    clients.push(await prisma.client.create({
+      data: {
+        companyId: company.id,
+        clientCode: `CLI-${1001 + i}`,
+        name: c.name, industry: c.industry, contactName: c.contact,
+        city: c.city, state: c.state, country: "USA", status: "ACTIVE",
+      },
+    }));
+  }
+
+  const reqSeed = [
+    { title: "Senior React Developer", client: 0, vendor: 0, location: "Seattle, WA", mode: "Hybrid", skill: "React", skills: ["React", "TypeScript", "Node.js"], exp: 7, rate: 85, positions: 2 },
+    { title: "Java Backend Engineer", client: 1, vendor: 1, location: "Remote", mode: "Remote", skill: "Java", skills: ["Java", "Spring Boot", "AWS"], exp: 5, rate: 78, positions: 1 },
+    { title: "Data Engineer", client: 2, vendor: 2, location: "Boston, MA", mode: "Onsite", skill: "Python", skills: ["Python", "Spark", "Snowflake"], exp: 6, rate: 92, positions: 1 },
+    { title: "DevOps Engineer", client: 3, vendor: 0, location: "Austin, TX", mode: "Hybrid", skill: "Kubernetes", skills: ["Kubernetes", "Terraform", "AWS"], exp: 8, rate: 95, positions: 1 },
+  ];
+  for (let i = 0; i < reqSeed.length; i++) {
+    const r = reqSeed[i];
+    await prisma.requirement.create({
+      data: {
+        companyId: company.id,
+        requirementCode: `REQ-${1001 + i}`,
+        title: r.title,
+        clientId: clients[r.client].id,
+        vendorId: vendors[r.vendor].id,
+        location: r.location, workMode: r.mode, duration: "12 months",
+        positions: r.positions, primarySkill: r.skill, skills: r.skills,
+        experienceYears: r.exp, maxBillRate: r.rate,
+        visaRestrictions: [], status: "OPEN",
+        receivedDate: new Date(Date.now() - (i + 1) * 5 * 24 * 60 * 60 * 1000),
+      },
+    });
+  }
 
   console.log("Seed complete.");
   console.log(`Admin login: ${adminUser.email} / ChangeMe!123 (change on first login)`);

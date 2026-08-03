@@ -117,3 +117,24 @@
     @apply text-muted;
   }
 }
+
+/* Print: strip chrome so the Print button on reports yields a clean sheet. */
+@media print {
+  aside, .filters, .btn, .btn-primary, .btn-secondary, .icon-btn, .icon-btn-danger {
+    display: none !important;
+  }
+  .panel {
+    border: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .grid {
+    display: block !important;
+  }
+}

@@ -4,11 +4,27 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { useState } from "react";
 
+// Bench Sales is a nested group — a parent that expands to reveal its
+// sub-pages, so the sidebar stays readable as the module count grows.
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "▦" },
   { href: "/employees", label: "Employees", icon: "♙" },
   { href: "/recruitment", label: "Recruitment", icon: "◇" },
+  {
+    label: "Bench Sales",
+    icon: "◈",
+    children: [
+      { href: "/bench-sales", label: "Dashboard" },
+      { href: "/bench-sales/consultants", label: "Consultants" },
+      { href: "/bench-sales/submissions", label: "Submissions" },
+      { href: "/bench-sales/interviews", label: "Interviews" },
+      { href: "/bench-sales/partners", label: "Vendors & Clients" },
+      { href: "/bench-sales/requirements", label: "Requirements" },
+      { href: "/bench-sales/reports", label: "Reports" },
+    ],
+  },
   { href: "/payroll", label: "Payroll", icon: "▤" },
   { href: "/expenses", label: "Expenses", icon: "◫" },
   { href: "/revenue", label: "Revenue", icon: "↗" },
@@ -18,6 +34,9 @@ const NAV = [
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
+  const benchSalesActive = pathname.startsWith("/bench-sales");
+  const [benchOpen, setBenchOpen] = useState(benchSalesActive);
+
   const initials = (userName ?? "")
     .split(/[\s@.]/)
     .filter(Boolean)
@@ -25,19 +44,13 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
     .map((p) => p[0]?.toUpperCase())
     .join("") || "U";
 
+  const isActive = (href: string) =>
+    href === "/bench-sales" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+
   return (
-    <aside className="flex w-[250px] shrink-0 flex-col gap-6 bg-navy px-3.5 py-6 text-[#d7e1ee]">
-      {/* Logo sits on a white pill so the dark-blue wordmark stays legible
-          against the navy sidebar. */}
+    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
       <Link href="/dashboard" className="mx-2.5 block rounded-[10px] bg-white px-4 py-3">
-        <Image
-          src="/logo.png"
-          alt="Invergis Technologies"
-          width={180}
-          height={54}
-          priority
-          className="h-auto w-full"
-        />
+        <Image src="/logo.png" alt="Invergis Technologies" width={180} height={54} priority className="h-auto w-full" />
       </Link>
 
       <div className="rounded-[10px] bg-navy-light px-2.5 py-3.5 font-semibold text-white">
@@ -47,18 +60,50 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
 
       <nav className="grid gap-1">
         {NAV.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + "/");
+          if (!item.children) {
+            const active = isActive(item.href!);
+            return (
+              <Link
+                key={item.href}
+                href={item.href!}
+                className={`flex items-center gap-[11px] rounded-lg px-3 py-[11px] no-underline transition-colors ${
+                  active ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
+                }`}
+              >
+                <span className="w-[17px] text-center">{item.icon}</span>
+                {item.label}
+              </Link>
+            );
+          }
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-[11px] rounded-lg px-3 py-[11px] no-underline transition-colors ${
-                active ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
-              }`}
-            >
-              <span className="w-[17px] text-center">{item.icon}</span>
-              {item.label}
-            </Link>
+            <div key={item.label}>
+              <button
+                onClick={() => setBenchOpen((o) => !o)}
+                className={`flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left transition-colors ${
+                  benchSalesActive ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
+                }`}
+              >
+                <span className="w-[17px] text-center">{item.icon}</span>
+                <span className="flex-1">{item.label}</span>
+                <span className="text-[10px]">{benchOpen ? "▾" : "▸"}</span>
+              </button>
+              {benchOpen && (
+                <div className="mt-0.5 grid gap-0.5 border-l border-navy-border pl-3 ml-[19px]">
+                  {item.children.map((child) => (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      className={`rounded-md px-3 py-2 text-[13px] no-underline transition-colors ${
+                        isActive(child.href) ? "bg-navy-hover font-semibold text-white" : "text-sidebar-muted hover:text-white"
+                      }`}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>

@@ -55,6 +55,12 @@ model Company {
   jobPostings       JobPosting[]
   candidates        Candidate[]
   recruiterTasks    RecruiterTask[]
+  vendors           Vendor[]
+  clients           Client[]
+  requirements      Requirement[]
+  consultants       Consultant[]
+  submissions       Submission[]
+  interviews        Interview[]
 
   @@map("companies")
 }
@@ -143,6 +149,7 @@ enum AppModule {
   REVENUE
   REPORTS
   SETTINGS
+  BENCH_SALES
 }
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean
@@ -221,6 +228,10 @@ model Employee {
   hiredFromCandidate Candidate?     @relation("CandidateHired")
   recruitingCandidates Candidate[]  @relation("CandidateRecruiter")
   recruiterTasks    RecruiterTask[] @relation("TaskAssignee")
+  consultantsRecruited Consultant[] @relation("ConsultantRecruiter")
+  consultantsManaged   Consultant[] @relation("ConsultantAccountManager")
+  consultantProfile    Consultant?  @relation("ConsultantEmployee")
+  submissionsRecruited Submission[] @relation("SubmissionRecruiter")
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -806,4 +817,446 @@ model RecruiterTask {
 
   @@index([companyId, status, dueDate])
   @@map("recruiter_tasks")
+}
+
+// ===========================================================================
+// BENCH SALES MODULE
+//
+// Net-new. Consultants are modeled separately from Employee because a bench
+// consultant carries ~60 fields (visa dates, bill/pay rates, marketing status,
+// bench aging) that are meaningless for regular staff. When a consultant is
+// placed and converted to staff, `employeeId` links the two records.
+//
+// Vendor / Client / Requirement are first-class models here rather than the
+// free-text strings used on expense and revenue records, because submissions,
+// interviews, and the vendor/client performance reports all need real
+// relations to aggregate against.
+// ===========================================================================
+
+// --------------------------- Vendors & Clients ---------------------------
+
+enum PartnerStatus {
+  ACTIVE
+  INACTIVE
+  BLACKLISTED
+}
+
+model Vendor {
+  id            String        @id @default(cuid())
+  companyId     String
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorCode    String // e.g. VEN-1001
+  name          String
+  contactName   String?
+  email         String?
+  phone         String?
+  website       String?
+  address       String?
+  city          String?
+  state         String?
+  country       String?       @default("USA")
+  taxId         String?
+  paymentTerms  String?       @default("Net 30")
+  isPrimeVendor Boolean       @default(false)
+  status        PartnerStatus @default(ACTIVE)
+  notes         String?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  requirements       Requirement[]
+  submissions        Submission[]  @relation("SubmissionVendor")
+  primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
+  interviews         Interview[]
+  consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
+
+  @@unique([companyId, vendorCode])
+  @@index([companyId, status])
+  @@map("vendors")
+}
+
+model Client {
+  id           String        @id @default(cuid())
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  clientCode   String // e.g. CLI-1001
+  name         String
+  industry     String?
+  contactName  String?
+  email        String?
+  phone        String?
+  website      String?
+  address      String?
+  city         String?
+  state        String?
+  country      String?       @default("USA")
+  status       PartnerStatus @default(ACTIVE)
+  notes        String?
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  requirements       Requirement[]
+  submissions        Submission[]
+  interviews         Interview[]
+  consultantsCurrent Consultant[]  @relation("ConsultantCurrentClient")
+
+  @@unique([companyId, clientCode])
+  @@index([companyId, status])
+  @@map("clients")
+}
+
+// ------------------------------ Requirements ------------------------------
+
+enum RequirementStatus {
+  OPEN
+  SUBMITTED
+  ON_HOLD
+  FILLED
+  CLOSED
+  CANCELLED
+}
+
+model Requirement {
+  id              String            @id @default(cuid())
+  companyId       String
+  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requirementCode String // e.g. REQ-1001
+  title           String
+  clientId        String?
+  client          Client?           @relation(fields: [clientId], references: [id])
+  vendorId        String?
+  vendor          Vendor?           @relation(fields: [vendorId], references: [id])
+  location        String?
+  workMode        String? // Remote / Hybrid / Onsite
+  duration        String?
+  positions       Int               @default(1)
+  primarySkill    String?
+  skills          String[]          @default([])
+  experienceYears Decimal?          @db.Decimal(4, 1)
+  maxBillRate     Decimal?          @db.Decimal(10, 2)
+  visaRestrictions String[]         @default([])
+  description     String?
+  receivedDate    DateTime          @default(now())
+  closingDate     DateTime?
+  status          RequirementStatus @default(OPEN)
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  submissions     Submission[]
+  interviews      Interview[]
+
+  @@unique([companyId, requirementCode])
+  @@index([companyId, status])
+  @@map("requirements")
+}
+
+// ------------------------------- Consultants -------------------------------
+
+enum MarketingStatus {
+  ACTIVE
+  HOLD
+  MARKETING
+  SUBMITTED
+  INTERVIEW
+  OFFERED
+  PLACED
+  INACTIVE
+}
+
+enum PayType {
+  W2
+  C2C
+  T1099
+}
+
+enum WorkModePreference {
+  REMOTE
+  HYBRID
+  ONSITE
+  ANY
+}
+
+model Consultant {
+  id              String    @id @default(cuid())
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  consultantCode  String // e.g. CON-1001, auto-generated
+
+  // --- Basic information ---
+  firstName       String
+  lastName        String
+  initials        String
+  dob             DateTime?
+  gender          String?
+  email           String?
+  mobile          String?
+  alternatePhone  String?
+  linkedinUrl     String?
+  address         String?
+  city            String?
+  state           String?
+  zipCode         String?
+  preferredLocations String[]           @default([])
+  willingToRelocate  Boolean            @default(false)
+  workModePreference WorkModePreference @default(ANY)
+
+  // --- Employment information ---
+  employmentStatus String?
+  benchSince      DateTime?
+  availableFrom   DateTime?
+  recruiterId     String?
+  recruiter       Employee? @relation("ConsultantRecruiter", fields: [recruiterId], references: [id])
+  accountManagerId String?
+  accountManager  Employee? @relation("ConsultantAccountManager", fields: [accountManagerId], references: [id])
+  currentEmployer String?
+  currentClientId String?
+  currentClient   Client?   @relation("ConsultantCurrentClient", fields: [currentClientId], references: [id])
+  currentVendorId String?
+  currentVendor   Vendor?   @relation("ConsultantCurrentVendor", fields: [currentVendorId], references: [id])
+  currentProject  String?
+  projectEndDate  DateTime?
+  lastWorkingDate DateTime?
+  employmentNotes String?
+
+  // --- Visa & immigration ---
+  // Expiry dates drive the Visa Expiry report and dashboard alerts.
+  visaType        String?
+  visaNumber      String?
+  visaExpiry      DateTime?
+  passportNumber  String?
+  passportExpiry  DateTime?
+  i94Expiry       DateTime?
+  eadExpiry       DateTime?
+  optExpiry       DateTime?
+  stemOptExpiry   DateTime?
+  h1bValidity     DateTime?
+  priorityDate    DateTime?
+  workAuthorization String?
+  sponsorshipRequired Boolean @default(false)
+
+  // --- Technical profile ---
+  primarySkill    String?
+  secondarySkills String[]  @default([])
+  technologyStack String[]  @default([])
+  skillMatrix     Json? // [{ skill, level, years }]
+  totalExperience Decimal?  @db.Decimal(4, 1)
+  usExperience    Decimal?  @db.Decimal(4, 1)
+  domainExperience String?
+  education       String?
+  preferredRoles  String[]  @default([])
+
+  // --- Rate information ---
+  currentRate     Decimal?  @db.Decimal(10, 2)
+  expectedRate    Decimal?  @db.Decimal(10, 2)
+  minimumRate     Decimal?  @db.Decimal(10, 2)
+  payType         PayType?
+  currency        String    @default("USD")
+  billRate        Decimal?  @db.Decimal(10, 2)
+  payRate         Decimal?  @db.Decimal(10, 2)
+  // Persisted rather than derived so historical margin survives rate changes.
+  margin          Decimal?  @db.Decimal(10, 2)
+
+  // --- Marketing ---
+  marketingStatus MarketingStatus @default(ACTIVE)
+  resumeUpdatedAt DateTime?
+
+  // Links to a staff record if this consultant is converted to an employee.
+  employeeId      String?   @unique
+  employee        Employee? @relation("ConsultantEmployee", fields: [employeeId], references: [id])
+
+  isArchived      Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  documents       ConsultantDocument[]
+  activities      ConsultantActivity[]
+  submissions     Submission[]
+  interviews      Interview[]
+
+  @@unique([companyId, consultantCode])
+  @@index([companyId, marketingStatus])
+  @@index([companyId, visaExpiry])
+  @@map("consultants")
+}
+
+model ConsultantDocument {
+  id           String     @id @default(cuid())
+  consultantId String
+  consultant   Consultant @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  docType      String // Resume, Visa, Passport, I-94, EAD, Certification, Other
+  fileName     String
+  s3Key        String
+  sizeBytes    Int?
+  uploadedById String?
+  createdAt    DateTime   @default(now())
+
+  @@index([consultantId])
+  @@map("consultant_documents")
+}
+
+/// Append-only activity trail per consultant — powers "Activity History".
+model ConsultantActivity {
+  id           String     @id @default(cuid())
+  consultantId String
+  consultant   Consultant @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  action       String // Created, Updated, Status changed, Submitted, Document uploaded...
+  details      String?
+  actorId      String?
+  createdAt    DateTime   @default(now())
+
+  @@index([consultantId, createdAt])
+  @@map("consultant_activities")
+}
+
+// ------------------------------ Submissions ------------------------------
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  VENDOR_REVIEW
+  UNDER_REVIEW
+  SHORTLISTED
+  CLIENT_REVIEW
+  INTERVIEW_SCHEDULED
+  INTERVIEW_COMPLETED
+  SELECTED
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  PLACED
+  ON_HOLD
+  REJECTED
+  CLOSED
+}
+
+model Submission {
+  id             String           @id @default(cuid())
+  companyId      String
+  company        Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  submissionCode String // e.g. SUB-1001
+  submissionDate DateTime         @default(now())
+
+  consultantId   String
+  consultant     Consultant       @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  requirementId  String?
+  requirement    Requirement?     @relation(fields: [requirementId], references: [id])
+  clientId       String?
+  client         Client?          @relation(fields: [clientId], references: [id])
+  vendorId       String?
+  vendor         Vendor?          @relation("SubmissionVendor", fields: [vendorId], references: [id])
+  primeVendorId  String?
+  primeVendor    Vendor?          @relation("SubmissionPrimeVendor", fields: [primeVendorId], references: [id])
+  recruiterId    String?
+  recruiter      Employee?        @relation("SubmissionRecruiter", fields: [recruiterId], references: [id])
+
+  submittedRate  Decimal?         @db.Decimal(10, 2)
+  billRate       Decimal?         @db.Decimal(10, 2)
+  payRate        Decimal?         @db.Decimal(10, 2)
+  margin         Decimal?         @db.Decimal(10, 2)
+
+  submissionEmail String?
+  notes           String?
+  followUpDate    DateTime?
+  status          SubmissionStatus @default(DRAFT)
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  statusHistory   SubmissionStatusEvent[]
+  attachments     SubmissionAttachment[]
+  interviews      Interview[]
+
+  @@unique([companyId, submissionCode])
+  @@index([companyId, status])
+  @@index([consultantId])
+  @@map("submissions")
+}
+
+/// Status transitions, so the submission timeline and conversion-rate reports
+/// can be computed from real history rather than guessed.
+model SubmissionStatusEvent {
+  id           String            @id @default(cuid())
+  submissionId String
+  submission   Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fromStatus   SubmissionStatus?
+  toStatus     SubmissionStatus
+  note         String?
+  actorId      String?
+  createdAt    DateTime          @default(now())
+
+  @@index([submissionId, createdAt])
+  @@map("submission_status_events")
+}
+
+model SubmissionAttachment {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  fileName     String
+  s3Key        String
+  sizeBytes    Int?
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId])
+  @@map("submission_attachments")
+}
+
+// ------------------------------- Interviews -------------------------------
+
+enum InterviewResult {
+  PENDING
+  SELECTED
+  REJECTED
+  HOLD
+  NEXT_ROUND
+}
+
+enum InterviewType {
+  PHONE
+  VIDEO
+  IN_PERSON
+  TECHNICAL
+  HR
+  CLIENT
+}
+
+model Interview {
+  id             String          @id @default(cuid())
+  companyId      String
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  interviewCode  String // e.g. INT-1001
+
+  consultantId   String
+  consultant     Consultant      @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  submissionId   String?
+  submission     Submission?     @relation(fields: [submissionId], references: [id])
+  requirementId  String?
+  requirement    Requirement?    @relation(fields: [requirementId], references: [id])
+  vendorId       String?
+  vendor         Vendor?         @relation(fields: [vendorId], references: [id])
+  clientId       String?
+  client         Client?         @relation(fields: [clientId], references: [id])
+
+  round          Int             @default(1)
+  interviewType  InterviewType   @default(VIDEO)
+  timeZone       String          @default("America/Los_Angeles")
+  scheduledAt    DateTime
+  durationMins   Int             @default(60)
+  interviewerName String?
+  meetingLink    String?
+
+  feedback       String?
+  result         InterviewResult @default(PENDING)
+  recruiterNotes String?
+  nextRoundDate  DateTime?
+  reminderSent   Boolean         @default(false)
+
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([companyId, interviewCode])
+  @@index([companyId, scheduledAt])
+  @@index([consultantId])
+  @@map("interviews")
 }
