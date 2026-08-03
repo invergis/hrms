@@ -34,7 +34,7 @@ export default function CandidateProfilePage() {
               {c.currentTitle}{c.currentEmployer ? ` @ ${c.currentEmployer}` : ""}
             </p>
             <p className="mt-1 text-[12px] text-muted">
-              {c.candidateCode} · Applying for {c.jobPosting?.title} · {c.source ?? "No source"}
+              {c.candidateCode} · Requirement: {c.requirement?.title} · {c.source ?? "No source"}
             </p>
           </div>
         </div>
