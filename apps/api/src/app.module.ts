@@ -14,6 +14,7 @@ import { RevenueModule } from "./revenue/revenue.module";
 import { ReportsModule } from "./reports/reports.module";
 import { SettingsModule } from "./settings/settings.module";
 import { RecruitmentModule } from "./recruitment/recruitment.module";
+import { HealthModule } from "./health/health.module";
 import { JwtAuthGuard } from "./auth/guards/jwt-auth.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
 
@@ -33,6 +34,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     ReportsModule,
     SettingsModule,
     RecruitmentModule,
+    HealthModule,
     // Next modules land here in this order, one at a time:
     // AiModule
   ],

@@ -1,16 +1,55 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
 import { auth } from "@/lib/auth";
 
-async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+// Same-origin proxy so client components can call apiFetchClient("/api/...")
+// without ever holding the raw JWT in browser JS.
+//
+// getToken() reads the session cookie straight off the request, which avoids
+// the sync-dynamic-apis warning auth() triggers under Next 15. The cookie name
+// differs between Auth.js versions and between http/https, so we try the known
+// variants before falling back to auth().
+const COOKIE_NAMES = [
+  "authjs.session-token",           // Auth.js v5, http
+  "__Secure-authjs.session-token",  // Auth.js v5, https
+  "next-auth.session-token",        // NextAuth v4, http
+  "__Secure-next-auth.session-token", // NextAuth v4, https
+];
+
+async function resolveToken(req: NextRequest): Promise<Record<string, any> | null> {
+  for (const cookieName of COOKIE_NAMES) {
+    if (!req.cookies.get(cookieName)) continue;
+    try {
+      const token = await getToken({
+        req,
+        secret: process.env.AUTH_SECRET,
+        cookieName,
+        secureCookie: cookieName.startsWith("__Secure-"),
+      });
+      if (token) return token as Record<string, any>;
+    } catch {
+      // try the next candidate
+    }
+  }
+
+  // Nothing matched — fall back to the supported API so auth still works even
+  // if Auth.js changes its cookie naming again. Costs one warning per request.
   const session = await auth();
-  if ((session as any)?.error === "RefreshAccessTokenError") {
+  return (session as Record<string, any> | null) ?? null;
+}
+
+async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  const token = await resolveToken(req);
+
+  if (token?.error === "RefreshAccessTokenError") {
     return NextResponse.json({ message: "Session expired, please log in again." }, { status: 401 });
   }
-  const accessToken = (session as any)?.accessToken;
+
+  const accessToken = token?.accessToken;
   if (!accessToken) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
   const { path } = await params;
-  const targetPath = path.join("/");
+  const targetPath = path.join("/"); // already includes the leading "api" segment
   const url = `${process.env.NEXT_PUBLIC_API_URL}/${targetPath}${req.nextUrl.search}`;
 
   const res = await fetch(url, {

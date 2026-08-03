@@ -2,6 +2,10 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { SidebarNav } from "@/components/sidebar-nav";
 
+// Uses auth() rather than decoding the cookie by hand: Auth.js v5 salts and
+// names its session cookie in a way that's version-specific, and getting it
+// wrong silently fails the session check, causing a redirect loop against
+// middleware. auth() is the supported API and worth the one warning it logs.
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session) redirect("/login");

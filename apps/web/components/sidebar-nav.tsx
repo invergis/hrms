@@ -31,7 +31,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
           against the navy sidebar. */}
       <Link href="/dashboard" className="mx-2.5 block rounded-[10px] bg-white px-4 py-3">
         <Image
-          src="/logo.jpg"
+          src="/logo.png"
           alt="Invergis Technologies"
           width={180}
           height={54}

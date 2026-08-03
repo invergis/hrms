@@ -7,3 +7,7 @@ build/
 *.log
 .turbo/
 coverage/
+
+# Production secrets — never commit
+.env.production
+.env.*.local
