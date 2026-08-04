@@ -52,7 +52,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-6 flex justify-center">
-          <Image src="/logo.png" alt="Invergis Technologies" width={220} height={66} priority className="h-auto" />
+          <Image src="/logo.png" alt="Invergis Technologies" width={220} height={66} priority className="h-auto" unoptimized />
         </div>
 
         <div className="panel p-8">

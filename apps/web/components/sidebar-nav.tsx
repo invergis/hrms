@@ -69,7 +69,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
   return (
     <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
       <Link href="/dashboard" className="mx-2.5 block rounded-[10px] bg-white px-4 py-3">
-        <Image src="/logo.png" alt="Invergis Technologies" width={180} height={54} priority className="h-auto w-full" />
+        <Image src="/logo.png" alt="Invergis Technologies" width={180} height={54} priority className="h-auto w-full" unoptimized />
       </Link>
 
       <div className="rounded-[10px] bg-navy-light px-2.5 py-3.5 font-semibold text-white">
