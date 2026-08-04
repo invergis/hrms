@@ -80,3 +80,49 @@ describe("calcPayroll", () => {
     expect(result.expense).toBe(2338);
   });
 });
+
+/**
+ * Regression guard for a real production bug.
+ *
+ * Prisma returns Decimal columns as objects, not numbers. JavaScript's `+`
+ * on objects performs string concatenation, so calling calcPayroll directly
+ * on a Prisma record turned a $2,158 gross into a $21,579,590 net:
+ *
+ *   "2158" + "0" + "0" + "50"  →  "21580050"  →  minus deductions  →  21,579,590
+ *
+ * Multiplication and subtraction coerce to number correctly, which is why
+ * gross looked right and only net/expense were wrong — making it easy to miss.
+ */
+describe("calcPayroll with Decimal-like inputs", () => {
+  // Mimics Prisma's Decimal: an object whose toString gives the numeric value.
+  const decimal = (n: number) => ({ toString: () => String(n), valueOf: () => String(n) });
+
+  it("concatenates instead of adding when given Decimal objects — inputs must be coerced first", () => {
+    const result = calcPayroll({
+      hours: decimal(80), overtimeHours: decimal(2), rate: decimal(26),
+      bonus: decimal(0), commission: decimal(0), allowance: decimal(50),
+      tax: decimal(310), insurance: decimal(90), retirement: decimal(60),
+      otherDeductions: decimal(0), employerLiability: decimal(180),
+    } as any);
+
+    // Documents the failure mode: the result is NOT the correct 1748.
+    expect(result.net).not.toBe(1748);
+  });
+
+  it("produces correct totals once inputs are coerced to numbers", () => {
+    const raw = {
+      hours: decimal(80), overtimeHours: decimal(2), rate: decimal(26),
+      bonus: decimal(0), commission: decimal(0), allowance: decimal(50),
+      tax: decimal(310), insurance: decimal(90), retirement: decimal(60),
+      otherDeductions: decimal(0), employerLiability: decimal(180),
+    };
+    const coerced = Object.fromEntries(
+      Object.entries(raw).map(([k, v]) => [k, Number(v.toString())]),
+    ) as any;
+
+    const result = calcPayroll(coerced);
+    expect(result.gross).toBe(2158);
+    expect(result.net).toBe(1748);
+    expect(result.expense).toBe(2338);
+  });
+});

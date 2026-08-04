@@ -5,6 +5,25 @@ import { UpsertPayrollDto } from "./dto/payroll.dto";
 import { Prisma } from "@prisma/client";
 import { calcPayroll as calc } from "./payroll.calc";
 
+/**
+ * Reads the persisted gross/net/expense off a payroll record.
+ *
+ * These columns are written by create/update using calcPayroll on plain
+ * numbers, so they are already correct. Recomputing here would mean doing
+ * arithmetic on Prisma Decimal objects, where `+` performs string
+ * concatenation rather than addition — the cause of a real bug where a $2,158
+ * gross reported a $21,579,590 net.
+ */
+function persistedTotals(record: {
+  grossPay: unknown; netPay: unknown; payrollExpense: unknown;
+}) {
+  return {
+    gross: Number(record.grossPay),
+    net: Number(record.netPay),
+    expense: Number(record.payrollExpense),
+  };
+}
+
 export interface ListPayrollQuery {
   search?: string;
   department?: string;
@@ -48,7 +67,7 @@ export class PayrollService {
       include: { employee: { select: { id: true, name: true, initials: true } } },
     });
 
-    let items = all.map((p) => ({ ...p, ...calc(p as any) }));
+    let items = all.map((p) => ({ ...p, ...persistedTotals(p) }));
     if (sort === "grossHigh") items = items.sort((a, b) => b.gross - a.gross);
     if (sort === "netHigh") items = items.sort((a, b) => b.net - a.net);
 
@@ -60,7 +79,7 @@ export class PayrollService {
 
   async summary(companyId: string) {
     const records = await this.prisma.client.payrollRecord.findMany({ where: { employee: { companyId } } });
-    const withCalc = records.map((p) => ({ ...p, ...calc(p as any) }));
+    const withCalc = records.map((p) => ({ ...p, ...persistedTotals(p) }));
     const totalGross = withCalc.reduce((s, p) => s + p.gross, 0);
     const totalNet = withCalc.reduce((s, p) => s + p.net, 0);
     const totalExpense = withCalc.reduce((s, p) => s + p.expense, 0);
@@ -76,7 +95,7 @@ export class PayrollService {
       include: { employee: { select: { id: true, name: true, initials: true, department: true } } },
     });
     if (!record) throw new NotFoundException("Payroll record not found.");
-    return { ...record, ...calc(record as any) };
+    return { ...record, ...persistedTotals(record) };
   }
 
   async create(companyId: string, actorId: string, dto: UpsertPayrollDto) {
