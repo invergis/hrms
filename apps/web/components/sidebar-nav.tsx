@@ -51,7 +51,14 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
     recruitment: pathname.startsWith("/recruitment"),
     "bench-sales": pathname.startsWith("/bench-sales"),
   });
-  const toggleGroup = (key: string) => setOpenGroups((g) => ({ ...g, [key]: !g[key] }));
+
+  // Opening one group closes the other, so the nav never grows tall enough to
+  // push Settings off-screen on shorter displays.
+  const openGroupExclusive = (key: string) =>
+    setOpenGroups((g) => ({
+      recruitment: key === "recruitment" ? !g.recruitment : false,
+      "bench-sales": key === "bench-sales" ? !g["bench-sales"] : false,
+    }));
 
   const initials = (userName ?? "")
     .split(/[\s@.]/)
@@ -67,8 +74,10 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
     EXACT_ONLY.includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 pb-6 pt-6 text-[#d7e1ee]">
-      <Link href="/dashboard" className="-mx-3.5 -mt-6 mb-0 block bg-white px-6 py-5">
+    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
+      {/* The logo artwork is dark blue on transparent, which is invisible on
+          navy — brightness(0) invert(1) renders it solid white instead. */}
+      <Link href="/dashboard" className="block px-2.5 pt-1">
         <Image
           src="/logo.png"
           alt="Invergis Technologies"
@@ -76,12 +85,13 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
           height={59}
           priority
           unoptimized
-          className="h-auto w-full max-w-[168px]"
+          style={{ filter: "brightness(0) invert(1)" }}
+          className="h-auto w-full max-w-[170px]"
         />
       </Link>
 
       <div className="rounded-[10px] bg-navy-light px-3 py-2.5 text-[13px] font-semibold text-sidebar-text">
-        Payroll workspace
+        Invergis Workspace
       </div>
 
       <nav className="grid gap-1">
@@ -109,7 +119,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
           return (
             <div key={item.label}>
               <button
-                onClick={() => toggleGroup(groupKey)}
+                onClick={() => openGroupExclusive(groupKey)}
                 className={`flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left transition-colors ${
                   groupActive ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
                 }`}
