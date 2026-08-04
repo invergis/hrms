@@ -83,7 +83,9 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
 
   const nav = (
     <>
-      <div className="mb-1 bg-white px-5 py-4">
+      {/* Header uses the same tone as the main content background, so the
+          sidebar reads as continuous with the page rather than a white slab. */}
+      <div className="bg-bg px-5 pb-3.5 pt-4">
         <Link href="/dashboard" className="block">
           <Image
             src="/logo.png"
@@ -92,18 +94,15 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
             height={59}
             priority
             unoptimized
-            className="h-auto w-full max-w-[168px]"
+            className="h-auto w-full max-w-[164px]"
           />
         </Link>
-      </div>
-
-      <div className="px-3.5 pt-3">
-        <div className="rounded-[10px] bg-white/10 px-3 py-2.5 text-[13px] font-semibold text-white">
+        <div className="mt-2 text-[12px] font-semibold tracking-[.2px] text-muted">
           {companyName ?? "Invergis Workspace"}
         </div>
       </div>
 
-      <nav className="grid gap-0.5 px-3.5 py-3">
+      <nav className="grid gap-0.5 px-3.5 pb-3 pt-4">
         {NAV.map((item) => {
           if (!("children" in item)) {
             const active = isActive(item.href);

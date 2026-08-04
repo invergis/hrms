@@ -61,11 +61,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       (session as any).accessToken = (token as any).accessToken;
       (session as any).refreshToken = (token as any).refreshToken;
       (session as any).error = (token as any).error;
-      // The authorize() callback stores the email on the token; without
-      // copying it onto session.user the UI has no name to display.
-      if (session.user) {
-        session.user.email = (token as any).email ?? session.user.email;
-      }
+      // Build session.user explicitly rather than mutating it — Auth.js only
+      // populates it when the authorize() result matches its expected shape,
+      // and ours carries custom token fields, so it can arrive undefined.
+      const email = (token as any).email ?? session.user?.email ?? null;
+      session.user = { ...(session.user ?? {}), email, id: (token as any).sub ?? "" } as typeof session.user;
       return session;
     },
   },

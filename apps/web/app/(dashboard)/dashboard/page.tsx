@@ -67,6 +67,11 @@ export default function DashboardPage() {
   const axisMax = niceMax(rawMax);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => axisMax * f).reverse();
 
+  // With only a couple of months on the axis, six-month bar widths look like
+  // hairlines — scale the bars up as the dataset shrinks.
+  const barWidth = series.length <= 2 ? 30 : series.length <= 4 ? 22 : 15;
+  const groupGap = series.length <= 2 ? 8 : 6;
+
   return (
     <div>
       <PageHeader
@@ -205,11 +210,11 @@ export default function DashboardPage() {
 
                   <div className="relative flex h-[240px] items-end gap-[clamp(6px,2vw,26px)] px-1">
                     {series.map((m) => (
-                      <div key={m.month} className="flex h-full flex-1 items-end justify-center gap-[5px]">
-                        <Bar value={m.payroll} max={axisMax} color="bg-blue" label={`Payroll ${money(m.payroll)}`} />
-                        <Bar value={m.revenue} max={axisMax} color="bg-bad" label={`Revenue ${money(m.revenue)}`} />
+                      <div key={m.month} className="flex h-full flex-1 items-end justify-center" style={{ gap: groupGap }}>
+                        <Bar value={m.payroll} max={axisMax} width={barWidth} color="bg-blue" label={`Payroll ${money(m.payroll)}`} />
+                        <Bar value={m.revenue} max={axisMax} width={barWidth} color="bg-bad" label={`Revenue ${money(m.revenue)}`} />
                         <Bar
-                          value={Math.abs(m.profit)} max={axisMax}
+                          value={Math.abs(m.profit)} max={axisMax} width={barWidth}
                           color={m.profit < 0 ? "bg-expense" : "bg-good"}
                           label={`Profit ${money(m.profit)}`}
                         />
@@ -355,12 +360,20 @@ export default function DashboardPage() {
 
 /** A single chart column. Zero-height bars still render a 2px stub so an empty
  *  month reads as "no value" rather than a rendering glitch. */
-function Bar({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
+function Bar({ value, max, color, label, width }: {
+  value: number; max: number; color: string; label: string; width: number;
+}) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
     <div
-      className={`w-[clamp(8px,1.4vw,14px)] rounded-t-[3px] ${color} transition-all`}
-      style={{ height: `${Math.max(pct, value > 0 ? 1 : 0.4)}%` }}
+      className={`rounded-t-[4px] ${color} transition-all`}
+      style={{
+        width,
+        maxWidth: "100%",
+        // A zero value still shows a sliver, so an empty month reads as "none"
+        // rather than looking like a rendering failure.
+        height: `${Math.max(pct, value > 0 ? 1 : 0.5)}%`,
+      }}
       title={label}
     />
   );
