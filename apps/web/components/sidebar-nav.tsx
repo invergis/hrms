@@ -67,9 +67,17 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
     EXACT_ONLY.includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
-      <Link href="/dashboard" className="mx-2.5 block rounded-[10px] bg-white px-4 py-3">
-        <Image src="/logo.png" alt="Invergis Technologies" width={180} height={54} priority className="h-auto w-full" unoptimized />
+    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 pb-6 pt-6 text-[#d7e1ee]">
+      <Link href="/dashboard" className="-mx-3.5 -mt-6 mb-0 block bg-white px-6 py-5">
+        <Image
+          src="/logo.png"
+          alt="Invergis Technologies"
+          width={180}
+          height={59}
+          priority
+          unoptimized
+          className="h-auto w-full max-w-[168px]"
+        />
       </Link>
 
       <div className="rounded-[10px] bg-navy-light px-2.5 py-3.5 font-semibold text-white">
