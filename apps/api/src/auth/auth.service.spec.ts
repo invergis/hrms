@@ -6,6 +6,7 @@ import { AuthService } from "./auth.service";
 import { UsersService } from "../users/users.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { MailService } from "../common/mail/mail.service";
 
 // AuthService touches the DB via PrismaService for things like refresh-token
 // storage and security-settings lookups — everything here is mocked so these
@@ -53,6 +54,8 @@ describe("AuthService", () => {
           verify: jest.fn(),
         }},
         { provide: AuditService, useValue: { log: jest.fn() } },
+        // Mail is stubbed — delivery itself is covered by MailService's own tests.
+        { provide: MailService, useValue: { send: jest.fn().mockResolvedValue({ sent: true }) } },
       ],
     }).compile();
 

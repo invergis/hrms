@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/
 import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { ConsultantsService } from "./consultants.service";
+import { StorageService } from "../common/storage/storage.service";
 import { UpsertConsultantDto, BulkImportConsultantsDto } from "./dto/consultant.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
@@ -11,7 +12,7 @@ type AuthedUser = { id: string; companyId: string };
 @ApiTags("bench-sales")
 @Controller("bench-sales/consultants")
 export class ConsultantsController {
-  constructor(private consultants: ConsultantsService) {}
+  constructor(private consultants: ConsultantsService, private storage: StorageService) {}
 
   @Get()
   @RequirePermission(AppModule.BENCH_SALES, "view")
@@ -93,6 +94,28 @@ export class ConsultantsController {
   @RequirePermission(AppModule.BENCH_SALES, "edit")
   archive(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() body: { archived: boolean }) {
     return this.consultants.archive(user.companyId, user.id, id, body.archived);
+  }
+
+  @Post(":id/documents/presign")
+  @RequirePermission(AppModule.BENCH_SALES, "edit")
+  presignDocument(
+    @Param("id") id: string,
+    @Body() body: { fileName: string; contentType: string; sizeBytes: number },
+  ) {
+    return this.storage.presignUpload({
+      folder: `consultant-documents/${id}`,
+      fileName: body.fileName,
+      contentType: body.contentType,
+      sizeBytes: body.sizeBytes,
+      kind: "document",
+    });
+  }
+
+  @Get(":id/documents/:docId/download")
+  @RequirePermission(AppModule.BENCH_SALES, "view")
+  async downloadDocument(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Param("docId") docId: string) {
+    const doc = await this.consultants.findDocument(user.companyId, id, docId);
+    return this.storage.presignDownload(doc.s3Key, doc.fileName);
   }
 
   @Post(":id/documents")

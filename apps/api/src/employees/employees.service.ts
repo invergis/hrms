@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { EncryptionService } from "../common/crypto/encryption.service";
 import { UpsertEmployeeDto, DeleteEmployeeDto } from "./dto/employee.dto";
 import { DeletionState, Prisma } from "@prisma/client";
 
@@ -17,7 +18,11 @@ export interface ListEmployeesQuery {
 
 @Injectable()
 export class EmployeesService {
-  constructor(private prisma: PrismaService, private auditService: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+    private encryption: EncryptionService,
+  ) {}
 
   /** Search + department/status filter + sort + pagination — same shape as
    *  the old app's filterEmployees()/renderEmployees(). */
@@ -84,7 +89,14 @@ export class EmployeesService {
     const expenseCost = employee.expenseRecords.reduce((s, x) => s + Number(x.amount), 0);
     const revenue = employee.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const profit = revenue - payrollCost - expenseCost;
-    return { ...employee, payrollCost, expenseCost, revenue, profit };
+
+    // Never send a full SSN to the client — the UI only ever needs last-4.
+    const { ssn, ...rest } = employee;
+    return {
+      ...rest,
+      ssnMasked: this.encryption.mask(ssn),
+      payrollCost, expenseCost, revenue, profit,
+    };
   }
 
   async create(companyId: string, actorId: string, dto: UpsertEmployeeDto) {
@@ -96,7 +108,7 @@ export class EmployeesService {
         initials: initialsOf(dto.name),
         gender: dto.gender,
         dob: dto.dob ? new Date(dto.dob) : null,
-        ssn: dto.ssn,
+        ssn: this.encryption.encrypt(dto.ssn),
         title: dto.title,
         department: dto.department,
         employment: dto.employment,
@@ -124,7 +136,8 @@ export class EmployeesService {
         initials: initialsOf(dto.name),
         gender: dto.gender,
         dob: dto.dob ? new Date(dto.dob) : null,
-        ssn: dto.ssn,
+        // An empty SSN on update means "leave it alone", not "erase it".
+        ...(dto.ssn ? { ssn: this.encryption.encrypt(dto.ssn) } : {}),
         title: dto.title,
         department: dto.department,
         employment: dto.employment,

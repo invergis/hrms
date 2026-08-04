@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useConsultant, useSetConsultantStatus, useConsultantDocuments } from "@/hooks/use-consultants";
 import { MARKETING_STATUSES } from "@/components/consultant-dialog";
 import { Panel, Avatar, DialogShell } from "@/components/ui";
+import { FileUpload } from "@/components/file-upload";
+import { downloadFile } from "@/hooks/use-file-upload";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -212,12 +214,18 @@ export default function ConsultantProfilePage() {
                   <div className="font-bold">{d.fileName}</div>
                   <div className="text-[12px] text-muted">{d.docType} · {date(d.createdAt)}</div>
                 </div>
-                <button onClick={() => docs.remove.mutate(d.id)} className="icon-btn-danger">Remove</button>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => downloadFile(`/api/bench-sales/consultants/${id}/documents/${d.id}/download`)}
+                    className="icon-btn"
+                  >
+                    ⇩ Download
+                  </button>
+                  <button onClick={() => docs.remove.mutate(d.id)} className="icon-btn-danger">Remove</button>
+                </div>
               </div>
             ))}
-            <p className="mt-3 rounded-lg bg-[#f6f8fc] px-3 py-2 text-[11px] text-muted">
-              Document records are stored here; file upload to S3 requires AWS credentials in your environment.
-            </p>
+
           </div>
         </Panel>
       </div>
@@ -270,6 +278,7 @@ export default function ConsultantProfilePage() {
 
       {docOpen && (
         <DocumentDialog
+          consultantId={id}
           onCancel={() => setDocOpen(false)}
           onSave={(doc) => docs.add.mutate(doc, { onSuccess: () => setDocOpen(false) })}
           isPending={docs.add.isPending}
@@ -322,11 +331,14 @@ function StatusDialog({ current, onCancel, onSave, isPending }: {
   );
 }
 
-function DocumentDialog({ onCancel, onSave, isPending }: {
-  onCancel: () => void; onSave: (d: { docType: string; fileName: string; s3Key: string }) => void; isPending?: boolean;
+function DocumentDialog({ consultantId, onCancel, onSave, isPending }: {
+  consultantId: string;
+  onCancel: () => void;
+  onSave: (d: { docType: string; fileName: string; s3Key: string; sizeBytes?: number }) => void;
+  isPending?: boolean;
 }) {
   const [docType, setDocType] = useState("Resume");
-  const [fileName, setFileName] = useState("");
+  const [uploaded, setUploaded] = useState<{ key: string; fileName: string; sizeBytes: number } | null>(null);
   const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
 
   return (
@@ -337,8 +349,13 @@ function DocumentDialog({ onCancel, onSave, isPending }: {
         <>
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
-            onClick={() => onSave({ docType, fileName, s3Key: `consultant-docs/${Date.now()}-${fileName}` })}
-            disabled={isPending || !fileName.trim()}
+            onClick={() => uploaded && onSave({
+              docType,
+              fileName: uploaded.fileName,
+              s3Key: uploaded.key,
+              sizeBytes: uploaded.sizeBytes,
+            })}
+            disabled={isPending || !uploaded}
             className="btn-primary disabled:opacity-60"
           >
             {isPending ? "Saving…" : "Add document"}
@@ -352,13 +369,23 @@ function DocumentDialog({ onCancel, onSave, isPending }: {
           {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </label>
-      <label className="mt-4 block text-[12px] font-semibold text-[#526176]">
-        FILE NAME
-        <input className={inputClass} value={fileName} onChange={(e) => setFileName(e.target.value)} placeholder="e.g. priya-nair-resume.pdf" />
-      </label>
-      <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2.5 text-[12px] font-semibold text-warn">
-        This records the document reference only. Actual file upload to S3 needs AWS credentials configured in your environment.
-      </p>
+
+      <div className="mt-4">
+        <div className="mb-1.5 text-[12px] font-semibold text-[#526176]">FILE</div>
+        {uploaded ? (
+          <div className="flex items-center justify-between rounded-lg bg-good-bg px-3 py-2.5">
+            <span className="font-semibold text-good">✓ {uploaded.fileName}</span>
+            <button onClick={() => setUploaded(null)} className="btn-link">Replace</button>
+          </div>
+        ) : (
+          <FileUpload
+            presignPath={`/api/bench-sales/consultants/${consultantId}/documents/presign`}
+            accept=".pdf,.doc,.docx,.txt"
+            label="Choose document"
+            onUploaded={(r) => setUploaded({ key: r.key, fileName: r.fileName, sizeBytes: r.sizeBytes })}
+          />
+        )}
+      </div>
     </DialogShell>
   );
 }

@@ -175,12 +175,72 @@ Store copies off-server. A backup on the same machine as the database is not a b
 
 ---
 
+## Security configuration
+
+Three environment variables control features that are inert until set. The app
+runs without them, but with reduced functionality — deliberately, so a missing
+value degrades visibly rather than failing silently.
+
+### PII encryption (required before real employee data)
+
+```bash
+openssl rand -base64 32   # → ENCRYPTION_KEY
+```
+
+Encrypts SSNs, visa numbers, and passport numbers with AES-256-GCM before they
+reach the database. The API returns only masked values (`•••••••6789`) — full
+plaintext never leaves the server.
+
+**Without it**, those fields are stored in plaintext and a warning is logged at
+startup.
+
+**Losing the key means losing every encrypted value.** There is no recovery.
+Store it in your secrets manager and back it up separately from the database —
+a backup encrypted with a key stored only in that same backup is not a backup.
+
+Values written before the key was configured stay readable; new writes are
+encrypted. Both formats coexist safely.
+
+### Email delivery
+
+Set `SMTP_PASSWORD`, then fill in host, port, username, and from-address under
+**Settings → Email**. Only the password is an environment variable — the rest is
+per-company configuration.
+
+Verify with **Settings → Email → Test connection** before relying on it.
+
+**Without it**, password reset generates a valid token and logs the reset link
+to the server console instead of emailing it. Fine for development; users can't
+self-serve in production.
+
+### File uploads
+
+```
+AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_BUCKET
+```
+
+Uploads go directly from browser to S3 via short-lived presigned URLs — file
+bytes never pass through the API. Type and size are validated at presign time
+(10 MB documents, 5 MB images), and objects are stored with SSE-AES256.
+
+**Without it**, upload controls explain that storage isn't configured rather
+than failing on click.
+
+The bucket should **block all public access**; downloads use presigned GET URLs
+that expire in 5 minutes.
+
+---
+
 ## Known gaps
 
-Honest list of what isn't production-hardened yet:
+Honest list of what still isn't production-hardened:
 
-- **Employee SSNs are stored unencrypted.** The schema has a TODO for column-level encryption. If you're handling real SSNs, address this before go-live — see `docs/DATA_MODEL_NOTES.md`.
-- **Backups tab is a stub.** The Settings > Backups UI records backup entries but doesn't actually dump the database or upload to S3. Use the cron job above.
-- **Email/SMS are not wired up.** Settings stores connection details as secret references, but no email actually sends — password reset generates a token without delivering it.
-- **No rate limiting on login specifically.** There's a global 100 req/min throttle; a dedicated tighter limit on auth endpoints would be better.
-- **Cost-per-hire is not tracked.** The recruitment dashboard shows it as unavailable rather than fabricating a number.
+- **Backups tab is a stub.** The Settings > Backups UI records backup entries
+  but doesn't dump the database or upload to S3. Use the cron job above.
+- **No rate limiting specific to login.** There's a global 100 req/min throttle
+  plus per-account lockout after repeated failures, but a dedicated tighter
+  limit on auth endpoints would be better.
+- **Cost per hire is not tracked.** Recruitment spend isn't captured anywhere,
+  so the dashboard shows it as unavailable rather than fabricating a number.
+- **SMS is not implemented.** Settings stores provider details, but no messages
+  are sent.

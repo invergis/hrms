@@ -7,6 +7,8 @@ import { UsersService } from "../users/users.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { JwtPayload } from "./strategies/jwt.strategy";
+import { MailService } from "../common/mail/mail.service";
+import { passwordResetEmail } from "../common/mail/templates";
 
 @Injectable()
 export class AuthService {
@@ -15,6 +17,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private auditService: AuditService,
+    private mailService: MailService,
   ) {}
 
   async validateCredentials(email: string, password: string) {
@@ -37,7 +40,7 @@ export class AuthService {
 
   /** Step 1 of login: password already verified by LocalStrategy. Issues either
    *  full tokens, or — if MFA is enabled for the user — a short-lived mfaToken. */
-    async login(user: { id: string; email: string; companyId: string; roleId: string; role: { name: string }; mfaEnabled: boolean }) {
+  async login(user: { id: string; email: string; companyId: string; roleId: string; role: { name: string }; mfaEnabled: boolean }) {
     if (user.mfaEnabled) {
       const mfaToken = this.jwtService.sign({ sub: user.id, stage: "mfa" }, { expiresIn: "5m" });
       return { requiresMfa: true, mfaToken };
@@ -119,13 +122,30 @@ export class AuthService {
    *  in the Notifications module (wired up when the Settings module lands). */
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email);
+    // Silent no-op for unknown addresses — the controller returns the same
+    // response either way so this can't be used to enumerate accounts.
     if (!user) return;
+
     const resetToken = crypto.randomBytes(32).toString("hex");
     await this.prisma.client.user.update({
       where: { id: user.id },
       data: { resetToken, resetTokenExpiresAt: new Date(Date.now() + 60 * 60_000) },
     });
-    // TODO(Module 13 - Settings/Notifications): enqueue "password-reset" email job on BullMQ.
+
+    const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? "http://localhost:3000";
+    const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
+    const { subject, html, text } = passwordResetEmail(resetUrl, 60);
+
+    const result = await this.mailService.send(user.companyId, { to: user.email, subject, html, text });
+
+    await this.auditService.log({
+      companyId: user.companyId,
+      userId: user.id,
+      action: result.sent ? "Password reset requested" : "Password reset requested (email not sent)",
+      module: "Auth",
+      details: result.sent ? `Reset link emailed to ${user.email}` : `Email delivery failed: ${result.reason}`,
+    });
+
     return resetToken;
   }
 

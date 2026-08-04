@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { EmployeesService } from "./employees.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { EncryptionService } from "../common/crypto/encryption.service";
 
 // The delete flow is the riskiest code in the Employees module: four
 // different outcomes depending on delete type + whether related records
@@ -34,6 +35,12 @@ describe("EmployeesService.delete", () => {
         EmployeesService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
+        // Pass-through stub: these tests are about delete branching, not crypto.
+        { provide: EncryptionService, useValue: {
+          encrypt: (v: string) => v,
+          decrypt: (v: string) => v,
+          mask: (v: string) => v,
+        }},
       ],
     }).compile();
 

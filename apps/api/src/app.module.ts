@@ -3,6 +3,10 @@ import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { PrismaModule } from "./prisma/prisma.module";
+import { CryptoModule } from "./common/crypto/crypto.module";
+import { MailModule } from "./common/mail/mail.module";
+import { StorageModule } from "./common/storage/storage.module";
+import { StorageController } from "./common/storage/storage.controller";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { AuditModule } from "./audit/audit.module";
@@ -24,6 +28,9 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]), // global rate limit; auth endpoints tighten further
     PrismaModule,
+    CryptoModule,
+    MailModule,
+    StorageModule,
     AuthModule,
     UsersModule,
     AuditModule,
@@ -40,6 +47,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     // Next modules land here in this order, one at a time:
     // AiModule
   ],
+  controllers: [StorageController],
   providers: [
     // Applied globally: every route requires a valid JWT unless marked @Public(),
     // and every route enforcing @Roles(...)/@RequirePermission(...) gets checked.

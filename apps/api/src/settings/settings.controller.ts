@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/
 import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { SettingsService } from "./settings.service";
+import { MailService } from "../common/mail/mail.service";
 import {
   CompanySettingsDto, PayrollSettingsDto, ExpenseSettingsDto, RevenueSettingsDto,
   EmailSettingsDto, SmsSettingsDto, SecuritySettingsDto, UpsertRoleDto, UpdateRolePermissionsDto,
@@ -14,7 +15,7 @@ type AuthedUser = { id: string; companyId: string };
 @ApiTags("settings")
 @Controller("settings")
 export class SettingsController {
-  constructor(private settingsService: SettingsService) {}
+  constructor(private settingsService: SettingsService, private mailService: MailService) {}
 
   // ---- Company ----
   @Get("company")
@@ -69,6 +70,12 @@ export class SettingsController {
   @RequirePermission(AppModule.SETTINGS, "edit")
   updateEmail(@CurrentUser() user: AuthedUser, @Body() dto: EmailSettingsDto) {
     return this.settingsService.updateEmailSettings(user.companyId, user.id, dto);
+  }
+
+  @Post("email/test")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  testEmail(@CurrentUser() user: AuthedUser) {
+    return this.mailService.verify(user.companyId);
   }
 
   @Get("sms")

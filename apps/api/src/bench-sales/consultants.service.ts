@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { EncryptionService } from "../common/crypto/encryption.service";
 import { UpsertConsultantDto } from "./dto/consultant.dto";
 import { Prisma } from "@prisma/client";
 
@@ -36,7 +37,11 @@ function daysBetween(from: Date, to: Date) {
 
 @Injectable()
 export class ConsultantsService {
-  constructor(private prisma: PrismaService, private auditService: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+    private encryption: EncryptionService,
+  ) {}
 
   async list(companyId: string, q: ListConsultantsQuery) {
     const {
@@ -110,7 +115,7 @@ export class ConsultantsService {
     ]);
 
     // Derived fields the UI needs but that aren't worth storing.
-    const items = rows.map((c) => ({
+    const items = rows.map(({ visaNumber, passportNumber, ...c }) => ({
       ...c,
       fullName: `${c.firstName} ${c.lastName}`,
       benchDays: c.benchSince ? daysBetween(c.benchSince, now) : null,
@@ -194,8 +199,13 @@ export class ConsultantsService {
     if (!c) throw new NotFoundException("Consultant not found.");
 
     const now = new Date();
+    // Identity documents are masked before leaving the API — the UI only
+    // needs enough to confirm which document is on file.
+    const { visaNumber, passportNumber, ...rest } = c;
     return {
-      ...c,
+      ...rest,
+      visaNumberMasked: this.encryption.mask(visaNumber),
+      passportNumberMasked: this.encryption.mask(passportNumber),
       fullName: `${c.firstName} ${c.lastName}`,
       benchDays: c.benchSince ? daysBetween(c.benchSince, now) : null,
       visaDaysRemaining: c.visaExpiry ? daysBetween(now, c.visaExpiry) : null,
@@ -294,6 +304,13 @@ export class ConsultantsService {
     return record;
   }
 
+  async findDocument(companyId: string, id: string, docId: string) {
+    await this.assertExists(companyId, id);
+    const doc = await this.prisma.client.consultantDocument.findUnique({ where: { id: docId } });
+    if (!doc || doc.consultantId !== id) throw new NotFoundException("Document not found.");
+    return doc;
+  }
+
   async deleteDocument(companyId: string, actorId: string, id: string, docId: string) {
     await this.assertExists(companyId, id);
     const doc = await this.prisma.client.consultantDocument.findUnique({ where: { id: docId } });
@@ -355,8 +372,11 @@ export class ConsultantsService {
       projectEndDate: d(dto.projectEndDate), lastWorkingDate: d(dto.lastWorkingDate),
       employmentNotes: dto.employmentNotes,
 
-      visaType: dto.visaType, visaNumber: dto.visaNumber, visaExpiry: d(dto.visaExpiry),
-      passportNumber: dto.passportNumber, passportExpiry: d(dto.passportExpiry),
+      visaType: dto.visaType,
+      visaNumber: this.encryption.encrypt(dto.visaNumber),
+      visaExpiry: d(dto.visaExpiry),
+      passportNumber: this.encryption.encrypt(dto.passportNumber),
+      passportExpiry: d(dto.passportExpiry),
       i94Expiry: d(dto.i94Expiry), eadExpiry: d(dto.eadExpiry), optExpiry: d(dto.optExpiry),
       stemOptExpiry: d(dto.stemOptExpiry), h1bValidity: d(dto.h1bValidity), priorityDate: d(dto.priorityDate),
       workAuthorization: dto.workAuthorization,

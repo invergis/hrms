@@ -83,8 +83,11 @@ export class EmployeesController {
 
   @Post(":id/photo-presign")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
-  presignPhoto(@Param("id") id: string, @Body("contentType") contentType: string) {
-    return this.photoService.presignUpload(id, contentType || "image/jpeg");
+  presignPhoto(
+    @Param("id") id: string,
+    @Body() body: { contentType: string; sizeBytes?: number; fileName?: string },
+  ) {
+    return this.photoService.presignUpload(id, body.contentType || "image/jpeg", body.sizeBytes ?? 0, body.fileName);
   }
 
   @Put(":id/photo")
