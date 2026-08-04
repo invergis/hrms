@@ -80,9 +80,8 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
         />
       </Link>
 
-      <div className="rounded-[10px] bg-navy-light px-2.5 py-3.5 font-semibold text-white">
-        {companyName ?? "Invergis Technologies"}
-        <small className="mt-0.5 block font-normal text-sidebar-muted">Payroll workspace</small>
+      <div className="rounded-[10px] bg-navy-light px-3 py-2.5 text-[13px] font-semibold text-sidebar-text">
+        Payroll workspace
       </div>
 
       <nav className="grid gap-1">
