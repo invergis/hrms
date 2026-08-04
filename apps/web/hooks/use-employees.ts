@@ -14,7 +14,6 @@ export interface EmployeeListItem {
   employment: string;
   startDate: string;
   deleted: "NONE" | "SOFT" | "PERMANENT";
-  photoS3Key: string | null;
   payrollCost: number;
   expenseCost: number;
   revenue: number;
@@ -111,22 +110,5 @@ export function useRestoreEmployee() {
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.post(`/api/employees/${id}/restore`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
-  });
-}
-
-export function useUploadPhoto(id: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (file: File) => {
-      const { uploadUrl, key } = await apiFetchClient.post<{ uploadUrl: string; key: string }>(`/api/employees/${id}/photo-presign`, {
-        contentType: file.type,
-      });
-      await fetch(uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-      return apiFetchClient.put(`/api/employees/${id}/photo`, { photoS3Key: key });
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["employees"] });
-      qc.invalidateQueries({ queryKey: ["employees", id] });
-    },
   });
 }

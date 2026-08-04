@@ -234,13 +234,6 @@ export class EmployeesService {
     return { restored: true };
   }
 
-  async savePhotoKey(companyId: string, actorId: string, id: string, photoS3Key: string) {
-    const employee = await this.assertExists(companyId, id);
-    await this.prisma.client.employee.update({ where: { id }, data: { photoS3Key } });
-    await this.auditService.log({ companyId, userId: actorId, action: "Updated photo", module: "Employees", details: employee.name });
-    return { saved: true };
-  }
-
   private async assertExists(companyId: string, id: string) {
     const employee = await this.prisma.client.employee.findFirst({ where: { id, companyId } });
     if (!employee) throw new NotFoundException("Employee not found.");

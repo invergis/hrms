@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, Post, Put, Query, Delete } from "@nestjs/
 import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { EmployeesService } from "./employees.service";
-import { PhotoService } from "./photo.service";
 import { UpsertEmployeeDto, DeleteEmployeeDto, BulkDeleteEmployeesDto } from "./dto/employee.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
@@ -12,7 +11,7 @@ type AuthedUser = { id: string; companyId: string };
 @ApiTags("employees")
 @Controller("employees")
 export class EmployeesController {
-  constructor(private employeesService: EmployeesService, private photoService: PhotoService) {}
+  constructor(private employeesService: EmployeesService) {}
 
   @Get()
   @RequirePermission(AppModule.EMPLOYEES, "view")
@@ -81,18 +80,4 @@ export class EmployeesController {
     return this.employeesService.restore(user.companyId, user.id, id);
   }
 
-  @Post(":id/photo-presign")
-  @RequirePermission(AppModule.EMPLOYEES, "edit")
-  presignPhoto(
-    @Param("id") id: string,
-    @Body() body: { contentType: string; sizeBytes?: number; fileName?: string },
-  ) {
-    return this.photoService.presignUpload(id, body.contentType || "image/jpeg", body.sizeBytes ?? 0, body.fileName);
-  }
-
-  @Put(":id/photo")
-  @RequirePermission(AppModule.EMPLOYEES, "edit")
-  savePhotoKey(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body("photoS3Key") photoS3Key: string) {
-    return this.employeesService.savePhotoKey(user.companyId, user.id, id, photoS3Key);
-  }
 }
