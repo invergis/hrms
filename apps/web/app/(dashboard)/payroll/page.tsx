@@ -8,6 +8,7 @@ import {
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog } from "@/components/ui";
+import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrendingUp, IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -68,24 +69,38 @@ export default function PayrollPage() {
         subtitle="Process, review, and track every payroll run."
         actions={
           <>
-            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add payroll</button>
+            <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add payroll</button>
           </>
         }
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL PAYROLL" value={summary ? money(summary.totalGross) : "…"} note="Gross pay across all runs" />
-        <Metric label="TOTAL NET PAY" value={summary ? money(summary.totalNet) : "…"} note="Paid to employees" />
-        <Metric label="PAYROLL EXPENSE" value={summary ? money(summary.totalExpense) : "…"} note="Gross + employer liability" />
-        <Metric label="EMPLOYEES PAID" value={summary ? String(summary.uniqueEmployees) : "…"} note="Unique employees on record" />
-        <Metric label="PENDING PAYROLL" value={summary ? String(summary.pending) : "…"} note="Draft + Pending runs" />
-        <Metric label="COMPLETED PAYROLL" value={summary ? String(summary.completed) : "…"} note="Marked as Paid" good />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <Metric label="Total payroll" tone="blue" icon={<IconDollar size={20} />}
+          value={summary ? money(summary.totalGross) : "…"} note="Gross across all runs" />
+        <Metric label="Total net pay" tone="green" icon={<IconWallet size={20} />}
+          value={summary ? money(summary.totalNet) : "…"} note="Paid to employees" />
+        <Metric label="Payroll expense" tone="purple" icon={<IconReceipt size={20} />}
+          value={summary ? money(summary.totalExpense) : "…"} note="Gross + employer liability" />
+        <Metric label="Employees paid" tone="blue" icon={<IconUsers size={20} />}
+          value={summary ? String(summary.uniqueEmployees) : "…"} note="Unique on record" />
+        <Metric label="Pending payroll" tone="amber" icon={<IconCalendar size={20} />}
+          value={summary ? String(summary.pending) : "…"} note="Draft + pending runs" />
+        <Metric label="Completed payroll" tone="green" icon={<IconTrendingUp size={20} />}
+          value={summary ? String(summary.completed) : "…"} note="Marked as paid" good />
       </section>
 
       <section className="filters">
-        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search employee or payroll ID" className="input min-w-[190px]" />
+        <span className="relative flex min-w-[220px] flex-1 items-center sm:max-w-[280px]">
+          <IconSearch className="pointer-events-none absolute left-3 text-muted" />
+          <input
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="Search employee or payroll ID"
+            className="input w-full pl-9"
+          />
+        </span>
         <label className="filter-label">DEPARTMENT
           <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
             <option value="">All departments</option>
@@ -113,7 +128,7 @@ export default function PayrollPage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setDepartment(""); setStatus(""); setMethod(""); setSort("newest"); setPage(1); }} className="btn-secondary">Reset filters</button>
+        <button onClick={() => { setSearch(""); setDepartment(""); setStatus(""); setMethod(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Payroll records" subtitle="All pay periods">
