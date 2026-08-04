@@ -19,14 +19,38 @@ export function PageHeader({
   );
 }
 
+/** Accent palettes for metric cards — icon badge tint plus the matching bar. */
+export const METRIC_TONES = {
+  blue:   { bg: "bg-blue-soft",      fg: "text-blue",        bar: "bg-blue" },
+  green:  { bg: "bg-good-bg",        fg: "text-good",        bar: "bg-good" },
+  purple: { bg: "bg-[#f3e8ff]",      fg: "text-[#7c3aed]",   bar: "bg-[#7c3aed]" },
+  amber:  { bg: "bg-warn-bg",        fg: "text-warn",        bar: "bg-expense" },
+  red:    { bg: "bg-bad-bg",         fg: "text-bad",         bar: "bg-bad" },
+  slate:  { bg: "bg-[#eef2f7]",      fg: "text-muted",       bar: "bg-[#93a3b8]" },
+} as const;
+
+export type MetricTone = keyof typeof METRIC_TONES;
+
 export function Metric({
-  label, value, note, good,
-}: { label: string; value: string | number; note?: string; good?: boolean }) {
+  label, value, note, good, icon, tone = "blue",
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+  good?: boolean;
+  icon?: React.ReactNode;
+  tone?: MetricTone;
+}) {
+  const t = METRIC_TONES[tone];
   return (
     <div className="metric">
-      <div className="metric-label">{label}</div>
-      <div className="metric-value">{value}</div>
-      {note && <div className={good ? "metric-note" : "metric-note-neutral"}>{note}</div>}
+      {icon && <span className={`metric-icon ${t.bg} ${t.fg}`}>{icon}</span>}
+      <div className="min-w-0">
+        <div className="metric-label">{label}</div>
+        <div className="metric-value">{value}</div>
+        {note && <div className={good ? "metric-note" : "metric-note-neutral"}>{note}</div>}
+      </div>
+      <span className={`metric-bar ${t.bar}`} />
     </div>
   );
 }

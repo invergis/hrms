@@ -4,13 +4,30 @@ import { useState } from "react";
 import Link from "next/link";
 import { useDashboardSummary, useMonthlyPerformance, useTopPerformers } from "@/hooks/use-dashboard";
 import { useEmployeeProfitability } from "@/hooks/use-employee-profitability";
-import { useDeleteEmployee } from "@/hooks/use-employees";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow } from "@/components/ui";
+import {
+  IconUsers, IconWallet, IconGraduation, IconTrendingUp, IconDollar,
+  IconDownload, IconPlus, IconSearch, IconCalendar, IconRefresh,
+  IconArrowRight, IconMore,
+} from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const PAGE_SIZE = 10;
+
+/** Rounds a max value up to a clean axis top (e.g. 47,300 → 50,000). */
+function niceMax(value: number) {
+  if (value <= 0) return 10;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
+  const normalized = value / magnitude;
+  const step = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  return step * magnitude;
+}
+
+const compact = (n: number) =>
+  n >= 1000 ? `${Math.round(n / 1000)}K` : String(Math.round(n));
 
 export default function DashboardPage() {
   const [department, setDepartment] = useState("");
@@ -34,234 +51,317 @@ export default function DashboardPage() {
 
   function downloadCsv() {
     const header = ["Employee", "Department", "Payroll cost", "Other expenses", "Revenue", "Profit", "Margin %"];
-    const lines = rows.map((r) => [r.name, r.department, r.payrollCost, r.expenseCost, r.revenue, r.profit, r.margin.toFixed(1)].join(","));
+    const lines = rows.map((r) =>
+      [r.name, r.department, r.payrollCost, r.expenseCost, r.revenue, r.profit, r.margin.toFixed(1)].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url;
-    link.download = "employee-profitability.csv";
-    link.click();
+    link.href = url; link.download = "employee-profitability.csv"; link.click();
     URL.revokeObjectURL(url);
   }
 
-  // Bars are scaled against the largest absolute value across all series so
-  // negative profit months render below the zero line proportionally.
-  const chartMax = Math.max(...(monthly ?? []).flatMap((m) => [m.payroll, m.revenue, Math.abs(m.profit)]), 1);
+  // Chart scale: one shared axis across all three series so the bars are
+  // directly comparable, with a rounded top for readable gridline labels.
+  const series = monthly ?? [];
+  const rawMax = Math.max(...series.flatMap((m) => [m.payroll, m.revenue, Math.abs(m.profit)]), 0);
+  const axisMax = niceMax(rawMax);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => axisMax * f).reverse();
 
   return (
     <div>
-      <header className="mb-[25px] flex flex-wrap items-center justify-between gap-[18px]">
-        <div>
-          <h1 className="page-title">Profitability dashboard</h1>
-          <div className="subtitle">Track your people costs, revenue, and performance in one place.</div>
-        </div>
-        <div className="flex flex-wrap gap-[9px]">
-          <button onClick={downloadCsv} className="btn-secondary">⇩ Export report</button>
-          <Link href="/employees/new" className="btn-primary">＋ Add employee</Link>
-        </div>
-      </header>
+      <PageHeader
+        title="Profitability dashboard"
+        subtitle="Track your people costs, revenue, and performance in one place."
+        actions={
+          <>
+            <button onClick={downloadCsv} className="btn-secondary">
+              <IconDownload /> Export report
+            </button>
+            <Link href="/employees/new" className="btn-primary">
+              <IconPlus /> Add employee
+            </Link>
+          </>
+        }
+      />
 
       <section className="filters">
-        <label className="filter-label">
-          DATE RANGE{" "}
-          <select className="input min-w-[135px]" defaultValue="Last 6 months">
-            <option>Last 6 months</option>
-            <option>This year</option>
-            <option>Last quarter</option>
-          </select>
+        <label className="filter-label flex items-center gap-2">
+          DATE RANGE
+          <span className="relative flex items-center">
+            <IconCalendar className="pointer-events-none absolute left-2.5 text-muted" />
+            <select className="input min-w-[150px] pl-8" defaultValue="Last 6 months">
+              <option>Last 6 months</option>
+              <option>This year</option>
+              <option>Last quarter</option>
+            </select>
+          </span>
         </label>
-        <label className="filter-label">
-          DEPARTMENT{" "}
-          <select className="input min-w-[135px]" value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }}>
-            <option value="">All departments</option>
-            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+
+        <label className="filter-label flex items-center gap-2">
+          DEPARTMENT
+          <span className="relative flex items-center">
+            <IconUsers size={15} className="pointer-events-none absolute left-2.5 text-muted" />
+            <select
+              className="input min-w-[160px] pl-8"
+              value={department}
+              onChange={(e) => { setDepartment(e.target.value); setPage(1); }}
+            >
+              <option value="">All departments</option>
+              {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </span>
         </label>
-        <label className="filter-label">
-          PAY FREQUENCY{" "}
-          <select className="input min-w-[135px]" defaultValue="All frequency">
-            <option>All frequency</option>
-            <option>Monthly</option>
-            <option>Biweekly</option>
-          </select>
+
+        <label className="filter-label flex items-center gap-2">
+          PAY FREQUENCY
+          <span className="relative flex items-center">
+            <IconCalendar className="pointer-events-none absolute left-2.5 text-muted" />
+            <select className="input min-w-[150px] pl-8" defaultValue="All frequency">
+              <option>All frequency</option>
+              <option>Monthly</option>
+              <option>Biweekly</option>
+            </select>
+          </span>
         </label>
+
         <span className="flex-1" />
-        <button onClick={() => { setDepartment(""); setSearch(""); setPage(1); }} className="btn-secondary">Reset filters</button>
+        <button
+          onClick={() => { setDepartment(""); setSearch(""); setPage(1); }}
+          className="btn-secondary"
+        >
+          <IconRefresh /> Reset filters
+        </button>
       </section>
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-5">
-        <div className="metric">
-          <div className="metric-label">TOTAL EMPLOYEES</div>
-          <div className="metric-value">{summary?.employeeCount ?? "…"}</div>
-          <div className="metric-note-neutral">{summary ? `${summary.activeEmployeeCount} active this period` : ""}</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">PAYROLL COST</div>
-          <div className="metric-value">{summary ? money(summary.payrollCost) : "…"}</div>
-          <div className="metric-note-neutral">Includes employer liability</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">EMPLOYEE EXPENSES</div>
-          <div className="metric-value">{summary ? money(summary.expenseCost) : "…"}</div>
-          <div className="metric-note-neutral">Training, travel &amp; software</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">REVENUE RECEIVED</div>
-          <div className="metric-value">{summary ? money(summary.revenueTotal) : "…"}</div>
-          <div className="metric-note-neutral">Across all invoices</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">COMPANY PROFIT</div>
-          <div className={`metric-value ${(summary?.profitTotal ?? 0) < 0 ? "text-bad" : ""}`}>{summary ? money(summary.profitTotal) : "…"}</div>
-          <div className="metric-note">{summary ? `${summary.marginPercent.toFixed(1)}% profit margin` : ""}</div>
-        </div>
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <Metric
+          label="Total employees" tone="blue" icon={<IconUsers size={20} />}
+          value={summary?.employeeCount ?? "…"}
+          note={summary ? `${summary.activeEmployeeCount} active this period` : ""}
+        />
+        <Metric
+          label="Payroll cost" tone="blue" icon={<IconDollar size={20} />}
+          value={summary ? money(summary.payrollCost) : "…"}
+          note="Includes employer liability"
+        />
+        <Metric
+          label="Employee expenses" tone="purple" icon={<IconGraduation size={20} />}
+          value={summary ? money(summary.expenseCost) : "…"}
+          note="Training, travel & software"
+        />
+        <Metric
+          label="Revenue received" tone="green" icon={<IconTrendingUp size={20} />}
+          value={summary ? money(summary.revenueTotal) : "…"}
+          note="Across all invoices"
+        />
+        <Metric
+          label="Company profit"
+          tone={(summary?.profitTotal ?? 0) < 0 ? "red" : "green"}
+          icon={<IconWallet size={20} />}
+          value={summary ? money(summary.profitTotal) : "…"}
+          note={summary ? `${summary.marginPercent.toFixed(1)}% profit margin` : ""}
+          good
+        />
       </section>
 
-      <section className="mb-[19px] grid gap-[18px] lg:grid-cols-[1.55fr_1fr]">
-        <div className="panel">
-          <div className="panel-head">
-            <div>
-              <h2 className="panel-title">Monthly performance</h2>
-              <div className="mt-1 flex gap-3.5 text-[12px] text-muted">
-                <span><i className="mr-[5px] inline-block h-2 w-2 rounded-full bg-blue-pale" />Payroll</span>
-                <span><i className="mr-[5px] inline-block h-2 w-2 rounded-full bg-blue-chart" />Revenue</span>
-                <span><i className="mr-[5px] inline-block h-2 w-2 rounded-full bg-good-chart" />Profit</span>
-              </div>
+      <section className="mb-5 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Panel
+          title="Monthly performance"
+          action={
+            <Link href="/reports" className="btn-link inline-flex items-center gap-1.5">
+              View report <IconArrowRight size={14} />
+            </Link>
+          }
+        >
+          <div className="px-5 pb-5">
+            <div className="mb-4 flex flex-wrap gap-4 text-[12.5px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-blue" />Payroll
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-bad" />Revenue
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-good" />Profit
+              </span>
             </div>
-            <Link href="/reports" className="btn-link">View report</Link>
-          </div>
-          <div className="h-[250px] px-[18px] pb-[17px]">
-            {!monthly?.length ? (
-              <div className="flex h-full items-center justify-center text-muted">No performance history yet</div>
+
+            {series.length === 0 ? (
+              <div className="flex h-[240px] items-center justify-center text-muted">
+                No performance history yet
+              </div>
             ) : (
-              <div className="flex h-[208px] items-end gap-[15px] border-b border-[#dce3ec] px-2 pt-2.5">
-                {monthly.map((m) => (
-                  <div key={m.month} className="relative flex h-full flex-1 items-end justify-center gap-[5px]">
-                    <div className="w-[13px] rounded-t bg-blue-pale" style={{ height: `${(m.payroll / chartMax) * 100}%` }} title={`Payroll ${money(m.payroll)}`} />
-                    <div className="w-[13px] rounded-t bg-blue-chart" style={{ height: `${(m.revenue / chartMax) * 100}%` }} title={`Revenue ${money(m.revenue)}`} />
-                    <div className={`w-[13px] rounded-t ${m.profit < 0 ? "bg-bad" : "bg-good-chart"}`} style={{ height: `${(Math.abs(m.profit) / chartMax) * 100}%` }} title={`Profit ${money(m.profit)}`} />
-                    <span className="absolute -bottom-[23px] text-[11px] text-muted">{m.month}</span>
+              <div className="flex gap-3">
+                {/* Y axis */}
+                <div className="flex h-[240px] w-11 shrink-0 flex-col justify-between py-[2px] text-right text-[11px] text-muted">
+                  {ticks.map((t) => <span key={t}>{compact(t)}</span>)}
+                </div>
+
+                <div className="relative min-w-0 flex-1">
+                  {/* Gridlines sit behind the bars */}
+                  <div className="absolute inset-0 flex h-[240px] flex-col justify-between">
+                    {ticks.map((t) => <span key={t} className="border-t border-dashed border-[#e8edf4]" />)}
                   </div>
-                ))}
+
+                  <div className="relative flex h-[240px] items-end gap-[clamp(6px,2vw,26px)] px-1">
+                    {series.map((m) => (
+                      <div key={m.month} className="flex h-full flex-1 items-end justify-center gap-[5px]">
+                        <Bar value={m.payroll} max={axisMax} color="bg-blue" label={`Payroll ${money(m.payroll)}`} />
+                        <Bar value={m.revenue} max={axisMax} color="bg-bad" label={`Revenue ${money(m.revenue)}`} />
+                        <Bar
+                          value={Math.abs(m.profit)} max={axisMax}
+                          color={m.profit < 0 ? "bg-expense" : "bg-good"}
+                          label={`Profit ${money(m.profit)}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-2.5 flex gap-[clamp(6px,2vw,26px)] px-1">
+                    {series.map((m) => (
+                      <span key={m.month} className="flex-1 text-center text-[11.5px] text-muted">{m.month}</span>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
-        </div>
+        </Panel>
 
-        <div className="panel">
-          <div className="panel-head">
-            <h2 className="panel-title">Top profitable employees</h2>
-            <Link href="/employees" className="btn-link">View all</Link>
-          </div>
-          <div className="grid gap-3 px-[18px] pb-4">
+        <Panel
+          title="Top profitable employees"
+          action={
+            <Link href="/employees" className="btn-link inline-flex items-center gap-1.5">
+              View all <IconArrowRight size={14} />
+            </Link>
+          }
+        >
+          <div className="grid gap-1 px-5 pb-5">
             {!topPerformers?.length ? (
-              <p className="text-muted">No profitable employees yet</p>
+              <p className="py-6 text-center text-muted">No profitable employees yet</p>
             ) : topPerformers.map((p) => (
-              <div key={p.id} className="grid grid-cols-[34px_1fr_auto] items-center gap-[9px]">
-                <span className="avatar-md">{p.initials}</span>
-                <div>
-                  <div className="font-bold">{p.name}</div>
-                  <div className="text-[12px] text-muted">{p.department} · {p.margin.toFixed(0)}% margin</div>
-                </div>
+              <Link
+                key={p.id}
+                href={`/employees/${p.id}`}
+                className="grid grid-cols-[38px_1fr_auto] items-center gap-3 rounded-[10px] px-2 py-2.5 no-underline transition-colors hover:bg-[#f5f8fc]"
+              >
+                <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-blue-soft text-[12px] font-bold text-blue">
+                  {p.initials}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-ink">{p.name}</span>
+                  <span className="block text-[12px] text-muted">{p.department} · {p.margin.toFixed(0)}% margin</span>
+                </span>
                 <span className="font-bold text-good">{money(p.profit)}</span>
-              </div>
+              </Link>
             ))}
           </div>
-        </div>
+        </Panel>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <h2 className="panel-title">Employee profitability</h2>
-            <div className="subtitle">Current six-month reporting period</div>
-          </div>
-          <Link href="/employees" className="btn-link">Manage employees</Link>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 px-[18px] pb-3.5">
-          <input
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Search employee or department"
-            className="input max-w-[270px] flex-1"
-          />
+      <Panel
+        title="Employee profitability"
+        subtitle="Current six-month reporting period"
+        action={
+          <Link href="/employees" className="btn-link inline-flex items-center gap-1.5">
+            <IconUsers size={14} /> Manage employees
+          </Link>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2.5 px-5 pb-4">
+          <span className="relative flex min-w-[220px] flex-1 items-center sm:max-w-[300px]">
+            <IconSearch className="pointer-events-none absolute left-3 text-muted" />
+            <input
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search employee or department"
+              className="input w-full pl-9"
+            />
+          </span>
           {selected.size > 0 && (
-            <div className="flex items-center gap-2.5 text-[12px] text-muted">
-              <span>{selected.size} selected</span>
-              <Link href="/employees" className="btn-secondary">Manage in Employees</Link>
-            </div>
+            <span className="text-[12px] font-semibold text-muted">{selected.size} selected</span>
           )}
-          <button onClick={downloadCsv} className="btn-secondary">Download CSV</button>
+          <button onClick={downloadCsv} className="btn-secondary">
+            <IconDownload /> Download CSV
+          </button>
         </div>
 
-        <div className="overflow-auto">
-          <table className="data-table min-w-[900px]">
+        <div className="overflow-x-auto">
+          <table className="data-table min-w-[980px]">
             <thead>
               <tr>
-                <th className="w-8 text-center">
+                <th className="w-10 text-center">
                   <input
                     type="checkbox"
                     checked={rows.length > 0 && selected.size === rows.length}
                     onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}
                   />
                 </th>
-                <th>Employee</th>
-                <th>Department</th>
-                <th>Payroll cost</th>
-                <th>Other expenses</th>
-                <th>Revenue</th>
-                <th>Profit</th>
-                <th>Margin</th>
-                <th>Status</th>
-                <th>Actions</th>
+                {["Employee", "Department", "Payroll cost", "Other expenses", "Revenue", "Profit", "Margin", "Status", "Actions"]
+                  .map((h) => <th key={h}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={10} className="py-8 text-center text-muted">Loading…</td></tr>
-              ) : rows.length === 0 ? (
-                <tr><td colSpan={10} className="py-8 text-center text-muted">No employees match your filters.</td></tr>
-              ) : rows.map((r) => {
-                const isLoss = r.profit < 0;
-                const label = isLoss ? "Loss" : r.margin >= 40 ? "Highly Profitable" : r.margin > 0 ? "Profitable" : "Break-even";
-                return (
-                  <tr key={r.id}>
-                    <td className="text-center">
-                      <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} />
-                    </td>
-                    <td>
-                      <Link href={`/employees/${r.id}`} className="flex items-center gap-[9px] font-bold text-ink hover:text-blue">
-                        <span className="avatar-sm">{r.initials}</span>
-                        {r.name}
-                      </Link>
-                    </td>
-                    <td>{r.department}</td>
-                    <td>{money(r.payrollCost)}</td>
-                    <td>{money(r.expenseCost)}</td>
-                    <td>{money(r.revenue)}</td>
-                    <td className={`font-bold ${isLoss ? "text-bad" : ""}`}>{money(r.profit)}</td>
-                    <td>{r.margin.toFixed(1)}%</td>
-                    <td><span className={isLoss ? "status-negative" : r.margin > 0 ? "status-positive" : "status-neutral"}>{label}</span></td>
-                    <td>
-                      <Link href={`/employees/${r.id}`} className="icon-btn">View</Link>
-                    </td>
-                  </tr>
-                );
-              })}
+              {isLoading ? <EmptyRow colSpan={10} message="Loading…" />
+                : rows.length === 0 ? <EmptyRow colSpan={10} message="No employees match your filters." />
+                : rows.map((r) => {
+                  const isLoss = r.profit < 0;
+                  const label = isLoss ? "Loss" : r.margin >= 40 ? "Highly Profitable" : r.margin > 0 ? "Profitable" : "Break-even";
+                  return (
+                    <tr key={r.id}>
+                      <td className="text-center">
+                        <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} />
+                      </td>
+                      <td>
+                        <Link href={`/employees/${r.id}`} className="flex items-center gap-2.5 font-semibold text-ink hover:text-blue">
+                          <Avatar initials={r.initials} />
+                          {r.name}
+                        </Link>
+                      </td>
+                      <td>{r.department}</td>
+                      <td>{money(r.payrollCost)}</td>
+                      <td>{money(r.expenseCost)}</td>
+                      <td>{money(r.revenue)}</td>
+                      <td className={`font-bold ${isLoss ? "text-bad" : "text-good"}`}>{money(r.profit)}</td>
+                      <td>{r.margin.toFixed(1)}%</td>
+                      <td>
+                        <span className={isLoss ? "status-negative" : r.margin > 0 ? "status-positive" : "status-neutral"}>
+                          {label}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-1.5">
+                          <Link href={`/employees/${r.id}`} className="icon-btn">View</Link>
+                          <Link href={`/employees/${r.id}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-[#f0f4f9] hover:text-ink">
+                            <IconMore />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
 
-        <div className="table-foot">
-          <span>Showing {rows.length} of {table?.total ?? 0} employees</span>
-          <span className="flex items-center gap-1.5">
-            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-line bg-white px-2.5 py-[5px] font-semibold text-[#526176] disabled:opacity-40">‹ Previous</button>
-            <strong>{page}</strong>
-            <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-line bg-white px-2.5 py-[5px] font-semibold text-[#526176] disabled:opacity-40">Next ›</button>
-          </span>
-        </div>
-      </section>
+        <TableFoot
+          showing={rows.length} total={table?.total ?? 0} page={page} totalPages={totalPages}
+          label="employees" onPrev={() => setPage((p) => p - 1)} onNext={() => setPage((p) => p + 1)}
+        />
+      </Panel>
     </div>
+  );
+}
+
+/** A single chart column. Zero-height bars still render a 2px stub so an empty
+ *  month reads as "no value" rather than a rendering glitch. */
+function Bar({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
+  const pct = max > 0 ? (value / max) * 100 : 0;
+  return (
+    <div
+      className={`w-[clamp(8px,1.4vw,14px)] rounded-t-[3px] ${color} transition-all`}
+      style={{ height: `${Math.max(pct, value > 0 ? 1 : 0.4)}%` }}
+      title={label}
+    />
   );
 }

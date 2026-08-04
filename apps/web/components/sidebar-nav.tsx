@@ -4,17 +4,24 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import {
+  IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
+  IconTrendingUp, IconChart, IconSettings, IconChevronDown, IconMenu, IconX,
+} from "@/components/icons";
 
-// Bench Sales is a nested group — a parent that expands to reveal its
-// sub-pages, so the sidebar stays readable as the module count grows.
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: "▦" },
-  { href: "/employees", label: "Employees", icon: "♙" },
+type NavLeaf = { href: string; label: string };
+type NavItem =
+  | { href: string; label: string; icon: React.ReactNode }
+  | { key: string; label: string; icon: React.ReactNode; children: NavLeaf[] };
+
+const NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: <IconDashboard /> },
+  { href: "/employees", label: "Employees", icon: <IconUser /> },
   {
     key: "recruitment",
     label: "Recruitment",
-    icon: "◇",
+    icon: <IconUsers />,
     children: [
       { href: "/recruitment", label: "Dashboard" },
       { href: "/recruitment/requirements", label: "Requirements" },
@@ -27,7 +34,7 @@ const NAV = [
   {
     key: "bench-sales",
     label: "Bench Sales",
-    icon: "◈",
+    icon: <IconBriefcase />,
     children: [
       { href: "/bench-sales", label: "Dashboard" },
       { href: "/bench-sales/consultants", label: "Consultants" },
@@ -36,106 +43,111 @@ const NAV = [
       { href: "/bench-sales/reports", label: "Reports" },
     ],
   },
-  { href: "/payroll", label: "Payroll", icon: "▤" },
-  { href: "/expenses", label: "Expenses", icon: "◫" },
-  { href: "/revenue", label: "Revenue", icon: "↗" },
-  { href: "/reports", label: "Reports", icon: "▥" },
-  { href: "/settings", label: "Settings", icon: "⚙" },
+  { href: "/payroll", label: "Payroll", icon: <IconWallet /> },
+  { href: "/expenses", label: "Expenses", icon: <IconReceipt /> },
+  { href: "/revenue", label: "Revenue", icon: <IconTrendingUp /> },
+  { href: "/reports", label: "Reports", icon: <IconChart /> },
+  { href: "/settings", label: "Settings", icon: <IconSettings /> },
 ];
+
+// Group landing pages must match exactly, or every child route would also
+// light up the parent link.
+const EXACT_ONLY = ["/recruitment", "/bench-sales"];
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
-  // Each collapsible group tracks its own open state, defaulting to open when
-  // the current route lives inside it.
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     recruitment: pathname.startsWith("/recruitment"),
     "bench-sales": pathname.startsWith("/bench-sales"),
   });
 
-  // Opening one group closes the other, so the nav never grows tall enough to
-  // push Settings off-screen on shorter displays.
+  // Close the mobile drawer whenever the route changes, so tapping a link
+  // doesn't leave the overlay covering the page you just navigated to.
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
+
+  // Opening one group closes the other, keeping the nav short enough that
+  // Settings stays reachable without scrolling.
   const openGroupExclusive = (key: string) =>
-    setOpenGroups((g) => ({
-      recruitment: key === "recruitment" ? !g.recruitment : false,
-      "bench-sales": key === "bench-sales" ? !g["bench-sales"] : false,
+    setOpenGroups(() => ({
+      recruitment: key === "recruitment",
+      "bench-sales": key === "bench-sales",
     }));
 
-  const initials = (userName ?? "")
-    .split(/[\s@.]/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("") || "U";
-
-  // Group landing pages ("/recruitment", "/bench-sales") must match exactly,
-  // otherwise every child route would also light up the parent link.
-  const EXACT_ONLY = ["/recruitment", "/bench-sales"];
   const isActive = (href: string) =>
     EXACT_ONLY.includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
-  return (
-    <aside className="flex w-[250px] shrink-0 flex-col gap-6 overflow-y-auto bg-navy px-3.5 py-6 text-[#d7e1ee]">
-      {/* The logo artwork is dark blue on transparent, which is invisible on
-          navy — brightness(0) invert(1) renders it solid white instead. */}
-      <Link href="/dashboard" className="block px-2.5 pt-1">
-        <Image
-          src="/logo.png"
-          alt="Invergis Technologies"
-          width={180}
-          height={59}
-          priority
-          unoptimized
-          style={{ filter: "brightness(0) invert(1)" }}
-          className="h-auto w-full max-w-[170px]"
-        />
-      </Link>
+  const initials = (userName ?? "")
+    .split(/[\s@.]/).filter(Boolean).slice(0, 2)
+    .map((p) => p[0]?.toUpperCase()).join("") || "U";
 
-      <div className="rounded-[10px] bg-navy-light px-3 py-2.5 text-[13px] font-semibold text-sidebar-text">
-        Invergis Workspace
+  const nav = (
+    <>
+      <div className="mb-1 bg-white px-5 py-4">
+        <Link href="/dashboard" className="block">
+          <Image
+            src="/logo.png"
+            alt="Invergis Technologies"
+            width={180}
+            height={59}
+            priority
+            unoptimized
+            className="h-auto w-full max-w-[168px]"
+          />
+        </Link>
       </div>
 
-      <nav className="grid gap-1">
+      <div className="px-3.5 pt-3">
+        <div className="rounded-[10px] bg-white/10 px-3 py-2.5 text-[13px] font-semibold text-white">
+          {companyName ?? "Invergis Workspace"}
+        </div>
+      </div>
+
+      <nav className="grid gap-0.5 px-3.5 py-3">
         {NAV.map((item) => {
-          if (!item.children) {
-            const active = isActive(item.href!);
+          if (!("children" in item)) {
+            const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
-                href={item.href!}
-                className={`flex items-center gap-[11px] rounded-lg px-3 py-[11px] no-underline transition-colors ${
-                  active ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
-                }`}
+                href={item.href}
+                className={`sidebar-link ${active ? "sidebar-link-active" : "sidebar-link-idle"}`}
               >
-                <span className="w-[17px] text-center">{item.icon}</span>
+                <span className="shrink-0 opacity-90">{item.icon}</span>
                 {item.label}
               </Link>
             );
           }
 
-          const groupKey = item.key!;
-          const groupActive = pathname.startsWith(`/${groupKey}`);
-          const isOpen = openGroups[groupKey];
+          const groupActive = pathname.startsWith(`/${item.key}`);
+          const isOpen = openGroups[item.key];
 
           return (
-            <div key={item.label}>
+            <div key={item.key}>
               <button
-                onClick={() => openGroupExclusive(groupKey)}
-                className={`flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left transition-colors ${
-                  groupActive ? "bg-navy-hover text-white" : "text-sidebar-text hover:bg-navy-hover hover:text-white"
+                onClick={() => openGroupExclusive(item.key)}
+                className={`sidebar-link w-full text-left ${
+                  groupActive && !isOpen ? "sidebar-link-active" : "sidebar-link-idle"
                 }`}
               >
-                <span className="w-[17px] text-center">{item.icon}</span>
+                <span className="shrink-0 opacity-90">{item.icon}</span>
                 <span className="flex-1">{item.label}</span>
-                <span className="text-[10px]">{isOpen ? "▾" : "▸"}</span>
+                <IconChevronDown
+                  size={15}
+                  className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                />
               </button>
+
               {isOpen && (
-                <div className="mt-0.5 grid gap-0.5 border-l border-navy-border pl-3 ml-[19px]">
+                <div className="mt-0.5 grid gap-0.5 pb-1 pl-[30px]">
                   {item.children.map((child) => (
                     <Link
                       key={child.href}
                       href={child.href}
-                      className={`rounded-md px-3 py-2 text-[13px] no-underline transition-colors ${
-                        isActive(child.href) ? "bg-navy-hover font-semibold text-white" : "text-sidebar-muted hover:text-white"
+                      className={`sidebar-sublink ${
+                        isActive(child.href)
+                          ? "bg-white/15 font-semibold text-white"
+                          : "text-sidebar-muted hover:bg-white/[.07] hover:text-white"
                       }`}
                     >
                       {child.label}
@@ -148,20 +160,56 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
         })}
       </nav>
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-navy-border px-2.5 pt-[13px]">
-        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#3d92d4] font-extrabold text-[#123]">
-          {initials}
-        </span>
-        <div className="min-w-0 flex-1">
-          <strong className="block truncate text-white">{userName ?? "User"}</strong>
-          <button
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            className="block cursor-pointer border-0 bg-transparent p-0 text-left text-sidebar-muted hover:text-white"
-          >
-            Sign out
-          </button>
+      <div className="mt-auto border-t border-white/10 px-3.5 py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue text-[12px] font-bold text-white">
+            {initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <strong className="block truncate text-[13px] font-semibold text-white" title={userName ?? undefined}>
+              {userName ?? "Signed in"}
+            </strong>
+            <button
+              onClick={() => signOut({ callbackUrl: "/login" })}
+              className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-sidebar-muted transition-colors hover:text-white"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile top bar — the sidebar itself is hidden below lg. */}
+      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-white px-4 py-3 lg:hidden">
+        <button onClick={() => setMobileOpen(true)} className="text-ink" aria-label="Open navigation">
+          <IconMenu />
+        </button>
+        <Image src="/logo.png" alt="Invergis" width={120} height={39} unoptimized className="h-7 w-auto" />
+      </div>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-[#0d2f4acc]" onClick={() => setMobileOpen(false)} />
+          <aside className="sidebar-shell absolute left-0 top-0 flex h-full w-[270px] flex-col overflow-y-auto">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="absolute right-3 top-3 z-10 text-white"
+              aria-label="Close navigation"
+            >
+              <IconX />
+            </button>
+            {nav}
+          </aside>
+        </div>
+      )}
+
+      <aside className="sidebar-shell hidden h-screen w-[250px] shrink-0 flex-col overflow-y-auto lg:sticky lg:top-0 lg:flex">
+        {nav}
+      </aside>
+    </>
   );
 }
