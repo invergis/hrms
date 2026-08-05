@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm panel p-8 shadow-sm">
         <h1 className="mb-1 text-xl font-semibold">Reset your password</h1>
         {sent ? (
           <p className="mt-4 text-sm text-slate-600">
@@ -29,13 +29,13 @@ export default function ForgotPasswordPage() {
           </p>
         ) : (
           <>
-            <p className="mb-6 text-sm text-slate-500">Enter your email and we'll send you a reset link.</p>
+            <p className="mb-6 subtitle">Enter your email and we'll send you a reset link.</p>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium">Email</label>
                 <input
                   type="email"
-                  className="w-full rounded-md border border-border px-3 py-2 text-sm"
+                  className="w-full input"
                   {...form.register("email")}
                 />
                 {form.formState.errors.email && (
@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
             </form>
           </>
         )}
-        <a href="/login" className="mt-6 block text-center text-xs text-primary hover:underline">
+        <a href="/login" className="mt-6 block text-center text-xs btn-link">
           Back to sign in
         </a>
       </div>

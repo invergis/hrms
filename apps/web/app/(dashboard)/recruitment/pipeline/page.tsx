@@ -14,13 +14,14 @@ import { PageHeader, Panel, Avatar, EmptyRow, ConfirmDialog } from "@/components
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
+// Left-edge accent per pipeline stage, so a column reads at a glance.
 const stageStyle: Record<string, string> = {
-  APPLIED: "border-slate-300",
-  SCREENING: "border-blue-300",
-  INTERVIEW: "border-purple-300",
-  OFFER: "border-amber-300",
-  HIRED: "border-green-400",
-  REJECTED: "border-red-300",
+  APPLIED: "border-l-[#c9d5e6]",
+  SCREENING: "border-l-blue-bright",
+  INTERVIEW: "border-l-[#a78bfa]",
+  OFFER: "border-l-expense",
+  HIRED: "border-l-good",
+  REJECTED: "border-l-bad",
 };
 
 export default function PipelinePage() {
@@ -60,32 +61,32 @@ function PipelineView() {
       </section>
 
       {isLoading ? (
-        <div className="py-8 text-center text-sm text-slate-400">Loading pipeline…</div>
+        <div className="py-8 text-center text-muted">Loading pipeline…</div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {pipeline?.map((col) => (
-            <div key={col.stage} className="rounded-xl border border-border bg-slate-50 p-2">
+            <div key={col.stage} className="rounded-[12px] border border-line/70 bg-[#f6f8fc] p-2.5">
               <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-xs font-semibold">{col.stage}</span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs text-slate-500">{col.count}</span>
+                <span className="text-[11.5px] font-bold uppercase tracking-[.3px] text-muted">{col.stage}</span>
+                <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-bold text-ink">{col.count}</span>
               </div>
               <div className="space-y-2">
                 {col.candidates.length === 0 ? (
-                  <p className="px-1 py-3 text-xs text-slate-400">Empty</p>
+                  <p className="px-1 py-4 text-center text-[11.5px] text-muted">No candidates</p>
                 ) : col.candidates.map((c) => (
-                  <div key={c.id} className={`rounded-lg border-l-4 bg-white p-2 shadow-sm ${stageStyle[c.stage]}`}>
+                  <div key={c.id} className={`rounded-[10px] border border-line/70 border-l-[3px] bg-white p-2.5 transition-shadow hover:shadow-[0_4px_14px_rgba(16,36,61,.10)] ${stageStyle[c.stage]}`}>
                     <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[10px] font-medium">{c.initials}</span>
-                      <Link href={`/recruitment/candidates/${c.id}`} className="text-xs font-medium hover:underline">{c.name}</Link>
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-soft text-[10px] font-bold text-blue">{c.initials}</span>
+                      <Link href={`/recruitment/candidates/${c.id}`} className="text-[12.5px] font-semibold text-ink hover:text-blue">{c.name}</Link>
                     </div>
                     <div className="mt-1 text-[11px] text-slate-500">{c.requirement?.title}</div>
                     {c.rating && <div className="mt-0.5 text-[11px] text-amber-600">{"★".repeat(c.rating)}</div>}
                     {!["HIRED", "REJECTED"].includes(c.stage) && (
                       <div className="mt-2 flex gap-1">
                         {nextStage[c.stage] === "HIRED" ? (
-                          <button onClick={() => setHireTarget(c)} className="rounded bg-green-600 px-2 py-0.5 text-[11px] text-white">Hire</button>
+                          <button onClick={() => setHireTarget(c)} className="rounded-[6px] bg-good px-2 py-1 text-[11px] font-semibold text-white">Hire</button>
                         ) : nextStage[c.stage] ? (
-                          <button onClick={() => setMoveTarget({ candidate: c, toStage: nextStage[c.stage]! })} className="rounded bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">
+                          <button onClick={() => setMoveTarget({ candidate: c, toStage: nextStage[c.stage]! })} className="rounded-[6px] bg-blue px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-blue-dark">
                             → {nextStage[c.stage]}
                           </button>
                         ) : null}

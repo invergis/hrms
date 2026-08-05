@@ -15,7 +15,7 @@ import { PageHeader, Panel, Avatar, EmptyRow, ConfirmDialog } from "@/components
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
 const stageStyle: Record<string, string> = {
-  APPLIED: "border-slate-300",
+  APPLIED: "border-line",
   SCREENING: "border-blue-300",
   INTERVIEW: "border-purple-300",
   OFFER: "border-amber-300",

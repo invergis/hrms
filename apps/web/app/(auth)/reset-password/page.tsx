@@ -34,13 +34,13 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm panel p-8 shadow-sm">
         <h1 className="mb-1 text-xl font-semibold">Set a new password</h1>
-        <p className="mb-6 text-sm text-slate-500">
+        <p className="mb-6 subtitle">
           Must be at least 10 characters, matching your organization's password policy.
         </p>
         {serverError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{serverError}</div>
+          <div className="mb-4 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{serverError}</div>
         )}
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <input type="hidden" {...form.register("token")} />
@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
             <label className="mb-1 block text-sm font-medium">New password</label>
             <input
               type="password"
-              className="w-full rounded-md border border-border px-3 py-2 text-sm"
+              className="w-full input"
               {...form.register("password")}
             />
             {form.formState.errors.password && (
@@ -59,7 +59,7 @@ export default function ResetPasswordPage() {
             <label className="mb-1 block text-sm font-medium">Confirm password</label>
             <input
               type="password"
-              className="w-full rounded-md border border-border px-3 py-2 text-sm"
+              className="w-full input"
               {...form.register("confirmPassword")}
             />
             {form.formState.errors.confirmPassword && (

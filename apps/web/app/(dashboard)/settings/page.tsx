@@ -217,16 +217,16 @@ function NotificationsTab() {
   if (!data) return <Loading />;
   return (
     <Panel title="Notification preferences" description="Control which events trigger emails and alerts.">
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-[#eef1f6]">
         {data.map((n) => (
           <div key={n.key} className="flex items-center justify-between py-3">
             <div>
               <div className="text-sm font-medium">{n.label}</div>
-              {n.description && <div className="text-xs text-slate-500">{n.description}</div>}
+              {n.description && <div className="text-[12px] text-muted">{n.description}</div>}
             </div>
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={n.enabled} onChange={(e) => toggle.mutate({ key: n.key, enabled: e.target.checked })} />
-              <span className="text-xs text-slate-500">{n.enabled ? "On" : "Off"}</span>
+              <span className="text-[12px] text-muted">{n.enabled ? "On" : "Off"}</span>
             </label>
           </div>
         ))}
@@ -384,9 +384,9 @@ function BackupsTab() {
       <button onClick={() => createBackup.mutate()} disabled={createBackup.isPending} className="btn-primary disabled:opacity-60">
         {createBackup.isPending ? "Requesting…" : "Create backup now"}
       </button>
-      <div className="mt-4 divide-y divide-border">
+      <div className="mt-4 divide-y divide-[#eef1f6]">
         {!data ? <Loading /> : data.length === 0 ? (
-          <p className="py-4 text-sm text-slate-400">No backups yet.</p>
+          <p className="py-4 text-muted">No backups yet.</p>
         ) : data.map((b) => (
           <div key={b.id} className="flex items-center justify-between py-2 text-sm">
             <span className="font-mono text-xs">{b.backupCode}</span>
@@ -416,55 +416,55 @@ function LogsTab() {
         <button onClick={() => { setView("audit"); setPage(1); }} className={`rounded-md px-3 py-1.5 text-sm ${view === "audit" ? "bg-slate-100 font-medium" : "text-slate-500"}`}>Audit log</button>
         <button onClick={() => { setView("system"); setPage(1); }} className={`rounded-md px-3 py-1.5 text-sm ${view === "system" ? "bg-slate-100 font-medium" : "text-slate-500"}`}>System log</button>
         {view === "system" ? (
-          <select value={level} onChange={(e) => { setLevel(e.target.value); setPage(1); }} className="ml-auto rounded-md border border-border px-3 py-1.5 text-sm">
+          <select value={level} onChange={(e) => { setLevel(e.target.value); setPage(1); }} className="ml-auto icon-btn.5 text-sm">
             <option value="">All levels</option>
             {["INFO", "WARNING", "ERROR"].map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         ) : (
-          <select value={module} onChange={(e) => { setModule(e.target.value); setPage(1); }} className="ml-auto rounded-md border border-border px-3 py-1.5 text-sm">
+          <select value={module} onChange={(e) => { setModule(e.target.value); setPage(1); }} className="ml-auto icon-btn.5 text-sm">
             <option value="">All modules</option>
             {["Auth", "Employees", "Payroll", "Expenses", "Revenue", "Reports", "Settings"].map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         )}
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-[#eef1f6]">
         {view === "audit" ? (
           !auditLogs.data ? <Loading /> : auditLogs.data.items.length === 0 ? (
-            <p className="py-4 text-sm text-slate-400">No audit entries yet.</p>
+            <p className="py-4 text-muted">No audit entries yet.</p>
           ) : auditLogs.data.items.map((l: any) => (
             <div key={l.id} className="py-2 text-sm">
               <div className="flex justify-between">
                 <span><b>{l.user?.name ?? "System"}</b> · {l.action} · <span className="text-slate-500">{l.module}</span></span>
-                <span className="text-xs text-slate-400">{new Date(l.createdAt).toLocaleString()}</span>
+                <span className="text-[12px] text-muted">{new Date(l.createdAt).toLocaleString()}</span>
               </div>
-              <div className="text-xs text-slate-500">{l.details}</div>
+              <div className="text-[12px] text-muted">{l.details}</div>
             </div>
           ))
         ) : (
           !systemLogs.data ? <Loading /> : systemLogs.data.items.length === 0 ? (
-            <p className="py-4 text-sm text-slate-400">No system log entries yet.</p>
+            <p className="py-4 text-muted">No system log entries yet.</p>
           ) : systemLogs.data.items.map((l: any) => (
             <div key={l.id} className="py-2 text-sm">
               <div className="flex justify-between">
                 <span className={levelStyle[l.level]}><b>{l.level}</b> · {l.source}</span>
-                <span className="text-xs text-slate-400">{new Date(l.createdAt).toLocaleString()}</span>
+                <span className="text-[12px] text-muted">{new Date(l.createdAt).toLocaleString()}</span>
               </div>
-              <div className="text-xs text-slate-500">{l.message}</div>
+              <div className="text-[12px] text-muted">{l.message}</div>
             </div>
           ))
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-end gap-2 text-sm text-slate-500">
-        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-border px-3 py-1 disabled:opacity-40">‹ Prev</button>
+      <div className="mt-3 flex items-center justify-end gap-2 subtitle">
+        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="icon-btn disabled:opacity-40">‹ Prev</button>
         <span>Page {page}</span>
-        <button onClick={() => setPage((p) => p + 1)} className="rounded-md border border-border px-3 py-1">Next ›</button>
+        <button onClick={() => setPage((p) => p + 1)} className="icon-btn">Next ›</button>
       </div>
     </Panel>
   );
 }
 
 function Loading() {
-  return <div className="py-6 text-sm text-slate-400">Loading…</div>;
+  return <div className="py-6 text-muted">Loading…</div>;
 }

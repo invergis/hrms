@@ -62,7 +62,7 @@ export default function CandidateProfilePage() {
 
         <Panel title="Skills & tags">
           <div className="mb-3">
-            <div className="mb-1 text-xs text-slate-500">SKILLS</div>
+            <div className="mb-1 text-[12px] text-muted">SKILLS</div>
             {c.skills?.length ? (
               <div className="flex flex-wrap gap-1">
                 {c.skills.map((s: string) => <span key={s} className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-semibold text-[#0b5189]">{s}</span>)}
@@ -70,7 +70,7 @@ export default function CandidateProfilePage() {
             ) : <p className="text-[12px] text-muted">None listed</p>}
           </div>
           <div>
-            <div className="mb-1 text-xs text-slate-500">TAGS</div>
+            <div className="mb-1 text-[12px] text-muted">TAGS</div>
             {c.tags?.length ? (
               <div className="flex flex-wrap gap-1">
                 {c.tags.map((t: string) => <span key={t} className="status-neutral">{t}</span>)}
@@ -79,7 +79,7 @@ export default function CandidateProfilePage() {
           </div>
           {c.notes && (
             <div className="mt-3 border-t border-border pt-3">
-              <div className="mb-1 text-xs text-slate-500">NOTES</div>
+              <div className="mb-1 text-[12px] text-muted">NOTES</div>
               <p className="text-sm text-slate-600">{c.notes}</p>
             </div>
           )}
