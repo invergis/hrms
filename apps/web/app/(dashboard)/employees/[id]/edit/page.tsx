@@ -74,8 +74,8 @@ export default function EditEmployeePage() {
             submitLabel="Save changes"
           />
           <p className="mt-3 text-[12px] text-muted">
-            Leave the SSN field blank to keep the existing value — it is stored
-            encrypted and never shown in full.
+            SSN is not editable here. It is stored encrypted and only ever
+            displayed masked; changing it requires a separate, audited action.
           </p>
         </div>
       </Panel>
