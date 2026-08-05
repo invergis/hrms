@@ -65,11 +65,11 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
         <input className={inputClass} {...form.register("phone")} />
       </label>
       <label className={labelClass}>WORK LOCATION
-        <input className={inputClass} {...register("workLocation")} placeholder="e.g. San Francisco, CA" />
+        <input className={inputClass} {...form.register("workLocation")} placeholder="e.g. San Francisco, CA" />
       </label>
 
       <label className={labelClass}>WORK MODE
-        <select className={inputClass} {...register("workMode")}>
+        <select className={inputClass} {...form.register("workMode")}>
           {[["ONSITE", "Onsite"], ["HYBRID", "Hybrid"], ["REMOTE", "Remote"], ["ANY", "Any"]].map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}

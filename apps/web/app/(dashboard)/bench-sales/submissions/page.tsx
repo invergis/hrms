@@ -9,7 +9,7 @@ import {
 import { SubmissionDialog, MoveStatusDialog, SUBMISSION_STATUSES } from "@/components/submission-dialogs";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
-import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
@@ -37,7 +37,7 @@ const statusStyle: Record<string, string> = {
 };
 
 function StatusBadge({ status }: { status: string }) {
-  return <span className={`status ${statusStyle[status] ?? "status-neutral"}`}>{status.replace(/_/g, " ")}</span>;
+  return <span className={`status ${statusStyle[status] ?? "status-neutral"}`}>{formatEnum(status)}</span>;
 }
 
 export default function SubmissionsPage() {
@@ -131,7 +131,7 @@ export default function SubmissionsPage() {
               return (
                 <div key={f.status}>
                   <div className="flex justify-between text-[12px]">
-                    <span className="font-semibold">{f.status.replace(/_/g, " ")}</span>
+                    <span className="font-semibold">{formatEnum(f.status)}</span>
                     <span className="text-muted">
                       {f.count}{conv !== null && ` · ${conv.toFixed(0)}% from previous`}
                     </span>
@@ -151,7 +151,7 @@ export default function SubmissionsPage() {
         <label className="filter-label">STATUS
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[160px]">
             <option value="">All statuses</option>
-            {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </label>
         <label className="filter-label">CONSULTANT

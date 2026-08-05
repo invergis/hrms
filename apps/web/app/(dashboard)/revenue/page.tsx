@@ -7,7 +7,7 @@ import {
   useUpdateRevenue, useDeleteRevenue, type RevenueListItem,
 } from "@/hooks/use-revenue";
 import { RevenueDialog, type RevenueFormValues } from "@/components/revenue-dialog";
-import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
@@ -105,7 +105,7 @@ export default function RevenuePage() {
               const total = rows.reduce((sum, r) => sum + Number(r.revenueAmount), 0);
               return (
                 <div key={s} className="rounded-[10px] bg-[#f6f8fc] p-[15px]">
-                  <span className="block text-[12px] font-bold uppercase text-muted">{s.replace(/_/g, " ")}</span>
+                  <span className="block text-[12px] font-bold uppercase text-muted">{formatEnum(s)}</span>
                   <strong className={`mt-2 block text-[24px] tracking-tight ${s === "OVERDUE" && rows.length ? "text-bad" : ""}`}>{rows.length}</strong>
                   <span className="text-[12px] text-muted">{money(total)}</span>
                 </div>
@@ -132,7 +132,7 @@ export default function RevenuePage() {
         <label className="filter-label">STATUS
           <select value={paymentStatus} onChange={(e) => { setPaymentStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[145px]">
             <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </label>
         <label className="filter-label">SORT

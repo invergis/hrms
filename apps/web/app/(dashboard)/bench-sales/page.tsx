@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useBenchDashboard } from "@/hooks/use-bench-analytics";
-import { PageHeader, Metric, Panel } from "@/components/ui";
+import { PageHeader, Metric, Panel, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)}%`);
@@ -63,7 +63,7 @@ export default function BenchSalesDashboard() {
             ) : data.funnel.map((f) => (
               <div key={f.stage}>
                 <div className="flex justify-between text-[12px]">
-                  <span className="font-semibold">{f.stage.replace(/_/g, " ")}</span>
+                  <span className="font-semibold">{formatEnum(f.stage)}</span>
                   <span className="text-muted">
                     {f.count}{f.conversionFromPrevious !== null && ` · ${f.conversionFromPrevious.toFixed(0)}% from previous`}
                   </span>

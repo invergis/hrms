@@ -11,6 +11,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const wasExpired = searchParams.get("expired") === "1";
 
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -63,6 +64,12 @@ export default function LoginPage() {
           <p className="subtitle mb-6">
             {mfaToken ? "Enter the 6-digit code from your authenticator app." : "Access your payroll workspace."}
           </p>
+
+          {wasExpired && !serverError && (
+            <div className="mb-4 rounded-lg bg-warn-bg px-3 py-2.5 text-[13px] font-semibold text-warn">
+              Your session expired. Please sign in again.
+            </div>
+          )}
 
           {serverError && (
             <div className="mb-4 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{serverError}</div>

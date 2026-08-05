@@ -12,7 +12,7 @@ import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useEmployees } from "@/hooks/use-employees";
 import { RequirementDialog } from "@/components/requirement-dialog";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
-import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
@@ -115,7 +115,7 @@ export default function RequirementsPage() {
         <label className="filter-label">STATUS
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[130px]">
             <option value="">All statuses</option>
-            {REQUIREMENT_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {REQUIREMENT_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </label>
         <label className="filter-label">TECHNOLOGY

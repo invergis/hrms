@@ -8,7 +8,7 @@ import {
 } from "@/hooks/use-expenses";
 import { ExpenseDialog, type ExpenseFormValues } from "@/components/expense-dialog";
 import { EXPENSE_CATEGORIES } from "@invergis/shared";
-import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
@@ -172,7 +172,7 @@ export default function ExpensesPage() {
                     <td>{x.category}</td>
                     <td>{x.vendor}</td>
                     <td className="font-bold">{money(Number(x.amount))}</td>
-                    <td className="text-[12px]">{x.paymentMethod.replace(/_/g, " ")}</td>
+                    <td className="text-[12px]">{formatEnum(x.paymentMethod)}</td>
                     <td><StatusPill status={x.approvalStatus} /></td>
                     <td>{new Date(x.expenseDate).toLocaleDateString()}</td>
                     <td>

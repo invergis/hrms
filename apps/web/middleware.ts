@@ -9,14 +9,25 @@ const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"];
 
 export default auth((req: NextRequest & { auth: unknown }) => {
   const isPublic = PUBLIC_PATHS.some((p) => req.nextUrl.pathname.startsWith(p));
-  if (!req.auth && !isPublic) {
+
+  // A session whose refresh failed still exists, but every API call it makes
+  // will 401. Treating it as unauthenticated here is what stops the user
+  // sitting on a page watching silent failures — and, critically, stops
+  // /login bouncing them straight back to a broken /dashboard.
+  const refreshFailed = (req.auth as { error?: string } | null)?.error === "RefreshAccessTokenError";
+  const isAuthenticated = !!req.auth && !refreshFailed;
+
+  if (!isAuthenticated && !isPublic) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("callbackUrl", req.nextUrl.pathname);
+    if (refreshFailed) loginUrl.searchParams.set("expired", "1");
     return NextResponse.redirect(loginUrl);
   }
-  if (req.auth && isPublic) {
+
+  if (isAuthenticated && isPublic) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
+
   return NextResponse.next();
 });
 

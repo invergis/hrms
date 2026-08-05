@@ -10,7 +10,7 @@ import {
 import { InterviewDialog, InterviewResultDialog, INTERVIEW_TYPES, INTERVIEW_RESULTS } from "@/components/submission-dialogs";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useClients } from "@/hooks/use-bench-partners";
-import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const PAGE_SIZE = 15;
@@ -173,13 +173,13 @@ function ListView() {
                       <td className="text-[12px]">{INTERVIEW_TYPES.find((t) => t.value === i.interviewType)?.label ?? i.interviewType}</td>
                       <td className="text-[12px]">
                         {new Date(i.scheduledAt).toLocaleString()}
-                        <span className="block text-[11px] text-muted">{i.timeZone.replace(/_/g, " ")}</span>
+                        <span className="block text-[11px] text-muted">{formatEnum(i.timeZone)}</span>
                       </td>
                       <td className="text-[12px]">{i.client?.name ?? "—"}</td>
                       <td className="text-[12px]">{i.vendor?.name ?? "—"}</td>
                       <td className="text-[12px]">{i.interviewerName ?? "—"}</td>
                       <td>
-                        <span className={`status ${resultStyle[i.result]}`}>{i.result.replace(/_/g, " ")}</span>
+                        <span className={`status ${resultStyle[i.result]}`}>{formatEnum(i.result)}</span>
                         {needsResult && <span className="ml-1 text-[11px] font-bold text-warn">⚠</span>}
                       </td>
                       <td>
@@ -353,7 +353,7 @@ function CalendarView() {
                     {new Date(i.scheduledAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
                     <span className="ml-1 font-normal text-muted">{i.timeZone.split("/")[1]?.replace(/_/g, " ")}</span>
                   </span>
-                  <span className={`status ${resultStyle[i.result]}`}>{i.result.replace(/_/g, " ")}</span>
+                  <span className={`status ${resultStyle[i.result]}`}>{formatEnum(i.result)}</span>
                   {i.meetingLink && <a href={i.meetingLink} target="_blank" rel="noreferrer" className="icon-btn">Join ↗</a>}
                 </div>
               </div>

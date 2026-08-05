@@ -1,6 +1,18 @@
 "use client";
 
+
 import Link from "next/link";
+
+/**
+ * Turns a database enum into readable text: FULL_TIME → "Full time",
+ * PARTIALLY_PAID → "Partially paid". Only the first word is capitalised, so
+ * labels read as prose rather than shouting.
+ */
+export function formatEnum(value?: string | null): string {
+  if (!value) return "—";
+  const words = value.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** Shared presentational building blocks matching the original app's design. */
 
@@ -104,7 +116,7 @@ export function StatusPill({ status }: { status: string }) {
     : ["PENDING", "PARTIALLY_PAID", "DRAFT", "ON_HOLD", "SCREENING", "INTERVIEW", "OFFER"].includes(s) ? "status-pending"
     : ["REJECTED", "OVERDUE", "CANCELLED"].includes(s) ? "status-negative"
     : "status-neutral";
-  return <span className={cls}>{status.replace(/_/g, " ")}</span>;
+  return <span className={cls}>{formatEnum(status)}</span>;
 }
 
 export function EmptyRow({ colSpan, message }: { colSpan: number; message: string }) {

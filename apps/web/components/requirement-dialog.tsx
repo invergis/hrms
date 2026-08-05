@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DialogShell } from "@/components/ui";
+import { DialogShell, formatEnum } from "@/components/ui";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useEmployees } from "@/hooks/use-employees";
 import { REQUIREMENT_STATUSES, REQUIREMENT_PRIORITIES, EMPLOYMENT_TYPES } from "@/hooks/use-requirements";
@@ -101,7 +101,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
         </Field>
         <Field label="STATUS">
           <select className={inputClass} value={v.status} onChange={set("status")}>
-            {REQUIREMENT_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {REQUIREMENT_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </Field>
         <Field label="DURATION">

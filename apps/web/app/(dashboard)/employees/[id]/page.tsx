@@ -12,7 +12,7 @@ import { usePayrollList } from "@/hooks/use-payroll";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
-import { Panel, DialogShell, EmptyRow, StatusPill } from "@/components/ui";
+import { Panel, DialogShell, EmptyRow, StatusPill, formatEnum } from "@/components/ui";
 import {
   IconArrowLeft, IconMore, IconDownload, IconPlus, IconUser, IconBriefcase,
   IconFileText, IconWallet, IconTrendingUp, IconChart, IconDollar, IconCalendar,
@@ -97,7 +97,7 @@ export default function EmployeeProfilePage() {
               </p>
               <div className="mt-3 flex flex-wrap gap-4 text-[13px] text-muted">
                 <span className="inline-flex items-center gap-1.5"><IconBriefcase size={15} /> {e.department}</span>
-                <span className="inline-flex items-center gap-1.5"><IconUser size={15} /> {String(e.employment).replace(/_/g, " ")}</span>
+                <span className="inline-flex items-center gap-1.5"><IconUser size={15} /> {formatEnum(e.employment)}</span>
                 <span className="inline-flex items-center gap-1.5"><IconCalendar size={15} /> Joined {date(e.startDate)}</span>
               </div>
             </div>
@@ -238,10 +238,10 @@ function OverviewTab({ employee: e, monthlySalary }: { employee: any; monthlySal
         <SectionTitle icon={<IconBriefcase size={17} />}>Employment information</SectionTitle>
         <Row label="Department" value={e.department} />
         <Row label="Designation" value={e.title} />
-        <Row label="Employment type" value={String(e.employment).replace(/_/g, " ")} />
+        <Row label="Employment type" value={formatEnum(e.employment)} />
         <Row label="Joining date" value={date(e.startDate)} />
         <Row label="Work location" value={e.workLocation} />
-        <Row label="Work mode" value={e.workMode ? String(e.workMode).charAt(0) + String(e.workMode).slice(1).toLowerCase() : null} />
+        <Row label="Work mode" value={formatEnum(e.workMode)} />
         <Row label="Visa / status" value={e.visa} />
         <Row
           label="Status"
@@ -306,7 +306,7 @@ function PayrollTab({ employeeId, monthlySalary, employee }: {
                     <td>{money(p.gross)}</td>
                     <td className="font-bold">{money(p.net)}</td>
                     <td>{money(p.expense)}</td>
-                    <td className="text-[12px]">{String(p.method).replace(/_/g, " ")}</td>
+                    <td className="text-[12px]">{formatEnum(p.method)}</td>
                     <td><StatusPill status={p.status} /></td>
                     <td className="text-[12px]">{date(p.payrollDate)}</td>
                   </tr>

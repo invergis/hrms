@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DialogShell } from "@/components/ui";
+import { DialogShell, formatEnum } from "@/components/ui";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
 
 const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
@@ -189,7 +189,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
         <Field label="MAX BILL RATE"><input type="number" step="0.01" min={0} className={inputClass} value={v.maxBillRate ?? 0} onChange={set("maxBillRate")} /></Field>
         <Field label="STATUS">
           <select className={inputClass} value={v.status} onChange={set("status")}>
-            {REQ_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {REQ_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </Field>
         <Field label="RECEIVED DATE"><input type="date" className={inputClass} value={v.receivedDate ?? ""} onChange={set("receivedDate")} /></Field>

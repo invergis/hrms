@@ -7,7 +7,7 @@ import {
   useVendors, useClients, type Requirement,
 } from "@/hooks/use-bench-partners";
 import { RequirementDialog } from "@/components/bench-partner-dialogs";
-import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -91,7 +91,7 @@ export default function RequirementsPage() {
         <label className="filter-label">STATUS
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[140px]">
             <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </label>
         <span className="flex-1" />

@@ -8,6 +8,11 @@ import { SidebarNav } from "@/components/sidebar-nav";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session) redirect("/login");
+  // Middleware normally catches this first; this is a second line of defence
+  // so a stale session can never render a page whose requests all 401.
+  if ((session as { error?: string }).error === "RefreshAccessTokenError") {
+    redirect("/login?expired=1");
+  }
 
   return (
     // Flex rather than a fixed grid column, so the sidebar can collapse out

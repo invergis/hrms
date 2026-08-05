@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSubmission, useMoveSubmission } from "@/hooks/use-submissions";
 import { MoveStatusDialog } from "@/components/submission-dialogs";
-import { Panel, Avatar } from "@/components/ui";
+import { Panel, Avatar, formatEnum } from "@/components/ui";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -57,7 +57,7 @@ export default function SubmissionDetailPage() {
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <span className={`status ${statusStyle[s.status] ?? "status-neutral"}`}>{s.status.replace(/_/g, " ")}</span>
+          <span className={`status ${statusStyle[s.status] ?? "status-neutral"}`}>{formatEnum(s.status)}</span>
           <button onClick={() => setMoveOpen(true)} className="icon-btn">Change status</button>
         </div>
       </div>
@@ -124,8 +124,8 @@ export default function SubmissionDetailPage() {
                   <span className={`absolute -left-[27px] top-1 grid h-3 w-3 place-items-center rounded-full ${i === 0 ? "bg-blue" : "bg-[#c9d5e6]"}`} />
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-bold">
-                      {h.fromStatus ? `${h.fromStatus.replace(/_/g, " ")} → ` : ""}
-                      {h.toStatus.replace(/_/g, " ")}
+                      {h.fromStatus ? `${formatEnum(h.fromStatus)} → ` : ""}
+                      {formatEnum(h.toStatus)}
                     </span>
                     <span className="text-[12px] text-muted">{new Date(h.createdAt).toLocaleString()}</span>
                   </div>
@@ -145,12 +145,12 @@ export default function SubmissionDetailPage() {
             <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf0f4] py-2 last:border-0">
               <div>
                 <span className="font-mono text-[12px]">{i.interviewCode}</span>
-                <span className="ml-2 font-bold">Round {i.round} · {i.interviewType.replace(/_/g, " ")}</span>
+                <span className="ml-2 font-bold">Round {i.round} · {formatEnum(i.interviewType)}</span>
               </div>
               <div className="flex items-center gap-3 text-[12px]">
                 <span className="text-muted">{new Date(i.scheduledAt).toLocaleString()}</span>
                 <span className={i.result === "SELECTED" ? "status-positive" : i.result === "REJECTED" ? "status-negative" : "status-neutral"}>
-                  {i.result.replace(/_/g, " ")}
+                  {formatEnum(i.result)}
                 </span>
               </div>
             </div>

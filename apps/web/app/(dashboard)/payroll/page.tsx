@@ -7,7 +7,7 @@ import {
   useDuplicatePayroll, useDeletePayroll, type PayrollListItem,
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
-import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrendingUp, IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh } from "@/components/icons";
 
 const money = (n: number) =>
@@ -159,7 +159,7 @@ export default function PayrollPage() {
                     <td>{money(p.gross)}</td>
                     <td className="font-bold">{money(p.net)}</td>
                     <td>{money(p.expense)}</td>
-                    <td>{p.method.replace(/_/g, " ")}</td>
+                    <td>{formatEnum(p.method)}</td>
                     <td><StatusPill status={p.status} /></td>
                     <td>{new Date(p.payrollDate).toLocaleDateString()}</td>
                     <td>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DialogShell } from "@/components/ui";
+import { DialogShell, formatEnum } from "@/components/ui";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients, useRequirements } from "@/hooks/use-bench-partners";
 import { useEmployees } from "@/hooks/use-employees";
@@ -146,7 +146,7 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
         </Field>
         <Field label="STATUS">
           <select className={inputClass} value={v.status} onChange={set("status")}>
-            {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+            {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </Field>
         <Field label="BILL RATE (/hr)">
@@ -202,7 +202,7 @@ export function MoveStatusDialog({ current, submissionCode, onCancel, onConfirm,
     >
       <Field label="NEW STATUS">
         <select className={inputClass} value={toStatus} onChange={(e) => setToStatus(e.target.value)}>
-          {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+          {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
         </select>
       </Field>
       <label className={`${labelClass} mt-4 block`}>
@@ -305,7 +305,7 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
         </Field>
         <Field label="TIME ZONE">
           <select className={inputClass} value={v.timeZone} onChange={set("timeZone")}>
-            {TIME_ZONES.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
+            {TIME_ZONES.map((z) => <option key={z} value={z}>{formatEnum(z)}</option>)}
           </select>
         </Field>
         <Field label="DURATION (MINUTES)">

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useConsultant, useSetConsultantStatus, useConsultantDocuments } from "@/hooks/use-consultants";
 import { MARKETING_STATUSES } from "@/components/consultant-dialog";
-import { Panel, Avatar, DialogShell } from "@/components/ui";
+import { Panel, Avatar, DialogShell, formatEnum } from "@/components/ui";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
 
@@ -242,7 +242,7 @@ export default function ConsultantProfilePage() {
               </div>
               <div className="flex items-center gap-3 text-[12px]">
                 <span className="text-muted">{date(s.submissionDate)}</span>
-                <span className="status-neutral">{s.status.replace(/_/g, " ")}</span>
+                <span className="status-neutral">{formatEnum(s.status)}</span>
               </div>
             </div>
           ))}
