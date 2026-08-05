@@ -215,19 +215,60 @@ self-serve in production.
 
 ### File uploads
 
+Uploads go directly from browser to the bucket via short-lived presigned URLs —
+file bytes never pass through the API. Type and size are validated at presign
+time (10 MB documents, 5 MB images), and downloads use presigned GETs that
+expire in 5 minutes, so the bucket stays private.
+
+Two providers are supported. **If both are configured, R2 is used.**
+
+#### Cloudflare R2 (recommended)
+
+```
+R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+```
+
+Setup:
+
+1. Cloudflare dashboard → **Storage & databases → R2** → enable it (a card is
+   required even on the free tier; nothing is charged under 10 GB)
+2. **Create bucket** — e.g. `invergis-hrms`, location Automatic
+3. **Manage R2 API Tokens → Create API token**
+   - Permission: **Object Read & Write**
+   - Scope it to that single bucket, not all buckets
+4. Copy the Access Key ID, Secret Access Key, and Account ID
+
+**The secret is displayed once.** Lose it and you create a new token.
+
+Chosen over S3 for two reasons: the 10 GB free tier is permanent rather than
+expiring after 12 months, and setup is a token rather than a set of IAM and
+bucket policies — misconfigured S3 buckets are a well-known source of data
+exposure, and this system stores ID documents and visa copies.
+
+#### AWS S3
+
 ```
 AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_BUCKET
 ```
 
-Uploads go directly from browser to S3 via short-lived presigned URLs — file
-bytes never pass through the API. Type and size are validated at presign time
-(10 MB documents, 5 MB images), and objects are stored with SSE-AES256.
+If you use S3, the bucket must **block all public access**. Objects are written
+with SSE-AES256; R2 encrypts at rest automatically and rejects that header, so
+the service only sends it on S3.
 
-**Without it**, upload controls explain that storage isn't configured rather
-than failing on click.
+#### Verifying
 
-The bucket should **block all public access**; downloads use presigned GET URLs
-that expire in 5 minutes.
+`GET /api/health` confirms the app is up. On startup the API logs which
+provider is active:
+
+```
+Object storage ready — Cloudflare R2, bucket "invergis-hrms"
+```
+
+If it instead warns that storage isn't configured, the variables aren't
+reaching the API — check that `.env` was copied to `apps/api/.env`.
+
+**Without either provider**, upload controls explain that storage isn't
+configured rather than failing on click.
 
 ---
 

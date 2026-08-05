@@ -15,7 +15,7 @@ export class StorageController {
 
   @Get("status")
   status() {
-    return { configured: this.storage.isConfigured };
+    return { configured: this.storage.isConfigured, provider: this.storage.providerName };
   }
 
   @Post("presign-upload")

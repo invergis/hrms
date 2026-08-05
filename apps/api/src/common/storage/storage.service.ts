@@ -4,9 +4,12 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 
 /**
- * S3 file storage using presigned URLs — the browser uploads directly to S3
- * and downloads directly from it, so file bytes never pass through this API.
- * That keeps large resumes and scans off the app server entirely.
+ * Object storage using presigned URLs — the browser uploads directly to the
+ * bucket and downloads directly from it, so file bytes never pass through this
+ * API. That keeps large resumes and scans off the app server entirely.
+ *
+ * Supports Cloudflare R2 and AWS S3. R2 is S3-compatible, so the only
+ * difference is the endpoint and region; if both are configured, R2 wins.
  *
  * Uploads are constrained by content type and size at presign time, so a
  * client can't use a URL to push arbitrary content.
@@ -33,27 +36,63 @@ export type UploadKind = "document" | "image";
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
   private client: S3Client | null = null;
-  private bucket = process.env.AWS_S3_BUCKET ?? "";
+  private bucket = "";
+  private provider = "none";
 
   constructor() {
     if (!this.isConfigured) {
       this.logger.warn(
-        "AWS S3 is not configured — file uploads will be rejected. " +
-        "Set AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_S3_BUCKET.",
+        "Object storage is not configured — file uploads will be rejected. " +
+        "Set either the R2_* or AWS_* variables (see docs/DEPLOYMENT.md).",
       );
       return;
     }
-    this.client = new S3Client({
-      region: process.env.AWS_REGION ?? "us-east-1",
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-      },
-    });
+
+    if (StorageService.usingR2()) {
+      // R2 is S3-compatible; it only needs a custom endpoint and the literal
+      // region "auto". Everything else — presigning, SSE, the SDK calls — is
+      // identical to S3.
+      this.provider = "Cloudflare R2";
+      this.bucket = process.env.R2_BUCKET!;
+      this.client = new S3Client({
+        region: "auto",
+        endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+        },
+      });
+    } else {
+      this.provider = "AWS S3";
+      this.bucket = process.env.AWS_S3_BUCKET!;
+      this.client = new S3Client({
+        region: process.env.AWS_REGION ?? "us-east-1",
+        credentials: {
+          accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+        },
+      });
+    }
+
+    this.logger.log(`Object storage ready — ${this.provider}, bucket "${this.bucket}"`);
   }
 
-  get isConfigured() {
+  private static usingR2() {
+    return !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID
+      && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
+  }
+
+  private static usingS3() {
     return !!(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_S3_BUCKET);
+  }
+
+  /** R2 takes precedence when both are set, since it's the cheaper path. */
+  get isConfigured() {
+    return StorageService.usingR2() || StorageService.usingS3();
+  }
+
+  get providerName() {
+    return this.provider;
   }
 
   /** Presigned PUT for a direct browser upload. */
@@ -88,7 +127,9 @@ export class StorageService {
       Key: key,
       ContentType: args.contentType,
       ContentLength: args.sizeBytes,
-      ServerSideEncryption: "AES256", // encrypted at rest in S3
+      // S3 needs to be told to encrypt at rest; R2 always does and rejects
+      // the header outright, so only send it on S3.
+      ...(this.provider === "AWS S3" ? { ServerSideEncryption: "AES256" as const } : {}),
     });
 
     const uploadUrl = await getSignedUrl(this.client!, command, { expiresIn: 300 });
@@ -124,7 +165,7 @@ export class StorageService {
   private assertConfigured() {
     if (!this.isConfigured) {
       throw new InternalServerErrorException(
-        "File storage isn't configured. Set AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_S3_BUCKET in your environment.",
+        "File storage isn't configured. Set the R2_* variables (recommended) or the AWS_* variables. See docs/DEPLOYMENT.md.",
       );
     }
   }
