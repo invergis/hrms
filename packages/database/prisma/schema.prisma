@@ -144,12 +144,13 @@ model Role {
 enum AppModule {
   DASHBOARD
   EMPLOYEES
+  RECRUITMENT
+  BENCH_SALES
   PAYROLL
   EXPENSES
   REVENUE
   REPORTS
   SETTINGS
-  BENCH_SALES
 }
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean

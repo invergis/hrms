@@ -24,29 +24,35 @@ async function main() {
   });
 
   // ---- Roles + permission matrix (from roles[] / permissions{} in the old app) ----
-  const roleDefs = [
+    const roleSeed = [
     { key: "ROLE-01", name: "Administrator", description: "Full access to all modules and settings" },
-    { key: "ROLE-02", name: "HR Manager", description: "Manage employees, payroll, and reports" },
-    { key: "ROLE-03", name: "Finance Manager", description: "Manage expenses, revenue, and financial reports" },
-    { key: "ROLE-04", name: "Payroll Officer", description: "Process and review payroll runs" },
-    { key: "ROLE-05", name: "Employee", description: "View-only access to personal profile" },
-    { key: "ROLE-06", name: "Bench Sales Manager", description: "Manage consultants, assign executives, approve submissions" },
-    { key: "ROLE-07", name: "Bench Sales Executive", description: "Submit profiles, update status, coordinate interviews" },
-    { key: "ROLE-08", name: "Account Manager", description: "Manage clients, vendors, requirements, and placements" },
+    { key: "ROLE-02", name: "HR Manager", description: "Employees, recruitment, and payroll" },
+    { key: "ROLE-03", name: "Finance Manager", description: "Payroll, expenses, revenue, and reporting" },
+    { key: "ROLE-04", name: "Recruiter", description: "Requirements, candidates, and hiring pipeline" },
+    { key: "ROLE-05", name: "Bench Sales Recruiter", description: "Consultants, submissions, and interviews" },
+    { key: "ROLE-06", name: "Employee", description: "View-only access to personal profile" },
   ];
 
+  // One row per role. Recruitment and Bench Sales are separate modules, so a
+  // recruiter can own their pipeline without seeing salaries or payroll.
   const permissionMatrix: Record<string, Partial<Record<AppModule, boolean>>> = {
-    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true, BENCH_SALES: true },
-    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, BENCH_SALES: false },
-    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
-    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, BENCH_SALES: false },
-    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, BENCH_SALES: false },
-    // Bench sales roles
-    "ROLE-06": { DASHBOARD: true, EMPLOYEES: true, PAYROLL: false, EXPENSES: false, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
-    "ROLE-07": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
-    "ROLE-08": { DASHBOARD: true, EMPLOYEES: false, PAYROLL: false, EXPENSES: false, REVENUE: true, REPORTS: true, SETTINGS: false, BENCH_SALES: true },
+    // Administrator — everything
+    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true },
+    // HR Manager — people and payroll; picks up payroll now that there is no
+    // dedicated Payroll Officer role.
+    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    // Finance Manager — the money side, including payroll costs
+    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false },
+    // Recruiter — recruitment only
+    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    // Bench Sales Recruiter — bench sales only
+    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: true, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    // Employee — dashboard only
+    "ROLE-06": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
   };
 
+  // View-only roles: can see their modules but change nothing.
+  const VIEW_ONLY_ROLES = new Set(["ROLE-06"]);
   const roleIdByKey: Record<string, string> = {};
   for (const r of roleDefs) {
     const role = await prisma.role.create({
@@ -59,8 +65,14 @@ async function main() {
         roleId: role.id,
         module: module as AppModule,
         canView: !!allowed,
-        canEdit: !!allowed && r.key !== "ROLE-05",
-        canDelete: r.key === "ROLE-01",
+        // View-only roles (Employee) can't edit; everyone else can edit what
+        // they can see.
+        canEdit: !!allowed && !VIEW_ONLY_ROLES.has(r.key),
+        // Delete is granted within a role's own modules, except for junior
+        // roles explicitly listed as no-delete. Previously only the admin
+        // could delete anything, which left managers unable to remove
+        // records in areas they otherwise own.
+        canDelete: !!allowed && !VIEW_ONLY_ROLES.has(r.key),
       })),
     });
   }

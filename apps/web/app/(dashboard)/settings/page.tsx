@@ -1,5 +1,10 @@
 "use client";
 
+import { PageHeader } from "@/components/ui";
+
+import { useQuery } from "@tanstack/react-query";
+import { apiFetchClient } from "@/lib/api-client-browser";
+
 import { useState } from "react";
 import {
   useCompanySettings, useUpdateCompanySettings,
@@ -17,17 +22,25 @@ import {
 import { Panel, SaveBar, useSettingsForm, inputClass, labelClass } from "@/components/settings-tabs";
 
 const TABS = ["Company", "Payroll", "Expenses", "Revenue", "Email & SMS", "Notifications", "Roles", "Security", "Backups", "Logs"];
-const MODULES = ["DASHBOARD", "EMPLOYEES", "PAYROLL", "EXPENSES", "REVENUE", "REPORTS", "SETTINGS"];
+// Fallback only — the live list comes from the API so new modules appear
+// automatically. BENCH_SALES was invisible for weeks because this was hardcoded.
+const FALLBACK_MODULES = [
+  "DASHBOARD", "EMPLOYEES", "RECRUITMENT", "BENCH_SALES",
+  "PAYROLL", "EXPENSES", "REVENUE", "REPORTS", "SETTINGS",
+];
+
+const moduleLabel = (key: string) =>
+  key.split("_").map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(" ");
 
 export default function SettingsPage() {
   const [tab, setTab] = useState("Company");
 
   return (
     <div>
-      <header className="mb-[25px]">
-        <h1 className="page-title">Settings</h1>
-        <div className="subtitle">Configure your organization, modules, security, and integrations.</div>
-      </header>
+      <PageHeader
+        title="Settings"
+        subtitle="Configure your organization, modules, security, and integrations."
+      />
 
       <div className="mb-[19px] flex flex-wrap gap-[7px] rounded-[11px] border border-line bg-white p-3.5">
         {TABS.map((t) => (
@@ -231,6 +244,15 @@ function RolesTab() {
   const [matrix, setMatrix] = useState<Record<string, any[]>>({});
   const [error, setError] = useState<string | null>(null);
 
+  // Must sit with the other hooks, above the early return — React requires
+  // the same hooks to run in the same order on every render.
+  const { data: moduleList } = useQuery({
+    queryKey: ["settings", "role-modules"],
+    queryFn: () => apiFetchClient.get<{ key: string; label: string }[]>("/api/settings/roles/modules"),
+    staleTime: Infinity,
+  });
+  const modules = moduleList?.map((m) => m.key) ?? FALLBACK_MODULES;
+
   if (!roles) return <Loading />;
 
   const permsFor = (roleId: string) => matrix[roleId] ?? roles.find((r) => r.id === roleId)?.permissions ?? [];
@@ -248,37 +270,37 @@ function RolesTab() {
     <div className="space-y-4">
       <Panel title="Roles" description="Add roles and control what each can access.">
         <div className="flex gap-2">
-          <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="New role name" className="flex-1 rounded-md border border-border px-3 py-2 text-sm" />
+          <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="New role name" className="input flex-1" />
           <button
             onClick={() => { if (newRoleName.trim()) createRole.mutate({ name: newRoleName.trim() }, { onSuccess: () => setNewRoleName("") }); }}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="btn-primary"
           >
             Add role
           </button>
         </div>
-        {error && <div className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+        {error && <div className="mt-2 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
       </Panel>
 
       {roles.map((role) => (
         <Panel key={role.id} title={role.name} description={`${role._count.users} user(s) assigned${role.description ? " · " + role.description : ""}`}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="px-2 py-1 text-left text-xs font-medium text-slate-500">Module</th>
-                  <th className="px-2 py-1 text-center text-xs font-medium text-slate-500">View</th>
-                  <th className="px-2 py-1 text-center text-xs font-medium text-slate-500">Edit</th>
-                  <th className="px-2 py-1 text-center text-xs font-medium text-slate-500">Delete</th>
+                <tr>
+                  <th >Module</th>
+                  <th className="text-center">View</th>
+                  <th className="text-center">Edit</th>
+                  <th className="text-center">Delete</th>
                 </tr>
               </thead>
               <tbody>
-                {MODULES.map((m) => {
+                {modules.map((m) => {
                   const p = permsFor(role.id).find((x: any) => x.module === m) ?? { canView: false, canEdit: false, canDelete: false };
                   return (
-                    <tr key={m} className="border-b border-border last:border-0">
-                      <td className="px-2 py-1.5">{m.charAt(0) + m.slice(1).toLowerCase()}</td>
+                    <tr key={m}>
+                      <td className="font-medium">{moduleLabel(m)}</td>
                       {(["canView", "canEdit", "canDelete"] as const).map((field) => (
-                        <td key={field} className="px-2 py-1.5 text-center">
+                        <td key={field} className="text-center">
                           <input type="checkbox" checked={!!p[field]} onChange={(e) => togglePerm(role.id, m, field, e.target.checked)} />
                         </td>
                       ))}
@@ -294,17 +316,17 @@ function RolesTab() {
                 setError(null);
                 deleteRole.mutate(role.id, { onError: (e: any) => setError(e.message) });
               }}
-              className="text-xs text-red-600 hover:underline"
+              className="icon-btn-danger"
             >
               Delete role
             </button>
             <button
-              onClick={() => updatePermissions.mutate({ roleId: role.id, permissions: MODULES.map((m) => {
+              onClick={() => updatePermissions.mutate({ roleId: role.id, permissions: modules.map((m) => {
                 const p = permsFor(role.id).find((x: any) => x.module === m) ?? { canView: false, canEdit: false, canDelete: false };
                 return { module: m, canView: !!p.canView, canEdit: !!p.canEdit, canDelete: !!p.canDelete };
               }) })}
               disabled={updatePermissions.isPending}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+              className="btn-primary disabled:opacity-60"
             >
               Save permissions
             </button>
@@ -359,7 +381,7 @@ function BackupsTab() {
   const fmtSize = (bytes: number) => bytes > 0 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : "Pending";
   return (
     <Panel title="Backups" description="Automatic nightly backups plus on-demand snapshots.">
-      <button onClick={() => createBackup.mutate()} disabled={createBackup.isPending} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
+      <button onClick={() => createBackup.mutate()} disabled={createBackup.isPending} className="btn-primary disabled:opacity-60">
         {createBackup.isPending ? "Requesting…" : "Create backup now"}
       </button>
       <div className="mt-4 divide-y divide-border">

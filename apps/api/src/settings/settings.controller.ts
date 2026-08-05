@@ -100,6 +100,17 @@ export class SettingsController {
   }
 
   // ---- Roles & permissions ----
+  @Get("roles/modules")
+  @RequirePermission(AppModule.SETTINGS, "view")
+  listModules() {
+    // Derived from the Prisma enum, so a new module appears in the permission
+    // matrix automatically rather than needing a UI change.
+    return Object.values(AppModule).map((key) => ({
+      key,
+      label: key.split("_").map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(" "),
+    }));
+  }
+
   @Get("roles")
   @RequirePermission(AppModule.SETTINGS, "view")
   getRoles(@CurrentUser() user: AuthedUser) { return this.settingsService.getRoles(user.companyId); }
