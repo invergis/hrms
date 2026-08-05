@@ -10,7 +10,7 @@ import {
 import { useRequirementList } from "@/hooks/use-requirements";
 import { CandidateDialog, MoveStageDialog, HireDialog } from "@/components/recruitment-dialogs";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
-import { PageHeader, Panel, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Panel, Avatar, StatusPill, EmptyRow, ConfirmDialog, TableFoot } from "@/components/ui";
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
@@ -40,7 +40,11 @@ function CandidatesView() {
   const [active, setActive] = useState<Candidate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Candidate | null>(null);
 
-  const { data, isLoading } = useCandidates({ search, stage, pageSize: 50 });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+
+  const { data, isLoading } = useCandidates({ search, stage, page, pageSize });
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   const createCandidate = useCreateCandidate();
   const updateCandidate = useUpdateCandidate(active?.id ?? "");
   const deleteCandidate = useDeleteCandidate();
@@ -48,11 +52,21 @@ function CandidatesView() {
   return (
     <div className="space-y-3">
       <section className="filters">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, or employer" className="input min-w-[220px] flex-1" />
-        <select value={stage} onChange={(e) => setStage(e.target.value)} className="input min-w-[150px]">
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name, email, or employer" className="input min-w-[220px] flex-1" />
+        <select value={stage} onChange={(e) => { setStage(e.target.value); setPage(1); }} className="input min-w-[150px]">
           <option value="">All stages</option>
           {["APPLIED", "SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJECTED"].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
+        <label className="filter-label flex items-center gap-2">
+          SHOW
+          <select
+            value={pageSize}
+            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+            className="input min-w-[90px]"
+          >
+            {[25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
         <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add Candidate</button>
       </section>
 
@@ -99,6 +113,15 @@ function CandidatesView() {
           </tbody>
         </table>
         </div>
+        <TableFoot
+          showing={data?.items.length ?? 0}
+          total={data?.total ?? 0}
+          page={page}
+          totalPages={totalPages}
+          label="candidates"
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+        />
       </section>
 
       {dialogMode && (

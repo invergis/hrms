@@ -137,7 +137,7 @@ export function MoveStageDialog({ candidate, toStage, onCancel, onConfirm, isPen
         <button
           onClick={() => onConfirm({ toStage, note: note || undefined, rejectedReason: isReject ? reason : undefined })}
           disabled={isPending || (isReject && !reason.trim())}
-          className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${isReject ? "bg-red-600" : "bg-primary"}`}
+          className={`btn px-4 text-white disabled:opacity-60 ${isReject ? "bg-bad" : "bg-blue hover:bg-blue-dark"}`}
         >
           {isPending ? "Saving…" : isReject ? "Reject" : "Move"}
         </button>

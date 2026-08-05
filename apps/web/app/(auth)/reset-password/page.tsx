@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={form.formState.isSubmitting}
-            className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            className="btn-primary w-full justify-center disabled:opacity-60"
           >
             Update password
           </button>

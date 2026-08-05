@@ -78,7 +78,7 @@ export default function CandidateProfilePage() {
             ) : <p className="text-[12px] text-muted">None listed</p>}
           </div>
           {c.notes && (
-            <div className="mt-3 border-t border-border pt-3">
+            <div className="mt-3 border-t border-line pt-3">
               <div className="mb-1 text-[12px] text-muted">NOTES</div>
               <p className="text-sm text-slate-600">{c.notes}</p>
             </div>

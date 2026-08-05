@@ -96,7 +96,7 @@ export function TasksView() {
                     <span className={priorityStyle[t.priority]}>{t.priority}</span>
                     <span>{TASK_TYPES.find((x) => x.value === t.type)?.label ?? t.type}</span>
                     {t.candidate && (
-                      <Link href={`/recruitment/candidates/${t.candidate.id}`} className="text-primary hover:underline">
+                      <Link href={`/recruitment/candidates/${t.candidate.id}`} className="btn-link">
                         {t.candidate.name}
                       </Link>
                     )}

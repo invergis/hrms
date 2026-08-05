@@ -65,12 +65,12 @@ function PipelineView() {
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {pipeline?.map((col) => (
-            <div key={col.stage} className="rounded-[12px] border border-line/70 bg-[#f6f8fc] p-2.5">
-              <div className="mb-2 flex items-center justify-between px-1">
+            <div key={col.stage} className="flex max-h-[calc(100vh-260px)] flex-col rounded-[12px] border border-line/70 bg-[#f6f8fc] p-2.5">
+              <div className="mb-2 flex shrink-0 items-center justify-between px-1">
                 <span className="text-[11.5px] font-bold uppercase tracking-[.3px] text-muted">{col.stage}</span>
                 <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-bold text-ink">{col.count}</span>
               </div>
-              <div className="space-y-2">
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
                 {col.candidates.length === 0 ? (
                   <p className="px-1 py-4 text-center text-[11.5px] text-muted">No candidates</p>
                 ) : col.candidates.map((c) => (
