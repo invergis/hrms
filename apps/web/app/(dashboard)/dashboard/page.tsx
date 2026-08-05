@@ -26,8 +26,16 @@ function niceMax(value: number) {
   return step * magnitude;
 }
 
-const compact = (n: number) =>
-  n >= 1000 ? `${Math.round(n / 1000)}K` : String(Math.round(n));
+/** Axis labels: 1,250,000 → "1.3M", 47,000 → "47K". Without the millions
+ *  step the axis showed "1000K", which reads as a mistake. */
+const compact = (n: number) => {
+  if (n >= 1_000_000) {
+    const m = n / 1_000_000;
+    return `${m >= 10 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (n >= 1000) return `${Math.round(n / 1000)}K`;
+  return String(Math.round(n));
+};
 
 export default function DashboardPage() {
   const [department, setDepartment] = useState("");

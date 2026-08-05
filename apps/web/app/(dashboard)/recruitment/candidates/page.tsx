@@ -10,7 +10,7 @@ import {
 import { useRequirementList } from "@/hooks/use-requirements";
 import { CandidateDialog, MoveStageDialog, HireDialog } from "@/components/recruitment-dialogs";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
-import { PageHeader, Panel, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { PageHeader, Panel, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 

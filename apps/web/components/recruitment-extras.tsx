@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useEmployees } from "@/hooks/use-employees";
 import { Metric, Panel, Avatar, DialogShell } from "@/components/ui";
+import { IconChart, IconTrendingUp, IconFileText, IconDollar, IconCalendar } from "@/components/icons";
 import {
   useTasks, useTaskSummary, useCreateTask, useCompleteTask, useDeleteTask,
   useCandidates, useRecruitmentAnalytics,
@@ -45,10 +46,14 @@ export function TasksView() {
   return (
     <div className="space-y-3">
       <section className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-        <Metric label="OPEN TASKS" value={summary?.open ?? "…"} note="Not yet completed" />
-        <Metric label="OVERDUE" value={summary?.overdue ?? "…"} note="Past due date" />
-        <Metric label="DUE TODAY" value={summary?.dueToday ?? "…"} note="Needs attention" />
-        <Metric label="COMPLETED" value={summary?.completed ?? "…"} note="Done" good />
+        <Metric label="Open tasks" tone="blue" icon={<IconFileText size={20} />}
+          value={summary?.open ?? "…"} note="Not yet completed" />
+        <Metric label="Overdue" tone="red" icon={<IconCalendar size={20} />}
+          value={summary?.overdue ?? "…"} note="Past due date" />
+        <Metric label="Due today" tone="amber" icon={<IconCalendar size={20} />}
+          value={summary?.dueToday ?? "…"} note="Needs attention" />
+        <Metric label="Completed" tone="green" icon={<IconTrendingUp size={20} />}
+          value={summary?.completed ?? "…"} note="Done" good />
       </section>
 
       <section className="filters">
@@ -185,12 +190,16 @@ export function AnalyticsView() {
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3.5 md:grid-cols-5">
-        <Metric label="OPEN POSITIONS" value={data.positions.open} note="Currently hiring" />
-        <Metric label="CLOSED POSITIONS" value={data.positions.closed} note="Filled or cancelled" />
-        <Metric label="MEDIAN TIME TO HIRE" value={days(data.timeToHire.medianDays)} note={`${data.timeToHire.sampleSize} hires`} />
-        <Metric label="OFFER ACCEPTANCE" value={pct(data.offerAcceptance.acceptanceRate)} note={`${data.offerAcceptance.accepted}/${data.offerAcceptance.offersMade} offers`} good />
-        <Metric label="COST PER HIRE" value="—" note="Not yet tracked" />
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric label="Median time to hire" tone="blue" icon={<IconChart size={20} />}
+          value={days(data.timeToHire.medianDays)} note={`Based on ${data.timeToHire.sampleSize} hire(s)`} />
+        <Metric label="Offer acceptance" tone="green" icon={<IconTrendingUp size={20} />}
+          value={pct(data.offerAcceptance.acceptanceRate)}
+          note={`${data.offerAcceptance.accepted} of ${data.offerAcceptance.offersMade} offers`} good />
+        <Metric label="Requirements closed" tone="slate" icon={<IconFileText size={20} />}
+          value={data.positions.closed} note="Filled or cancelled" />
+        <Metric label="Cost per hire" tone="slate" icon={<IconDollar size={20} />}
+          value="—" note="Recruitment spend not tracked" />
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

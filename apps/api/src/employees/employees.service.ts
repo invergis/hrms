@@ -88,7 +88,13 @@ export class EmployeesService {
     });
 
     const live = employees.filter((e) => e.deleted === "NONE");
-    const withVisa = live.filter((e) => e.visa && e.visa.trim() !== "");
+    // "Not required" is stored in the visa field for citizens and residents,
+    // so a non-empty value doesn't mean the person is actually on a visa.
+    const NON_VISA_VALUES = ["not required", "n/a", "none", "usc", "citizen"];
+    const withVisa = live.filter((e) => {
+      const v = e.visa?.trim().toLowerCase();
+      return !!v && !NON_VISA_VALUES.includes(v);
+    });
 
     // Group visa types so the card can show the most common one.
     const visaCounts = new Map<string, number>();

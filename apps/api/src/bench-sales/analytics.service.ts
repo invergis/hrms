@@ -187,10 +187,20 @@ export class BenchAnalyticsService {
     const reached = new Map<string, Set<string>>();
     STAGES.forEach((s) => reached.set(s, new Set()));
 
-    submissions.forEach((s) => { if (s.status !== "DRAFT") reached.get("SUBMITTED")!.add(s.id); });
-    statusEvents.forEach((e) => {
-      if (reached.has(e.toStatus)) reached.get(e.toStatus)!.add(e.submissionId);
+    // A submission at a later status must have passed the earlier ones, even
+    // if every transition wasn't logged. Counting recorded events alone gave
+    // impossible conversion rates above 100%.
+    const markUpTo = (submissionId: string, status: string) => {
+      const idx = STAGES.indexOf(status);
+      if (idx === -1) return; // REJECTED, ON_HOLD and similar sit outside the funnel
+      for (let i = 0; i <= idx; i++) reached.get(STAGES[i])!.add(submissionId);
+    };
+
+    submissions.forEach((s) => {
+      if (s.status !== "DRAFT") reached.get("SUBMITTED")!.add(s.id);
+      markUpTo(s.id, s.status);
     });
+    statusEvents.forEach((e) => markUpTo(e.submissionId, e.toStatus));
 
     const rows = STAGES.map((stage) => ({ stage, count: reached.get(stage)!.size }));
     return rows.map((r, i) => ({

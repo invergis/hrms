@@ -64,16 +64,35 @@ export class RecruitmentAnalyticsService {
     const reached = new Map<CandidateStage, Set<string>>();
     PIPELINE_ORDER.forEach((s) => reached.set(s, new Set()));
 
-    // Everyone was applied at some point.
-    candidates.forEach((c) => reached.get("APPLIED")!.add(c.id));
-    events.forEach((e) => {
-      if (reached.has(e.toStage)) reached.get(e.toStage)!.add(e.candidateId);
+    // A candidate at a later stage must have passed through the earlier ones,
+    // whether or not every transition was recorded. Counting only logged
+    // events produced impossible funnels — 8 hires from 4 offers — because
+    // records created directly at a later stage had no intermediate history.
+    const stageIndex = (stage: CandidateStage) => PIPELINE_ORDER.indexOf(stage);
+
+    const markUpTo = (candidateId: string, stage: CandidateStage) => {
+      const idx = stageIndex(stage);
+      if (idx === -1) return; // REJECTED and other off-pipeline stages
+      for (let i = 0; i <= idx; i++) {
+        reached.get(PIPELINE_ORDER[i])!.add(candidateId);
+      }
+    };
+
+    candidates.forEach((c) => {
+      reached.get("APPLIED")!.add(c.id);
+      markUpTo(c.id, c.stage);
     });
+    events.forEach((e) => markUpTo(e.candidateId, e.toStage));
 
     const rows = PIPELINE_ORDER.map((stage) => ({ stage, count: reached.get(stage)!.size }));
     return rows.map((r, i) => ({
       ...r,
-      conversionFromPrevious: i === 0 || rows[i - 1].count === 0 ? null : (r.count / rows[i - 1].count) * 100,
+      conversionFromPrevious:
+        i === 0 || rows[i - 1].count === 0
+          ? null
+          // Each stage is a subset of the one before it now, so this can no
+          // longer exceed 100%.
+          : (r.count / rows[i - 1].count) * 100,
     }));
   }
 
