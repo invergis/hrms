@@ -8,6 +8,7 @@ import {
 } from "@/hooks/use-revenue";
 import { RevenueDialog, type RevenueFormValues } from "@/components/revenue-dialog";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -64,20 +65,20 @@ export default function RevenuePage() {
         subtitle="Track client billing, payments, and outstanding balances."
         actions={
           <>
-            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add revenue</button>
+            <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add revenue</button>
           </>
         }
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL REVENUE" value={summary ? money(summary.totalRevenue) : "…"} note="Gross billed" />
-        <Metric label="NET REVENUE" value={summary ? money(summary.netRevenue) : "…"} note="After tax & discounts" />
-        <Metric label="RECEIVED" value={summary ? money(summary.received) : "…"} note="Payments collected" good />
-        <Metric label="OUTSTANDING" value={summary ? money(summary.outstanding) : "…"} note="Awaiting payment" />
-        <Metric label="INVOICES" value={summary ? String(summary.invoiceCount) : "…"} note="All time" />
-        <Metric label="OVERDUE" value={summary ? money(summary.overdueAmount) : "…"} note={summary ? `${summary.overdueCount} past due` : ""} />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Total revenue" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalRevenue) : "…"} note="Gross billed" />
+        <Metric label="Net revenue" tone="blue" icon={<IconChart size={20} />} value={summary ? money(summary.netRevenue) : "…"} note="After tax & discounts" />
+        <Metric label="Received" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.received) : "…"} note="Payments collected" good />
+        <Metric label="Outstanding" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.outstanding) : "…"} note="Awaiting payment" />
+        <Metric label="Invoices" tone="slate" icon={<IconFileText size={20} />} value={summary ? String(summary.invoiceCount) : "…"} note="All time" />
+        <Metric label="Overdue" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.overdueAmount) : "…"} note={summary ? `${summary.overdueCount} past due` : ""} />
       </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
@@ -143,7 +144,7 @@ export default function RevenuePage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setDepartment(""); setClient(""); setPaymentStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary">Reset filters</button>
+        <button onClick={() => { setSearch(""); setDepartment(""); setClient(""); setPaymentStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Revenue records" subtitle="All client invoices">

@@ -79,6 +79,36 @@ export class EmployeesService {
     return { items, total, page, pageSize };
   }
 
+  /** Headline counts for the Employees page cards. Computed live rather than
+   *  stored, so they can never drift from the underlying records. */
+  async summary(companyId: string) {
+    const employees = await this.prisma.client.employee.findMany({
+      where: { companyId },
+      select: { status: true, deleted: true, visa: true, employment: true },
+    });
+
+    const live = employees.filter((e) => e.deleted === "NONE");
+    const withVisa = live.filter((e) => e.visa && e.visa.trim() !== "");
+
+    // Group visa types so the card can show the most common one.
+    const visaCounts = new Map<string, number>();
+    withVisa.forEach((e) => {
+      const key = e.visa!.trim();
+      visaCounts.set(key, (visaCounts.get(key) ?? 0) + 1);
+    });
+    const topVisa = [...visaCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+    return {
+      total: live.length,
+      active: live.filter((e) => e.status === "ACTIVE").length,
+      inactive: live.filter((e) => e.status === "INACTIVE").length,
+      deleted: employees.filter((e) => e.deleted !== "NONE").length,
+      onVisa: withVisa.length,
+      topVisaType: topVisa ? topVisa[0] : null,
+      topVisaCount: topVisa ? topVisa[1] : 0,
+    };
+  }
+
   async findOne(companyId: string, id: string) {
     const employee = await this.prisma.client.employee.findFirst({
       where: { id, companyId },
@@ -90,14 +120,127 @@ export class EmployeesService {
     const revenue = employee.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const profit = revenue - payrollCost - expenseCost;
 
+    // Month-over-month movement for the profile's headline cards. Compares the
+    // trailing 30 days against the 30 before that.
+    const now = new Date();
+    const thisPeriodStart = new Date(now.getTime() - 30 * 86_400_000);
+    const lastPeriodStart = new Date(now.getTime() - 60 * 86_400_000);
+
+    const inRange = (d: Date | null | undefined, from: Date, to: Date) =>
+      !!d && d >= from && d < to;
+
+    const sumBy = <T>(rows: T[], amount: (r: T) => number, date: (r: T) => Date | null | undefined,
+                      from: Date, to: Date) =>
+      rows.filter((r) => inRange(date(r), from, to)).reduce((acc, r) => acc + amount(r), 0);
+
+    const payrollThis = sumBy(employee.payrollRecords, (r) => Number(r.payrollExpense), (r) => r.payrollDate, thisPeriodStart, now);
+    const payrollLast = sumBy(employee.payrollRecords, (r) => Number(r.payrollExpense), (r) => r.payrollDate, lastPeriodStart, thisPeriodStart);
+    const revenueThis = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.invoiceDate, thisPeriodStart, now);
+    const revenueLast = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.invoiceDate, lastPeriodStart, thisPeriodStart);
+    const expenseThis = sumBy(employee.expenseRecords, (r) => Number(r.amount), (r) => r.expenseDate, thisPeriodStart, now);
+    const expenseLast = sumBy(employee.expenseRecords, (r) => Number(r.amount), (r) => r.expenseDate, lastPeriodStart, thisPeriodStart);
+
+    // Returns null rather than a misleading percentage when there is no prior
+    // period to compare against.
+    const delta = (current: number, previous: number) =>
+      previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100;
+
+    const profitThis = revenueThis - payrollThis - expenseThis;
+    const profitLast = revenueLast - payrollLast - expenseLast;
+
     // Never send a full SSN to the client — the UI only ever needs last-4.
     const { ssn, ...rest } = employee;
     return {
       ...rest,
       ssnMasked: this.encryption.mask(ssn),
       payrollCost, expenseCost, revenue, profit,
+      trends: {
+        payroll: delta(payrollThis, payrollLast),
+        revenue: delta(revenueThis, revenueLast),
+        profit: delta(profitThis, profitLast),
+      },
     };
   }
+
+  // ------------------------------ Documents ------------------------------
+
+  async listDocuments(companyId: string, employeeId: string) {
+    await this.assertExists(companyId, employeeId);
+    return this.prisma.client.employeeDocument.findMany({
+      where: { employeeId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async addDocument(
+    companyId: string, actorId: string, employeeId: string,
+    doc: { docType: string; fileName: string; s3Key: string; sizeBytes?: number },
+  ) {
+    const employee = await this.assertExists(companyId, employeeId);
+    const record = await this.prisma.client.employeeDocument.create({
+      data: { employeeId, ...doc, uploadedById: actorId },
+    });
+    await this.recordActivity(employeeId, actorId, "Document uploaded", `${doc.docType}: ${doc.fileName}`);
+    await this.auditService.log({
+      companyId, userId: actorId, action: "Document uploaded", module: "Employees",
+      details: `${doc.fileName} for ${employee.name}`,
+    });
+    return record;
+  }
+
+  async setDocumentStatus(companyId: string, actorId: string, employeeId: string, docId: string, status: string) {
+    await this.assertExists(companyId, employeeId);
+    const doc = await this.prisma.client.employeeDocument.findUnique({ where: { id: docId } });
+    if (!doc || doc.employeeId !== employeeId) throw new NotFoundException("Document not found.");
+
+    const updated = await this.prisma.client.employeeDocument.update({
+      where: { id: docId },
+      data: { status: status as any },
+    });
+    await this.recordActivity(employeeId, actorId, "Document reviewed", `${doc.fileName} marked ${status.toLowerCase()}`);
+    return updated;
+  }
+
+  async findDocument(companyId: string, employeeId: string, docId: string) {
+    await this.assertExists(companyId, employeeId);
+    const doc = await this.prisma.client.employeeDocument.findUnique({ where: { id: docId } });
+    if (!doc || doc.employeeId !== employeeId) throw new NotFoundException("Document not found.");
+    return doc;
+  }
+
+  async deleteDocument(companyId: string, actorId: string, employeeId: string, docId: string) {
+    const doc = await this.findDocument(companyId, employeeId, docId);
+    await this.prisma.client.employeeDocument.delete({ where: { id: docId } });
+    await this.recordActivity(employeeId, actorId, "Document removed", doc.fileName);
+    return { deleted: true };
+  }
+
+  // ------------------------------ Activity ------------------------------
+
+  async listActivity(companyId: string, employeeId: string, take = 50) {
+    await this.assertExists(companyId, employeeId);
+    return this.prisma.client.employeeActivity.findMany({
+      where: { employeeId },
+      orderBy: { createdAt: "desc" },
+      take,
+    });
+  }
+
+  /** Append-only; failures are swallowed so a logging problem can never block
+   *  the operation the user actually asked for. */
+  private async recordActivity(employeeId: string, actorId: string, action: string, details?: string) {
+    try {
+      const actor = await this.prisma.client.user.findUnique({
+        where: { id: actorId }, select: { email: true },
+      });
+      await this.prisma.client.employeeActivity.create({
+        data: { employeeId, actorId, actorName: actor?.email ?? null, action, details },
+      });
+    } catch {
+      // intentionally ignored
+    }
+  }
+
 
   async create(companyId: string, actorId: string, dto: UpsertEmployeeDto) {
     const employee = await this.prisma.client.employee.create({
@@ -115,6 +258,8 @@ export class EmployeesService {
         email: dto.email,
         phone: dto.phone,
         address: dto.address,
+        workLocation: dto.workLocation,
+        workMode: dto.workMode ?? "ONSITE",
         startDate: new Date(dto.startDate),
         status: dto.status,
         annualSalary: dto.annualSalary,
@@ -144,6 +289,8 @@ export class EmployeesService {
         email: dto.email,
         phone: dto.phone,
         address: dto.address,
+        workLocation: dto.workLocation,
+        workMode: dto.workMode ?? "ONSITE",
         startDate: new Date(dto.startDate),
         status: dto.status,
         annualSalary: dto.annualSalary,

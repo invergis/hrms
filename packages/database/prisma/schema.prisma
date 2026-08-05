@@ -205,6 +205,8 @@ model Employee {
   email             String?
   phone             String?
   address           String?
+  workLocation      String?
+  workMode          WorkModePreference @default(ONSITE)
   startDate         DateTime?
   status            EmployeeStatus  @default(ACTIVE)
   annualSalary      Decimal         @db.Decimal(12, 2)
@@ -233,6 +235,8 @@ model Employee {
   consultantProfile    Consultant?  @relation("ConsultantEmployee")
   submissionsRecruited Submission[] @relation("SubmissionRecruiter")
   requirementsOwned    Requirement[] @relation("RequirementRecruiter")
+  documents            EmployeeDocument[]
+  activities           EmployeeActivity[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -1287,4 +1291,49 @@ model Interview {
   @@index([companyId, scheduledAt])
   @@index([consultantId])
   @@map("interviews")
+}
+
+
+// ---------------------------------------------------------------------------
+// Employee documents & activity
+//
+// Mirrors the consultant equivalents. Documents hold an S3 reference plus a
+// verification state; activity is an append-only trail so the profile can show
+// what changed and who changed it.
+// ---------------------------------------------------------------------------
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model EmployeeDocument {
+  id           String         @id @default(cuid())
+  employeeId   String
+  employee     Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  docType      String // Resume, Offer Letter, ID Proof, Contract, Certification, Other
+  fileName     String
+  s3Key        String
+  sizeBytes    Int?
+  status       DocumentStatus @default(PENDING)
+  uploadedById String?
+  createdAt    DateTime       @default(now())
+
+  @@index([employeeId, createdAt])
+  @@map("employee_documents")
+}
+
+model EmployeeActivity {
+  id         String   @id @default(cuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  action     String // Created, Updated, Status changed, Document uploaded...
+  details    String?
+  actorId    String?
+  actorName  String?
+  createdAt  DateTime @default(now())
+
+  @@index([employeeId, createdAt])
+  @@map("employee_activities")
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,10 +51,12 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-6 flex justify-center">
-          <Image src="/logo.png" alt="Invergis Technologies" width={220} height={66} priority className="h-auto" unoptimized />
+          {/* Plain img, not next/image — the optimizer adds nothing for a
+              fixed-size static asset and has failed intermittently here. */}
+          <img src="/logo.png" alt="Invergis Technologies" width={220} className="h-auto w-[220px]" />
         </div>
 
-        <div className="panel p-8">
+        <div className="panel p-8 shadow-[0_8px_36px_rgba(16,36,61,.08)]">
           <h1 className="mb-1 text-[20px] font-bold tracking-tight">
             {mfaToken ? "Two-factor authentication" : "Sign in"}
           </h1>
@@ -88,7 +89,7 @@ export default function LoginPage() {
                 )}
               </label>
 
-              <button type="submit" disabled={loginForm.formState.isSubmitting} className="btn-primary w-full disabled:opacity-60">
+              <button type="submit" disabled={loginForm.formState.isSubmitting} className="btn-primary w-full justify-center disabled:opacity-60">
                 {loginForm.formState.isSubmitting ? "Signing in…" : "Sign in"}
               </button>
             </form>
@@ -107,7 +108,7 @@ export default function LoginPage() {
                   <span className="text-[12px] font-normal text-bad">{mfaForm.formState.errors.code.message}</span>
                 )}
               </label>
-              <button type="submit" disabled={mfaForm.formState.isSubmitting} className="btn-primary w-full disabled:opacity-60">
+              <button type="submit" disabled={mfaForm.formState.isSubmitting} className="btn-primary w-full justify-center disabled:opacity-60">
                 Verify
               </button>
               <button type="button" onClick={() => { setMfaToken(null); setServerError(null); }} className="btn-link">

@@ -13,6 +13,8 @@ export const employeeSchema = z.object({
   email: z.string().email("Enter a valid email address.").optional().or(z.literal("")),
   phone: z.string().optional(),
   address: z.string().optional(),
+  workLocation: z.string().optional(),
+  workMode: z.enum(["ONSITE", "HYBRID", "REMOTE", "ANY"]).optional(),
   startDate: z.string().min(1, "Date of joining is required."),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   annualSalary: z.coerce.number().nonnegative("Salary cannot be negative."),

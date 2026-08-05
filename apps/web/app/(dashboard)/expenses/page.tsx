@@ -9,6 +9,7 @@ import {
 import { ExpenseDialog, type ExpenseFormValues } from "@/components/expense-dialog";
 import { EXPENSE_CATEGORIES } from "@invergis/shared";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -66,19 +67,19 @@ export default function ExpensesPage() {
         subtitle="Track, approve, and report on employee spending."
         actions={
           <>
-            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add expense</button>
+            <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add expense</button>
           </>
         }
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-5">
-        <Metric label="TOTAL EXPENSES" value={summary ? money(summary.totalAmount) : "…"} note="Across all employees" />
-        <Metric label="EXPENSE RECORDS" value={summary ? String(summary.recordCount) : "…"} note="All time" />
-        <Metric label="PENDING APPROVALS" value={summary ? String(summary.pendingCount) : "…"} note="Awaiting review" />
-        <Metric label="PENDING AMOUNT" value={summary ? money(summary.pendingAmount) : "…"} note="Not yet approved" />
-        <Metric label="PAID EXPENSES" value={summary ? money(summary.paidAmount) : "…"} note="Reimbursed" good />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <Metric label="Total expenses" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalAmount) : "…"} note="Across all employees" />
+        <Metric label="Expense records" tone="purple" icon={<IconReceipt size={20} />} value={summary ? String(summary.recordCount) : "…"} note="All time" />
+        <Metric label="Pending approvals" tone="amber" icon={<IconCalendar size={20} />} value={summary ? String(summary.pendingCount) : "…"} note="Awaiting review" />
+        <Metric label="Pending amount" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.pendingAmount) : "…"} note="Not yet approved" />
+        <Metric label="Paid expenses" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.paidAmount) : "…"} note="Reimbursed" good />
       </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
@@ -144,7 +145,7 @@ export default function ExpensesPage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setDepartment(""); setCategory(""); setApprovalStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary">Reset filters</button>
+        <button onClick={() => { setSearch(""); setDepartment(""); setCategory(""); setApprovalStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Expense records" subtitle="All submitted expenses">

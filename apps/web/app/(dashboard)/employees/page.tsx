@@ -6,8 +6,10 @@ import {
   useEmployees, useDeleteEmployee, useBulkDeleteEmployees, useRestoreEmployee, useRelatedCounts,
   type EmployeeListItem,
 } from "@/hooks/use-employees";
+import { useEmployeeSummary } from "@/hooks/use-employees";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
-import { PageHeader, Panel, TableFoot, Avatar, EmptyRow } from "@/components/ui";
+import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow } from "@/components/ui";
+import { IconUsers, IconUser, IconArrowLeft, IconPlus, IconDownload } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -29,6 +31,7 @@ export default function EmployeesPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const { data, isLoading } = useEmployees({ search, department, status, includeDeleted, sortBy, sortDir, page, pageSize: PAGE_SIZE });
+  const { data: summary } = useEmployeeSummary();
   const { data: relatedCounts } = useRelatedCounts(deleteTarget?.id);
   const deleteEmployee = useDeleteEmployee();
   const bulkDelete = useBulkDeleteEmployees();
@@ -41,6 +44,17 @@ export default function EmployeesPage() {
   function toggleSort(col: typeof sortBy) {
     if (sortBy === col) setSortDir(sortDir === "asc" ? "desc" : "asc");
     else { setSortBy(col); setSortDir("asc"); }
+  }
+
+  function exportCsv() {
+    const header = ["Employee", "Department", "Payroll cost", "Other expenses", "Revenue", "Profit", "Status"];
+    const lines = items.map((e) =>
+      [e.name, e.department, e.payrollCost, e.expenseCost, e.revenue, e.profit, e.status].join(","));
+    const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "employees.csv"; link.click();
+    URL.revokeObjectURL(url);
   }
 
   function toggleSelect(id: string) {
@@ -57,11 +71,36 @@ export default function EmployeesPage() {
         extra={data ? <div className="subtitle mt-[3px] font-semibold">{data.total} employees · {activeCount} active on this page</div> : undefined}
         actions={
           <>
-            <Link href="/dashboard" className="btn-secondary">← Dashboard</Link>
-            <Link href="/employees/new" className="btn-primary">＋ Add employee</Link>
+            <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <Link href="/employees/new" className="btn-primary"><IconPlus /> Add employee</Link>
           </>
         }
       />
+
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <Metric
+          label="Total employees" tone="blue" icon={<IconUsers size={20} />}
+          value={summary?.total ?? "…"} note="Excluding deleted"
+        />
+        <Metric
+          label="Active" tone="green" icon={<IconUser size={20} />}
+          value={summary?.active ?? "…"} note="Currently employed" good
+        />
+        <Metric
+          label="Inactive" tone="slate" icon={<IconUser size={20} />}
+          value={summary?.inactive ?? "…"} note="No longer active"
+        />
+        <Metric
+          label="Deleted" tone="red" icon={<IconUser size={20} />}
+          value={summary?.deleted ?? "…"} note="Soft or permanently removed"
+        />
+        <Metric
+          label="On visa" tone="purple" icon={<IconUsers size={20} />}
+          value={summary?.onVisa ?? "…"}
+          note={summary?.topVisaType ? `Most common: ${summary.topVisaType} (${summary.topVisaCount})` : "No visa data recorded"}
+        />
+      </section>
 
       <Panel
         title="Employee directory"

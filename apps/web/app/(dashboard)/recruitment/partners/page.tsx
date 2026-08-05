@@ -9,6 +9,7 @@ import {
 } from "@/hooks/use-bench-partners";
 import { VendorDialog, ClientDialog } from "@/components/bench-partner-dialogs";
 import { PageHeader, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
 
 const PAGE_SIZE = 15;
@@ -78,7 +79,7 @@ function VendorsTab() {
           Prime vendors only
         </label>
         <span className="flex-1" />
-        <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add vendor</button>
+        <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add vendor</button>
       </section>
 
       {error && <div className="rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
@@ -187,7 +188,7 @@ function ClientsTab() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add client</button>
+        <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add client</button>
       </section>
 
       {error && <div className="rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}

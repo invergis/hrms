@@ -13,6 +13,7 @@ import { useEmployees } from "@/hooks/use-employees";
 import { RequirementDialog } from "@/components/requirement-dialog";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
 import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -77,19 +78,19 @@ export default function RequirementsPage() {
         subtitle="Client requirements open for sourcing and submission."
         actions={
           <>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add Requirement</button>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add Requirement</button>
           </>
         }
       />
 
       <RecruitmentTabs />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-4">
-        <Metric label="TOTAL REQUIREMENTS" value={data?.total ?? "…"} note="All time" />
-        <Metric label="OPEN ON THIS PAGE" value={openReqs.length} note="Accepting candidates" />
-        <Metric label="OPEN POSITIONS" value={totalOpenings} note="Seats to fill" />
-        <Metric label="URGENT" value={urgent} note="Highest priority" />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+        <Metric label="Total requirements" tone="blue" icon={<IconBriefcase size={20} />} value={data?.total ?? "…"} note="All time" />
+        <Metric label="Open on this page" tone="blue" icon={<IconChart size={20} />} value={openReqs.length} note="Accepting candidates" />
+        <Metric label="Open positions" tone="blue" icon={<IconBriefcase size={20} />} value={totalOpenings} note="Seats to fill" />
+        <Metric label="Urgent" tone="amber" icon={<IconCalendar size={20} />} value={urgent} note="Highest priority" />
       </section>
 
       <section className="filters">

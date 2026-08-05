@@ -11,6 +11,7 @@ import { InterviewDialog, InterviewResultDialog, INTERVIEW_TYPES, INTERVIEW_RESU
 import { useConsultants } from "@/hooks/use-consultants";
 import { useClients } from "@/hooks/use-bench-partners";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const PAGE_SIZE = 15;
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -33,17 +34,16 @@ export default function InterviewsPage() {
       <PageHeader
         title="Interviews"
         subtitle="Schedule rounds, record feedback, and track outcomes."
-        actions={<Link href="/bench-sales" className="btn-secondary">← Bench Sales</Link>}
+        actions={<Link href="/bench-sales" className="btn-secondary"><IconArrowLeft /> Bench Sales</Link>}
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL INTERVIEWS" value={summary?.total ?? "…"} note="All time" />
-        <Metric label="TODAY" value={summary?.today ?? "…"} note="Scheduled today" />
-        <Metric label="THIS WEEK" value={summary?.thisWeek ?? "…"} note="Next 7 days" />
-        <Metric label="AWAITING RESULT" value={summary?.pending ?? "…"} note="Feedback pending" />
-        <Metric label="SELECTED" value={summary?.selected ?? "…"} note="Cleared interview" good />
-        <Metric
-          label="CONVERSION"
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Total interviews" tone="purple" icon={<IconTarget size={20} />} value={summary?.total ?? "…"} note="All time" />
+        <Metric label="Today" tone="blue" icon={<IconChart size={20} />} value={summary?.today ?? "…"} note="Scheduled today" />
+        <Metric label="This week" tone="blue" icon={<IconChart size={20} />} value={summary?.thisWeek ?? "…"} note="Next 7 days" />
+        <Metric label="Awaiting result" tone="amber" icon={<IconCalendar size={20} />} value={summary?.pending ?? "…"} note="Feedback pending" />
+        <Metric label="Selected" tone="green" icon={<IconTrendingUp size={20} />} value={summary?.selected ?? "…"} note="Cleared interview" good />
+        <Metric label="Conversion" tone="blue" icon={<IconChart size={20} />}
           value={summary ? `${summary.conversionRate.toFixed(0)}%` : "…"}
           note={summary ? `${summary.selected} of ${summary.completed} completed` : ""}
           good
@@ -142,8 +142,8 @@ function ListView() {
           Upcoming only
         </label>
         <span className="flex-1" />
-        <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-        <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Schedule interview</button>
+        <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+        <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Schedule interview</button>
       </section>
 
       <Panel title="Interview records" subtitle={data ? `${data.total} total` : "Loading…"}>

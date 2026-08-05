@@ -11,6 +11,7 @@ import {
 import { ConsultantDialog, MARKETING_STATUSES } from "@/components/consultant-dialog";
 import { useEmployees } from "@/hooks/use-employees";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog, DialogShell } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -113,21 +114,21 @@ export default function ConsultantsPage() {
         subtitle="Your bench database — availability, visa status, skills, and rates."
         actions={
           <>
-            <Link href="/bench-sales" className="btn-secondary">← Bench Sales</Link>
+            <Link href="/bench-sales" className="btn-secondary"><IconArrowLeft /> Bench Sales</Link>
             <button onClick={() => setImportOpen(true)} className="btn-secondary">⇧ Import</button>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add consultant</button>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add consultant</button>
           </>
         }
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL CONSULTANTS" value={summary?.total ?? "…"} note="On record" />
-        <Metric label="ACTIVE BENCH" value={summary?.activeBench ?? "…"} note="Being marketed" />
-        <Metric label="MARKETING" value={summary?.marketing ?? "…"} note="Actively pitched" />
-        <Metric label="AVAILABLE TODAY" value={summary?.availableToday ?? "…"} note="Ready to start" good />
-        <Metric label="PLACED" value={summary?.placed ?? "…"} note="On project" good />
-        <Metric label="VISA EXPIRING" value={summary?.visaExpiring30 ?? "…"} note="Within 30 days" />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Total consultants" tone="blue" icon={<IconUsers size={20} />} value={summary?.total ?? "…"} note="On record" />
+        <Metric label="Active bench" tone="blue" icon={<IconChart size={20} />} value={summary?.activeBench ?? "…"} note="Being marketed" />
+        <Metric label="Marketing" tone="blue" icon={<IconChart size={20} />} value={summary?.marketing ?? "…"} note="Actively pitched" />
+        <Metric label="Available today" tone="green" icon={<IconTrendingUp size={20} />} value={summary?.availableToday ?? "…"} note="Ready to start" good />
+        <Metric label="Placed" tone="green" icon={<IconTrendingUp size={20} />} value={summary?.placed ?? "…"} note="On project" good />
+        <Metric label="Visa expiring" tone="blue" icon={<IconChart size={20} />} value={summary?.visaExpiring30 ?? "…"} note="Within 30 days" />
       </section>
 
       {summary && (
@@ -219,7 +220,7 @@ export default function ConsultantsPage() {
           Show archived
         </label>
         <span className="flex-1" />
-        <button onClick={resetFilters} className="btn-secondary">Reset filters</button>
+        <button onClick={resetFilters} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}

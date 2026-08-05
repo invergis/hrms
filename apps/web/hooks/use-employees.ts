@@ -48,6 +48,66 @@ function buildQuery(params: EmployeeListParams) {
   return qs ? `?${qs}` : "";
 }
 
+export interface EmployeeSummary {
+  total: number; active: number; inactive: number; deleted: number;
+  onVisa: number; topVisaType: string | null; topVisaCount: number;
+}
+
+export interface EmployeeDocument {
+  id: string; docType: string; fileName: string; s3Key: string;
+  sizeBytes?: number | null; status: "PENDING" | "VERIFIED" | "REJECTED"; createdAt: string;
+}
+
+export interface EmployeeActivity {
+  id: string; action: string; details?: string | null;
+  actorName?: string | null; createdAt: string;
+}
+
+export function useEmployeeDocuments(employeeId: string) {
+  const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["employees", employeeId, "documents"] });
+    qc.invalidateQueries({ queryKey: ["employees", employeeId, "activity"] });
+  };
+
+  return {
+    list: useQuery({
+      queryKey: ["employees", employeeId, "documents"],
+      queryFn: () => apiFetchClient.get<EmployeeDocument[]>(`/api/employees/${employeeId}/documents`),
+      enabled: !!employeeId,
+    }),
+    add: useMutation({
+      mutationFn: (doc: { docType: string; fileName: string; s3Key: string; sizeBytes?: number }) =>
+        apiFetchClient.post(`/api/employees/${employeeId}/documents`, doc),
+      onSuccess: refresh,
+    }),
+    setStatus: useMutation({
+      mutationFn: ({ docId, status }: { docId: string; status: string }) =>
+        apiFetchClient.put(`/api/employees/${employeeId}/documents/${docId}/status`, { status }),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (docId: string) => apiFetchClient.delete(`/api/employees/${employeeId}/documents/${docId}`),
+      onSuccess: refresh,
+    }),
+  };
+}
+
+export function useEmployeeActivity(employeeId: string) {
+  return useQuery({
+    queryKey: ["employees", employeeId, "activity"],
+    queryFn: () => apiFetchClient.get<EmployeeActivity[]>(`/api/employees/${employeeId}/activity`),
+    enabled: !!employeeId,
+  });
+}
+
+export function useEmployeeSummary() {
+  return useQuery({
+    queryKey: ["employees", "summary"],
+    queryFn: () => apiFetchClient.get<EmployeeSummary>("/api/employees/summary"),
+  });
+}
+
 export function useEmployees(params: EmployeeListParams) {
   return useQuery({
     queryKey: ["employees", params],

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useReportCatalog, useRunReport } from "@/hooks/use-bench-analytics";
 import { PageHeader, Panel, EmptyRow } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 export default function BenchReportsPage() {
   const searchParams = useSearchParams();
@@ -58,7 +59,7 @@ export default function BenchReportsPage() {
         subtitle="Consultant, marketing, interview, financial, and performance reporting."
         actions={
           <>
-            <Link href="/bench-sales" className="btn-secondary">← Bench Sales</Link>
+            <Link href="/bench-sales" className="btn-secondary"><IconArrowLeft /> Bench Sales</Link>
             <button onClick={() => window.print()} className="btn-secondary">⎙ Print</button>
             <button onClick={exportCsv} disabled={!report} className="btn-primary disabled:opacity-60">⇩ Export CSV</button>
           </>

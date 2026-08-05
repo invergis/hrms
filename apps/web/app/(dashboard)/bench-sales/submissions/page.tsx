@@ -10,6 +10,7 @@ import { SubmissionDialog, MoveStatusDialog, SUBMISSION_STATUSES } from "@/compo
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -105,20 +106,20 @@ export default function SubmissionsPage() {
         subtitle="Track every consultant profile submitted to vendors and clients."
         actions={
           <>
-            <Link href="/bench-sales" className="btn-secondary">← Bench Sales</Link>
-            <button onClick={exportCsv} className="btn-secondary">⇩ Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary">＋ Add submission</button>
+            <Link href="/bench-sales" className="btn-secondary"><IconArrowLeft /> Bench Sales</Link>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add submission</button>
           </>
         }
       />
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL SUBMISSIONS" value={summary?.total ?? "…"} note="All time" />
-        <Metric label="TODAY" value={summary?.today ?? "…"} note="Submitted today" />
-        <Metric label="THIS WEEK" value={summary?.thisWeek ?? "…"} note="Last 7 days" />
-        <Metric label="ACTIVE" value={summary?.active ?? "…"} note="In pipeline" />
-        <Metric label="PLACED" value={summary?.placed ?? "…"} note={summary ? `${summary.placementRate.toFixed(1)}% placement rate` : ""} good />
-        <Metric label="FOLLOW-UPS DUE" value={summary?.followUpsDue ?? "…"} note="Needs attention" />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Total submissions" tone="purple" icon={<IconTarget size={20} />} value={summary?.total ?? "…"} note="All time" />
+        <Metric label="Today" tone="blue" icon={<IconChart size={20} />} value={summary?.today ?? "…"} note="Submitted today" />
+        <Metric label="This week" tone="blue" icon={<IconChart size={20} />} value={summary?.thisWeek ?? "…"} note="Last 7 days" />
+        <Metric label="Active" tone="blue" icon={<IconChart size={20} />} value={summary?.active ?? "…"} note="In pipeline" />
+        <Metric label="Placed" tone="green" icon={<IconTrendingUp size={20} />} value={summary?.placed ?? "…"} note={summary ? `${summary.placementRate.toFixed(1)}% placement rate` : ""} good />
+        <Metric label="Follow-ups due" tone="amber" icon={<IconCalendar size={20} />} value={summary?.followUpsDue ?? "…"} note="Needs attention" />
       </section>
 
       {funnel.length > 0 && (
@@ -189,7 +190,7 @@ export default function SubmissionsPage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={resetFilters} className="btn-secondary">Reset filters</button>
+        <button onClick={resetFilters} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Submission records" subtitle={data ? `${data.total} total` : "Loading…"}>

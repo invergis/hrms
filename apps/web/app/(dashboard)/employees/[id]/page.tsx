@@ -1,129 +1,477 @@
 "use client";
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
-  useEmployee,
-  useUpdateEmployee,
-  useDeleteEmployee,
-  useRelatedCounts,
+  useEmployee, useDeleteEmployee, useRelatedCounts,
+  useEmployeeDocuments, useEmployeeActivity,
+  type EmployeeDocument,
 } from "@/hooks/use-employees";
-import { EmployeeForm } from "@/components/employee-form";
+import { usePayrollList } from "@/hooks/use-payroll";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
-import type { EmployeeInput } from "@invergis/shared";
+import { FileUpload } from "@/components/file-upload";
+import { downloadFile } from "@/hooks/use-file-upload";
+import { Panel, DialogShell, EmptyRow, StatusPill } from "@/components/ui";
+import {
+  IconArrowLeft, IconMore, IconDownload, IconPlus, IconUser, IconBriefcase,
+  IconFileText, IconWallet, IconTrendingUp, IconChart, IconDollar, IconCalendar,
+} from "@/components/icons";
 
 const money = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
+const date = (v?: string | null) =>
+  v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+
+const TABS = ["Overview", "Payroll", "Documents", "History"] as const;
+type Tab = (typeof TABS)[number];
+
+const DOC_TYPES = ["Resume", "Offer Letter", "ID Proof", "Contract", "Certification", "Other"];
+
+const docStatusStyle: Record<string, string> = {
+  VERIFIED: "status-positive",
+  PENDING: "status-pending",
+  REJECTED: "status-negative",
+};
 
 export default function EmployeeProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<Tab>("Overview");
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
 
-  const { data: employee, isLoading } = useEmployee(id);
-  const { data: relatedCounts } = useRelatedCounts(id);
-  const updateEmployee = useUpdateEmployee(id);
+  const { data: e, isLoading } = useEmployee(id);
+  const { data: relatedCounts } = useRelatedCounts(deleteOpen ? id : undefined);
   const deleteEmployee = useDeleteEmployee();
 
-  if (isLoading || !employee) return <div className="text-sm text-slate-400">Loading…</div>;
+  if (isLoading || !e) return <div className="py-12 text-center text-muted">Loading…</div>;
 
-  const e = employee as any;
-
-  function handleSave(values: EmployeeInput) {
-    updateEmployee.mutate(values, { onSuccess: () => setEditing(false) });
-  }
+  const monthlySalary = Number(e.annualSalary ?? 0) / 12;
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e7f1f9] text-[16px] font-bold text-[#0E65A7]">
-            {e.initials}
-          </span>
-          <div>
-            <h1 className="page-title">{e.name}</h1>
-            <p className="subtitle">{e.title || e.department} · {e.employeeCode}</p>
-          </div>
+    <div>
+      {/* Breadcrumb + actions */}
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-[14px]">
+          <Link href="/employees" className="flex items-center gap-1.5 font-semibold text-ink no-underline hover:text-blue">
+            <IconArrowLeft /> Employees
+          </Link>
+          <span className="text-muted">/</span>
+          <span className="text-muted">Employee details</span>
         </div>
-        <div className="flex gap-2">
-          {!editing && (
-            <>
-              <button onClick={() => setEditing(true)} className="btn-secondary">Edit</button>
-              {e.deleted === "NONE" && (
-                <button onClick={() => setDeleteOpen(true)} className="btn bg-bad text-white">Delete</button>
-              )}
-            </>
+
+        <div className="relative flex flex-wrap gap-2.5">
+          <button onClick={() => setActionsOpen((o) => !o)} className="btn-secondary">
+            More actions <IconMore />
+          </button>
+          {actionsOpen && (
+            <div className="absolute right-[150px] top-[46px] z-20 w-[190px] overflow-hidden rounded-[10px] border border-line bg-white py-1 shadow-[0_8px_28px_rgba(16,36,61,.14)]">
+              <button
+                onClick={() => { setActionsOpen(false); setDeleteOpen(true); }}
+                className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-[13px] text-bad hover:bg-bad-bg"
+              >
+                Delete employee
+              </button>
+            </div>
           )}
+          <Link href={`/employees/${id}/edit`} className="btn-primary">✎ Edit employee</Link>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <div className="panel mb-5 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <span className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full bg-blue-soft text-[28px] font-bold text-blue">
+              {e.initials}
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="m-0 text-[26px] font-bold tracking-[-.7px]">{e.name}</h1>
+                <span className={e.status === "ACTIVE" ? "status-positive" : "status-neutral"}>
+                  {e.status === "ACTIVE" ? "● Active" : "Inactive"}
+                </span>
+              </div>
+              <p className="mt-1 text-[14px] text-muted">
+                {e.title || "—"} <span className="mx-1">•</span> {e.employeeCode}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-4 text-[13px] text-muted">
+                <span className="inline-flex items-center gap-1.5"><IconBriefcase size={15} /> {e.department}</span>
+                <span className="inline-flex items-center gap-1.5"><IconUser size={15} /> {String(e.employment).replace(/_/g, " ")}</span>
+                <span className="inline-flex items-center gap-1.5"><IconCalendar size={15} /> Joined {date(e.startDate)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5 text-[13.5px]">
+            {e.email && <ContactRow icon={<IconFileText size={16} />} value={e.email} />}
+            {e.phone && <ContactRow icon={<IconUser size={16} />} value={e.phone} />}
+            {e.address && <ContactRow icon={<IconBriefcase size={16} />} value={e.address} />}
+          </div>
         </div>
       </div>
 
-      {editing ? (
-        <div className="panel p-6">
-          <EmployeeForm
-            defaultValues={{
-              ...e,
-              dob: e.dob ? e.dob.slice(0, 10) : undefined,
-              startDate: e.startDate ? e.startDate.slice(0, 10) : undefined,
-              annualSalary: Number(e.annualSalary),
-            }}
-            onSubmit={handleSave}
-            isPending={updateEmployee.isPending}
-            submitLabel="Save Changes"
-          />
-          <button onClick={() => setEditing(false)} className="mt-2 text-sm text-slate-500 hover:underline">Cancel</button>
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-xl border border-border bg-white p-4">
-              <div className="text-xs text-slate-500">Payroll cost</div>
-              <div className="mt-1 text-xl font-semibold">{money(e.payrollCost)}</div>
-            </div>
-            <div className="rounded-xl border border-border bg-white p-4">
-              <div className="text-xs text-slate-500">Revenue</div>
-              <div className="mt-1 text-xl font-semibold">{money(e.revenue)}</div>
-            </div>
-            <div className="rounded-xl border border-border bg-white p-4">
-              <div className="text-xs text-slate-500">Other expenses</div>
-              <div className="mt-1 text-xl font-semibold">{money(e.expenseCost)}</div>
-            </div>
-            <div className="rounded-xl border border-border bg-white p-4">
-              <div className="text-xs text-slate-500">Profit</div>
-              <div className={`mt-1 text-xl font-semibold ${e.profit < 0 ? "text-red-600" : ""}`}>{money(e.profit)}</div>
-            </div>
-          </div>
+      {/* Headline figures */}
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Payroll cost" value={money(e.payrollCost)} trend={e.trends?.payroll} invert
+          icon={<IconDollar size={20} />} tone="blue" />
+        <StatCard label="Revenue" value={money(e.revenue)} trend={e.trends?.revenue}
+          icon={<IconChart size={20} />} tone="green" />
+        <StatCard label="Profit" value={money(e.profit)} trend={e.trends?.profit}
+          icon={<IconTrendingUp size={20} />} tone="purple" />
+        <StatCard label="Other expenses" value={money(e.expenseCost)}
+          icon={<IconWallet size={20} />} tone="amber" />
+      </section>
 
-          <div className="panel p-6">
-            <h2 className="mb-3 text-sm font-medium">Profile details</h2>
-            <div className="grid grid-cols-2 gap-y-2 text-sm">
-              <span className="text-slate-500">Department</span><span>{e.department}</span>
-              <span className="text-slate-500">Employment type</span><span>{e.employment.replace("_", " ")}</span>
-              <span className="text-slate-500">Email</span><span>{e.email || "—"}</span>
-              <span className="text-slate-500">Phone</span><span>{e.phone || "—"}</span>
-              <span className="text-slate-500">Address</span><span>{e.address || "—"}</span>
-              <span className="text-slate-500">Date of joining</span><span>{e.startDate ? new Date(e.startDate).toLocaleDateString() : "—"}</span>
-              <span className="text-slate-500">Status</span><span>{e.status}</span>
-              <span className="text-slate-500">Annual salary</span><span>{money(Number(e.annualSalary))}</span>
-              <span className="text-slate-500">Visa status</span><span>{e.visa || "—"}</span>
-              <span className="text-slate-500">Emergency contact</span><span>{e.emergencyContact || "—"}</span>
-            </div>
-          </div>
-        </>
-      )}
+      {/* Tabs */}
+      <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`cursor-pointer border-0 border-b-2 bg-transparent px-4 py-3 text-[14px] transition-colors ${
+              tab === t ? "border-blue font-semibold text-blue" : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === "Overview" && <OverviewTab employee={e} monthlySalary={monthlySalary} />}
+      {tab === "Payroll" && <PayrollTab employeeId={id} monthlySalary={monthlySalary} employee={e} />}
+      {tab === "Documents" && <DocumentsTab employeeId={id} />}
+      {tab === "History" && <HistoryTab employeeId={id} />}
 
       {deleteOpen && (
         <DeleteEmployeeDialog
-          title="Delete Employee"
+          title="Delete employee"
           targetLabel={e.name}
           relatedCounts={relatedCounts}
           isPending={deleteEmployee.isPending}
           onCancel={() => setDeleteOpen(false)}
-          onConfirm={(data) => {
-            deleteEmployee.mutate({ id, ...data }, { onSuccess: () => router.push("/employees") });
-          }}
+          onConfirm={(d) => deleteEmployee.mutate({ id, ...d }, { onSuccess: () => setDeleteOpen(false) })}
         />
       )}
     </div>
+  );
+}
+
+function ContactRow({ icon, value }: { icon: React.ReactNode; value: string }) {
+  return (
+    <span className="flex items-center gap-2.5 text-[#334966]">
+      <span className="text-muted">{icon}</span>
+      {value}
+    </span>
+  );
+}
+
+/** Metric card with an optional period-over-period delta.
+ *  `invert` marks metrics where a rise is unwelcome (costs), so the arrow
+ *  colour reflects whether the movement is good, not merely which way it went. */
+function StatCard({ label, value, trend, icon, tone, invert }: {
+  label: string; value: string; trend?: number | null;
+  icon: React.ReactNode; tone: "blue" | "green" | "purple" | "amber"; invert?: boolean;
+}) {
+  const tones = {
+    blue: "bg-blue-soft text-blue",
+    green: "bg-good-bg text-good",
+    purple: "bg-[#f3e8ff] text-[#7c3aed]",
+    amber: "bg-warn-bg text-warn",
+  };
+  const up = (trend ?? 0) >= 0;
+  const favourable = invert ? !up : up;
+
+  return (
+    <div className="panel p-5">
+      <div className="flex items-start gap-3.5">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[12px] ${tones[tone]}`}>{icon}</span>
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold text-muted">{label}</div>
+          <div className="mt-1 text-[24px] font-bold leading-none tracking-[-.6px]">{value}</div>
+          {trend !== null && trend !== undefined ? (
+            <div className={`mt-2 text-[12px] font-semibold ${favourable ? "text-good" : "text-bad"}`}>
+              {up ? "↑" : "↓"} {Math.abs(trend).toFixed(0)}% vs last month
+            </div>
+          ) : (
+            <div className="mt-2 text-[12px] text-muted">No prior period to compare</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value?: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[130px_1fr] gap-3 py-[7px] text-[13.5px]">
+      <span className="text-muted">{label}</span>
+      <span className="font-medium text-ink">{value || "—"}</span>
+    </div>
+  );
+}
+
+function SectionTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center gap-2.5">
+      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-blue-soft text-blue">{icon}</span>
+      <h2 className="m-0 text-[15px] font-semibold">{children}</h2>
+    </div>
+  );
+}
+
+function OverviewTab({ employee: e, monthlySalary }: { employee: any; monthlySalary: number }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="panel p-5">
+        <SectionTitle icon={<IconUser size={17} />}>Personal information</SectionTitle>
+        <Row label="Email" value={e.email} />
+        <Row label="Phone" value={e.phone} />
+        <Row label="Date of birth" value={date(e.dob)} />
+        <Row label="Gender" value={e.gender} />
+        <Row label="Address" value={e.address} />
+        <Row label="Emergency contact" value={e.emergencyContact} />
+        <Row label="SSN" value={e.ssnMasked ? <span className="font-mono">{e.ssnMasked}</span> : null} />
+      </div>
+
+      <div className="panel p-5">
+        <SectionTitle icon={<IconBriefcase size={17} />}>Employment information</SectionTitle>
+        <Row label="Department" value={e.department} />
+        <Row label="Designation" value={e.title} />
+        <Row label="Employment type" value={String(e.employment).replace(/_/g, " ")} />
+        <Row label="Joining date" value={date(e.startDate)} />
+        <Row label="Work location" value={e.workLocation} />
+        <Row label="Work mode" value={e.workMode ? String(e.workMode).charAt(0) + String(e.workMode).slice(1).toLowerCase() : null} />
+        <Row label="Visa / status" value={e.visa} />
+        <Row
+          label="Status"
+          value={<span className={e.status === "ACTIVE" ? "status-positive" : "status-neutral"}>
+            {e.status === "ACTIVE" ? "Active" : "Inactive"}
+          </span>}
+        />
+      </div>
+
+      <div className="panel p-5 lg:col-span-2">
+        <SectionTitle icon={<IconDollar size={17} />}>Compensation</SectionTitle>
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+          <Row label="Annual salary" value={money(Number(e.annualSalary ?? 0))} />
+          <Row label="Monthly salary" value={money(monthlySalary)} />
+          <Row label="Payroll cost" value={money(e.payrollCost)} />
+          <Row label="Currency" value="USD" />
+        </div>
+        <p className="mt-2 text-[12px] text-muted">
+          Payroll cost is the total of processed pay runs including employer liability, not the contracted salary.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function PayrollTab({ employeeId, monthlySalary, employee }: {
+  employeeId: string; monthlySalary: number; employee: any;
+}) {
+  const { data, isLoading } = usePayrollList({ employeeId, pageSize: 50 });
+  const items = data?.items ?? [];
+
+  return (
+    <div className="grid gap-4">
+      <div className="panel p-5">
+        <SectionTitle icon={<IconDollar size={17} />}>Compensation summary</SectionTitle>
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+          <Row label="Annual salary" value={money(Number(employee.annualSalary ?? 0))} />
+          <Row label="Monthly salary" value={money(monthlySalary)} />
+          <Row label="Pay runs" value={String(items.length)} />
+          <Row label="Total paid" value={money(items.reduce((s, p) => s + Number(p.net ?? 0), 0))} />
+        </div>
+      </div>
+
+      <Panel title="Payroll history" subtitle={`${items.length} record(s)`}>
+        <div className="overflow-x-auto">
+          <table className="data-table min-w-[820px]">
+            <thead>
+              <tr>
+                {["Payroll ID", "Pay period", "Gross", "Net", "Expense", "Method", "Status", "Date"]
+                  .map((h) => <th key={h}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? <EmptyRow colSpan={8} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={8} message="No payroll records for this employee yet." />
+                : items.map((p) => (
+                  <tr key={p.id}>
+                    <td className="font-mono text-[12px]">{p.payrollCode}</td>
+                    <td className="text-[12px] text-muted">
+                      {date(p.periodStart)} – {date(p.periodEnd)}
+                    </td>
+                    <td>{money(p.gross)}</td>
+                    <td className="font-bold">{money(p.net)}</td>
+                    <td>{money(p.expense)}</td>
+                    <td className="text-[12px]">{String(p.method).replace(/_/g, " ")}</td>
+                    <td><StatusPill status={p.status} /></td>
+                    <td className="text-[12px]">{date(p.payrollDate)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function DocumentsTab({ employeeId }: { employeeId: string }) {
+  const docs = useEmployeeDocuments(employeeId);
+  const [addOpen, setAddOpen] = useState(false);
+  const items = docs.list.data ?? [];
+
+  return (
+    <>
+      <Panel
+        title="Documents"
+        subtitle={`${items.length} file(s)`}
+        action={<button onClick={() => setAddOpen(true)} className="btn-secondary"><IconPlus /> Add document</button>}
+      >
+        <div className="px-5 pb-5">
+          {docs.list.isLoading ? (
+            <p className="py-8 text-center text-muted">Loading…</p>
+          ) : items.length === 0 ? (
+            <p className="py-8 text-center text-muted">No documents uploaded for this employee.</p>
+          ) : (
+            <div className="grid gap-2">
+              {items.map((d: EmployeeDocument) => (
+                <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line/70 px-3.5 py-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] bg-blue-soft text-blue">
+                    <IconFileText size={17} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13.5px] font-semibold">{d.fileName}</div>
+                    <div className="text-[12px] text-muted">{d.docType} · uploaded {date(d.createdAt)}</div>
+                  </div>
+                  <span className={docStatusStyle[d.status]}>{d.status.charAt(0) + d.status.slice(1).toLowerCase()}</span>
+                  {d.status === "PENDING" && (
+                    <button
+                      onClick={() => docs.setStatus.mutate({ docId: d.id, status: "VERIFIED" })}
+                      className="icon-btn"
+                    >
+                      Verify
+                    </button>
+                  )}
+                  <button
+                    onClick={() => downloadFile(`/api/employees/${employeeId}/documents/${d.id}/download`)}
+                    className="icon-btn"
+                  >
+                    <IconDownload size={14} />
+                  </button>
+                  <button onClick={() => docs.remove.mutate(d.id)} className="icon-btn-danger">Remove</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Panel>
+
+      {addOpen && (
+        <AddDocumentDialog
+          employeeId={employeeId}
+          onCancel={() => setAddOpen(false)}
+          onSave={(doc) => docs.add.mutate(doc, { onSuccess: () => setAddOpen(false) })}
+          isPending={docs.add.isPending}
+        />
+      )}
+    </>
+  );
+}
+
+function AddDocumentDialog({ employeeId, onCancel, onSave, isPending }: {
+  employeeId: string;
+  onCancel: () => void;
+  onSave: (d: { docType: string; fileName: string; s3Key: string; sizeBytes?: number }) => void;
+  isPending?: boolean;
+}) {
+  const [docType, setDocType] = useState("Resume");
+  const [uploaded, setUploaded] = useState<{ key: string; fileName: string; sizeBytes: number } | null>(null);
+  const inputClass = "mt-1 w-full rounded-[9px] border border-[#dde4ee] bg-white px-[11px] py-[9px] text-[#263449]";
+
+  return (
+    <DialogShell
+      title="Add document"
+      onCancel={onCancel}
+      footer={
+        <>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button
+            onClick={() => uploaded && onSave({
+              docType, fileName: uploaded.fileName, s3Key: uploaded.key, sizeBytes: uploaded.sizeBytes,
+            })}
+            disabled={isPending || !uploaded}
+            className="btn-primary disabled:opacity-60"
+          >
+            {isPending ? "Saving…" : "Add document"}
+          </button>
+        </>
+      }
+    >
+      <label className="text-[12px] font-semibold text-[#526176]">
+        DOCUMENT TYPE
+        <select className={inputClass} value={docType} onChange={(ev) => setDocType(ev.target.value)}>
+          {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </label>
+
+      <div className="mt-4">
+        <div className="mb-1.5 text-[12px] font-semibold text-[#526176]">FILE</div>
+        {uploaded ? (
+          <div className="flex items-center justify-between rounded-lg bg-good-bg px-3 py-2.5">
+            <span className="font-semibold text-good">✓ {uploaded.fileName}</span>
+            <button onClick={() => setUploaded(null)} className="btn-link">Replace</button>
+          </div>
+        ) : (
+          <FileUpload
+            presignPath={`/api/employees/${employeeId}/documents/presign`}
+            accept=".pdf,.doc,.docx,.txt"
+            label="Choose document"
+            onUploaded={(r) => setUploaded({ key: r.key, fileName: r.fileName, sizeBytes: r.sizeBytes })}
+          />
+        )}
+      </div>
+    </DialogShell>
+  );
+}
+
+function HistoryTab({ employeeId }: { employeeId: string }) {
+  const { data, isLoading } = useEmployeeActivity(employeeId);
+  const items = data ?? [];
+
+  return (
+    <Panel title="Activity history" subtitle={`${items.length} event(s)`}>
+      <div className="px-5 pb-5">
+        {isLoading ? (
+          <p className="py-8 text-center text-muted">Loading…</p>
+        ) : items.length === 0 ? (
+          <p className="py-8 text-center text-muted">
+            No activity recorded yet. Changes made from here on will appear in this timeline.
+          </p>
+        ) : (
+          <div className="relative border-l-2 border-line pl-6">
+            {items.map((a, i) => (
+              <div key={a.id} className="relative pb-5 last:pb-0">
+                <span className={`absolute -left-[31px] top-1 h-3 w-3 rounded-full ${i === 0 ? "bg-blue" : "bg-[#c9d5e6]"}`} />
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <strong className="text-[13.5px]">{a.action}</strong>
+                  <span className="text-[12px] text-muted">
+                    {new Date(a.createdAt).toLocaleString("en-US", {
+                      month: "short", day: "numeric", year: "numeric",
+                      hour: "numeric", minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+                {a.details && <p className="mt-0.5 text-[13px] text-[#526176]">{a.details}</p>}
+                {a.actorName && <p className="mt-0.5 text-[12px] text-muted">by {a.actorName}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Panel>
   );
 }

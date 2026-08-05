@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useBenchDashboard } from "@/hooks/use-bench-analytics";
 import { PageHeader, Metric, Panel } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)}%`);
 const days = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)} days`);
@@ -45,13 +46,13 @@ export default function BenchSalesDashboard() {
         </div>
       )}
 
-      <section className="mb-[21px] grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="TOTAL CONSULTANTS" value={cm.total} note="On record" />
-        <Metric label="ACTIVE BENCH" value={cm.activeBench} note="Being marketed" />
-        <Metric label="AVAILABLE TODAY" value={cm.availableToday} note="Ready to start" good />
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Total consultants" tone="blue" icon={<IconUsers size={20} />} value={cm.total} note="On record" />
+        <Metric label="Active bench" tone="blue" icon={<IconChart size={20} />} value={cm.activeBench} note="Being marketed" />
+        <Metric label="Available today" tone="green" icon={<IconTrendingUp size={20} />} value={cm.availableToday} note="Ready to start" good />
         <Metric label="SUBMISSIONS (30D)" value={mm.monthly} note={`${mm.daily} today · ${mm.weekly} this week`} />
-        <Metric label="PLACEMENTS" value={im.placements} note={`${im.offersAccepted} offers accepted`} good />
-        <Metric label="MEDIAN TIME TO PLACE" value={days(data.timeToPlace.medianDays)} note={`${data.timeToPlace.sampleSize} placements`} />
+        <Metric label="Placements" tone="blue" icon={<IconChart size={20} />} value={im.placements} note={`${im.offersAccepted} offers accepted`} good />
+        <Metric label="Median time to place" tone="blue" icon={<IconChart size={20} />} value={days(data.timeToPlace.medianDays)} note={`${data.timeToPlace.sampleSize} placements`} />
       </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
