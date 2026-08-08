@@ -10,7 +10,17 @@ import * as bcrypt from "bcrypt";
 const prisma = new PrismaClient();
 
 async function main() {
-  const company = await prisma.company.create({
+  // Reuse the existing company rather than creating another. A plain create()
+  // here meant every seed run spawned a new tenant, splitting data across
+  // companies — scripts using findFirst() wrote to one while your login
+  // belonged to another, so records looked like they had vanished.
+  const existingCompany = await prisma.company.findFirst({ orderBy: { createdAt: "asc" } });
+
+  if (existingCompany) {
+    console.log(`Reusing existing company: ${existingCompany.name}`);
+  }
+
+  const company = existingCompany ?? await prisma.company.create({
     data: {
       name: "Invergis Technologies",
       address: "120 Market Street, San Francisco, CA 94105",

@@ -7,6 +7,7 @@ import { loginSchema } from "@invergis/shared";
 // non-Next.js client too). This just wraps the resulting JWT pair in a
 // Next.js session cookie.
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",

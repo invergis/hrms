@@ -4,13 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 
 export interface DashboardSummary {
-  employeeCount: number;
-  activeEmployeeCount: number;
-  payrollCost: number;
-  expenseCost: number;
-  revenueTotal: number;
-  profitTotal: number;
-  marginPercent: number;
+  employeeCount: number | null;
+  activeEmployeeCount: number | null;
+  payrollCost: number | null;
+  expenseCost: number | null;
+  revenueTotal: number | null;
+  profitTotal: number | null;
+  marginPercent: number | null;
 }
 
 export interface MonthlyPerformance {

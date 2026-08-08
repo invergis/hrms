@@ -74,9 +74,16 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
 ];
 
 async function main() {
-  const companies = await prisma.company.findMany({ select: { id: true, name: true } });
+  // Only touch companies people can actually log into. Iterating every company
+  // created a duplicate set of roles in each empty tenant left behind by
+  // repeated seeding.
+  const companies = await prisma.company.findMany({
+    where: { users: { some: {} } },
+    select: { id: true, name: true },
+  });
+
   if (companies.length === 0) {
-    console.log("No companies found — nothing to do.");
+    console.log("No company with users found — nothing to do.");
     return;
   }
 

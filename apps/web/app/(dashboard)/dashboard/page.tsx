@@ -146,37 +146,51 @@ export default function DashboardPage() {
         </button>
       </section>
 
+      {/* A card is omitted entirely when the API returns null for it, which
+          happens when the signed-in role can't see that module. */}
       <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Metric
-          label="Total employees" tone="blue" icon={<IconUsers size={20} />}
-          value={summary?.employeeCount ?? "…"}
-          note={summary ? `${summary.activeEmployeeCount} active this period` : ""}
-        />
-        <Metric
-          label="Payroll cost" tone="blue" icon={<IconDollar size={20} />}
-          value={summary ? money(summary.payrollCost) : "…"}
-          note="Includes employer liability"
-        />
-        <Metric
-          label="Employee expenses" tone="purple" icon={<IconGraduation size={20} />}
-          value={summary ? money(summary.expenseCost) : "…"}
-          note="Training, travel & software"
-        />
-        <Metric
-          label="Revenue received" tone="green" icon={<IconTrendingUp size={20} />}
-          value={summary ? money(summary.revenueTotal) : "…"}
-          note="Across all invoices"
-        />
-        <Metric
-          label="Company profit"
-          tone={(summary?.profitTotal ?? 0) < 0 ? "red" : "green"}
-          icon={<IconWallet size={20} />}
-          value={summary ? money(summary.profitTotal) : "…"}
-          note={summary ? `${summary.marginPercent.toFixed(1)}% profit margin` : ""}
-          good
-        />
+        {(!summary || summary.employeeCount !== null) && (
+          <Metric
+            label="Total employees" tone="blue" icon={<IconUsers size={20} />}
+            value={summary?.employeeCount ?? "…"}
+            note={summary ? `${summary.activeEmployeeCount} active this period` : ""}
+          />
+        )}
+        {(!summary || summary.payrollCost !== null) && (
+          <Metric
+            label="Payroll cost" tone="blue" icon={<IconDollar size={20} />}
+            value={summary ? money(summary.payrollCost!) : "…"}
+            note="Includes employer liability"
+          />
+        )}
+        {(!summary || summary.expenseCost !== null) && (
+          <Metric
+            label="Employee expenses" tone="purple" icon={<IconGraduation size={20} />}
+            value={summary ? money(summary.expenseCost!) : "…"}
+            note="Training, travel & software"
+          />
+        )}
+        {(!summary || summary.revenueTotal !== null) && (
+          <Metric
+            label="Revenue received" tone="green" icon={<IconTrendingUp size={20} />}
+            value={summary ? money(summary.revenueTotal!) : "…"}
+            note="Across all invoices"
+          />
+        )}
+        {(!summary || summary.profitTotal !== null) && (
+          <Metric
+            label="Company profit"
+            tone={(summary?.profitTotal ?? 0) < 0 ? "red" : "green"}
+            icon={<IconWallet size={20} />}
+            value={summary ? money(summary.profitTotal!) : "…"}
+            note={summary?.marginPercent != null ? `${summary.marginPercent.toFixed(1)}% profit margin` : ""}
+            good
+          />
+        )}
       </section>
 
+      {/* Hidden outright rather than shown empty — an empty chart implies
+          "no data", not "not permitted". */}
       <section className="mb-5 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Panel
           title="Monthly performance"
@@ -241,7 +255,7 @@ export default function DashboardPage() {
           </div>
         </Panel>
 
-        <Panel
+        {(topPerformers === undefined || topPerformers.length > 0) && <Panel
           title="Top profitable employees"
           action={
             <Link href="/employees" className="btn-link inline-flex items-center gap-1.5">
@@ -269,7 +283,7 @@ export default function DashboardPage() {
               </Link>
             ))}
           </div>
-        </Panel>
+        </Panel>}
       </section>
 
       <Panel

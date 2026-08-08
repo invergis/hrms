@@ -5,11 +5,29 @@ import { calcPayroll } from "@invergis/shared";
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
 // logic 1:1 — same bucketing (last 6 months), same profit/margin math — but
 // computed in SQL-backed queries instead of iterating in-browser arrays.
+export interface ModulePermission {
+  module: string;
+  canView: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
 @Injectable()
 export class DashboardService {
   constructor(private prisma: PrismaService) {}
 
-  async summary(companyId: string) {
+  /**
+   * Figures are filtered to the modules the caller can actually see.
+   *
+   * Without this, DASHBOARD permission alone exposed company-wide payroll,
+   * revenue and headcount to roles explicitly denied those modules — a
+   * recruiter could read total payroll cost and profit.
+   */
+  async summary(companyId: string, permissions: ModulePermission[] = []) {
+    const canSee = (module: string) =>
+      // No permission list supplied means an internal call; return everything.
+      permissions.length === 0 || permissions.some((p) => p.module === module && p.canView);
+
     const employees = await this.prisma.client.employee.findMany({
       where: { companyId, deleted: "NONE" },
       include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },
@@ -26,20 +44,33 @@ export class DashboardService {
     }
     const profitTotal = revenueTotal - payrollTotal - expenseTotal;
 
+    const showEmployees = canSee("EMPLOYEES");
+    const showPayroll = canSee("PAYROLL");
+    const showExpenses = canSee("EXPENSES");
+    const showRevenue = canSee("REVENUE");
+    // Profit is derived from all three, so it's only meaningful — and only
+    // safe — when the caller can see each of them.
+    const showProfit = showPayroll && showExpenses && showRevenue;
+
     return {
-      employeeCount: employees.length,
-      activeEmployeeCount: activeCount,
-      payrollCost: payrollTotal,
-      expenseCost: expenseTotal,
-      revenueTotal,
-      profitTotal,
-      marginPercent: revenueTotal ? (profitTotal / revenueTotal) * 100 : 0,
+      // null rather than 0: the UI hides a null card, where a zero would read
+      // as "the company has no payroll", which is a different claim.
+      employeeCount: showEmployees ? employees.length : null,
+      activeEmployeeCount: showEmployees ? activeCount : null,
+      payrollCost: showPayroll ? payrollTotal : null,
+      expenseCost: showExpenses ? expenseTotal : null,
+      revenueTotal: showRevenue ? revenueTotal : null,
+      profitTotal: showProfit ? profitTotal : null,
+      marginPercent: showProfit && revenueTotal > 0 ? (profitTotal / revenueTotal) * 100 : null,
     };
   }
 
   /** Last 6 months of payroll expense / revenue / net profit, bucketed by
    *  calendar month — same buckets as the old renderChart(). */
-  async monthlyPerformance(companyId: string) {
+  async monthlyPerformance(companyId: string, permissions: ModulePermission[] = []) {
+    const canSee = (m: string) => permissions.length === 0 || permissions.some((p) => p.module === m && p.canView);
+    if (!canSee("PAYROLL") && !canSee("REVENUE")) return [];
+
     const [payroll, revenue, expenses] = await Promise.all([
       this.prisma.client.payrollRecord.findMany({
         where: { employee: { companyId } },
@@ -79,7 +110,12 @@ export class DashboardService {
   }
 
   /** Top 4 most profitable active employees — same ranking as renderRank(). */
-  async topPerformers(companyId: string) {
+  async topPerformers(companyId: string, permissions: ModulePermission[] = []) {
+    // Names plus individual earnings — hidden unless the caller can see
+    // employees and the money behind the figure.
+    const canSee = (m: string) => permissions.length === 0 || permissions.some((p) => p.module === m && p.canView);
+    if (!canSee("EMPLOYEES") || !canSee("REVENUE")) return [];
+
     const employees = await this.prisma.client.employee.findMany({
       where: { companyId, deleted: "NONE" },
       include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },

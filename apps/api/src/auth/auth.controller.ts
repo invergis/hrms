@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags, ApiOperation } from "@nestjs/swagger";
 import { Request } from "express";
 import { AuthService } from "./auth.service";
@@ -12,6 +12,11 @@ import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { Public } from "./decorators/public.decorator";
 import { CurrentUser } from "./decorators/current-user.decorator";
+
+type AuthedUser = {
+  id: string; email: string; name: string; role: string;
+  permissions: { module: string; canView: boolean; canEdit: boolean; canDelete: boolean }[];
+};
 
 @ApiTags("auth")
 @Controller("auth")
@@ -43,6 +48,19 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get("me")
+  me(@CurrentUser() user: AuthedUser) {
+    // Permissions are resolved per-request by the JWT strategy, so this always
+    // reflects the current role — no re-login needed after a role change.
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      permissions: user.permissions,
+    };
+  }
+
   @Post("logout")
   async logout(@CurrentUser() user: { id: string }) {
     await this.authService.logout(user.id);

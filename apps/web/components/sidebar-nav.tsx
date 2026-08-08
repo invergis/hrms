@@ -9,18 +9,20 @@ import {
   IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
   IconTrendingUp, IconChart, IconSettings, IconChevronDown, IconMenu, IconX,
 } from "@/components/icons";
+import { useCan } from "@/hooks/use-permissions";
 
 type NavLeaf = { href: string; label: string };
 type NavItem =
-  | { href: string; label: string; icon: React.ReactNode }
-  | { key: string; label: string; icon: React.ReactNode; children: NavLeaf[] };
+  | { href: string; label: string; icon: React.ReactNode; module: string }
+  | { key: string; label: string; icon: React.ReactNode; module: string; children: NavLeaf[] };
 
 const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: <IconDashboard /> },
-  { href: "/employees", label: "Employees", icon: <IconUser /> },
+  { href: "/dashboard", label: "Dashboard", icon: <IconDashboard />, module: "DASHBOARD" },
+  { href: "/employees", label: "Employees", icon: <IconUser />, module: "EMPLOYEES" },
   {
     key: "recruitment",
     label: "Recruitment",
+    module: "RECRUITMENT",
     icon: <IconUsers />,
     children: [
       { href: "/recruitment", label: "Dashboard" },
@@ -34,6 +36,7 @@ const NAV: NavItem[] = [
   {
     key: "bench-sales",
     label: "Bench Sales",
+    module: "BENCH_SALES",
     icon: <IconBriefcase />,
     children: [
       { href: "/bench-sales", label: "Dashboard" },
@@ -43,11 +46,11 @@ const NAV: NavItem[] = [
       { href: "/bench-sales/reports", label: "Reports" },
     ],
   },
-  { href: "/payroll", label: "Payroll", icon: <IconWallet /> },
-  { href: "/expenses", label: "Expenses", icon: <IconReceipt /> },
-  { href: "/revenue", label: "Revenue", icon: <IconTrendingUp /> },
-  { href: "/reports", label: "Reports", icon: <IconChart /> },
-  { href: "/settings", label: "Settings", icon: <IconSettings /> },
+  { href: "/payroll", label: "Payroll", icon: <IconWallet />, module: "PAYROLL" },
+  { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
+  { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
+  { href: "/reports", label: "Reports", icon: <IconChart />, module: "REPORTS" },
+  { href: "/settings", label: "Settings", icon: <IconSettings />, module: "SETTINGS" },
 ];
 
 // Group landing pages must match exactly, or every child route would also
@@ -56,6 +59,7 @@ const EXACT_ONLY = ["/recruitment", "/bench-sales"];
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
+  const { can } = useCan();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     recruitment: pathname.startsWith("/recruitment"),
@@ -103,7 +107,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
       </div>
 
       <nav className="grid gap-0.5 px-3.5 pb-3 pt-4">
-        {NAV.map((item) => {
+        {NAV.filter((item) => can(item.module)).map((item) => {
           if (!("children" in item)) {
             const active = isActive(item.href);
             return (
@@ -169,7 +173,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
               {userName ?? "Signed in"}
             </strong>
             <button
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={async () => { await signOut({ redirect: false }); window.location.href = "/login"; }}
               className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-sidebar-muted transition-colors hover:text-white"
             >
               Sign out

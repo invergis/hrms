@@ -5,6 +5,12 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 import { AppModule } from "@prisma/client";
 
+/** Permissions come from the JWT strategy, which re-reads them per request. */
+type AuthedUser = {
+  companyId: string;
+  permissions: { module: string; canView: boolean; canEdit: boolean; canDelete: boolean }[];
+};
+
 @ApiTags("dashboard")
 @Controller("dashboard")
 export class DashboardController {
@@ -12,19 +18,19 @@ export class DashboardController {
 
   @Get("summary")
   @RequirePermission(AppModule.DASHBOARD, "view")
-  summary(@CurrentUser() user: { companyId: string }) {
-    return this.dashboardService.summary(user.companyId);
+  summary(@CurrentUser() user: AuthedUser) {
+    return this.dashboardService.summary(user.companyId, user.permissions);
   }
 
   @Get("monthly-performance")
   @RequirePermission(AppModule.DASHBOARD, "view")
-  monthlyPerformance(@CurrentUser() user: { companyId: string }) {
-    return this.dashboardService.monthlyPerformance(user.companyId);
+  monthlyPerformance(@CurrentUser() user: AuthedUser) {
+    return this.dashboardService.monthlyPerformance(user.companyId, user.permissions);
   }
 
   @Get("top-performers")
   @RequirePermission(AppModule.DASHBOARD, "view")
-  topPerformers(@CurrentUser() user: { companyId: string }) {
-    return this.dashboardService.topPerformers(user.companyId);
+  topPerformers(@CurrentUser() user: AuthedUser) {
+    return this.dashboardService.topPerformers(user.companyId, user.permissions);
   }
 }
