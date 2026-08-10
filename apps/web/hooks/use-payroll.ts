@@ -108,3 +108,33 @@ export function useDeletePayroll() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll"] }),
   });
 }
+
+export interface PayPeriod {
+  key: string;
+  periodStart: string;
+  periodEnd: string;
+  count: number;
+  pending: number;
+}
+
+/** Only periods that actually have records, so the filter never comes back empty. */
+export function usePayPeriods() {
+  return useQuery({
+    queryKey: ["payroll", "periods"],
+    queryFn: () => apiFetchClient.get<PayPeriod[]>("/api/payroll/periods"),
+  });
+}
+
+export function useApprovePayroll() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      apiFetchClient.post<{ approved: number; skipped: number; totalNet: number; skippedCodes: string[] }>(
+        "/api/payroll/approve", { ids },
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["payroll"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}

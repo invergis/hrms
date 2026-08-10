@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertPayrollDto } from "./dto/payroll.dto";
@@ -51,7 +51,15 @@ export class PayrollService {
       ...(employeeId ? { employeeId } : {}),
       ...(status ? { status: status as any } : {}),
       ...(method ? { method: method as any } : {}),
-      ...(periodStart && periodEnd ? { periodStart: new Date(periodStart), periodEnd: new Date(periodEnd) } : {}),
+      // Match on a day range rather than an exact timestamp: the filter sends
+      // dates, but the stored values carry a time component, so equality
+      // matched nothing.
+      ...(periodStart && periodEnd
+        ? {
+            periodStart: { gte: new Date(`${periodStart}T00:00:00.000Z`) },
+            periodEnd: { lte: new Date(`${periodEnd}T23:59:59.999Z`) },
+          }
+        : {}),
       ...(search
         ? { OR: [{ payrollCode: { contains: search, mode: "insensitive" } }, { employee: { name: { contains: search, mode: "insensitive" } } }] }
         : {}),
@@ -87,6 +95,106 @@ export class PayrollService {
     const pending = records.filter((p) => p.status === "DRAFT" || p.status === "PENDING").length;
     const completed = records.filter((p) => p.status === "PAID").length;
     return { totalGross, totalNet, totalExpense, uniqueEmployees, pending, completed };
+  }
+
+  /**
+   * Distinct pay periods that actually have records, newest first.
+   *
+   * Derived from the data rather than generated from a calendar, so the
+   * dropdown only ever offers periods that will return something.
+   */
+  async periods(companyId: string) {
+    const rows = await this.prisma.client.payrollRecord.findMany({
+      where: { employee: { companyId } },
+      select: { periodStart: true, periodEnd: true, status: true },
+      orderBy: { periodStart: "desc" },
+    });
+
+    const byKey = new Map<string, {
+      periodStart: Date; periodEnd: Date; count: number; pending: number;
+    }>();
+
+    for (const r of rows) {
+      // Group by calendar date only. Grouping on the full timestamp produced a
+      // separate dropdown entry for every record, because rows created at
+      // different times of day carry different periodStart values.
+      const key = `${r.periodStart.toISOString().slice(0, 10)}_${r.periodEnd.toISOString().slice(0, 10)}`;
+      const entry = byKey.get(key) ?? {
+        periodStart: r.periodStart, periodEnd: r.periodEnd, count: 0, pending: 0,
+      };
+      entry.count++;
+      // Surfaced in the dropdown so a period still awaiting approval is
+      // obvious without opening it.
+      if (r.status === "PENDING" || r.status === "DRAFT") entry.pending++;
+      byKey.set(key, entry);
+    }
+
+    return [...byKey.values()].map((p) => ({
+      key: `${p.periodStart.toISOString().slice(0, 10)}_${p.periodEnd.toISOString().slice(0, 10)}`,
+      periodStart: p.periodStart,
+      periodEnd: p.periodEnd,
+      count: p.count,
+      pending: p.pending,
+    }));
+  }
+
+  /**
+   * Moves payroll from Pending or Draft to Paid.
+   *
+   * Only those two states can be approved: re-approving a Paid record would
+   * silently rewrite history, and a Cancelled one should be reopened
+   * deliberately rather than approved by accident.
+   */
+  async approve(companyId: string, actorId: string, ids: string[]) {
+    if (!ids.length) {
+      throw new BadRequestException("No payroll records were selected.");
+    }
+
+    const records = await this.prisma.client.payrollRecord.findMany({
+      where: { id: { in: ids }, employee: { companyId } },
+      include: { employee: { select: { name: true } } },
+    });
+
+    if (records.length !== ids.length) {
+      throw new NotFoundException("One or more payroll records could not be found.");
+    }
+
+    const approvable = records.filter((r) => r.status === "PENDING" || r.status === "DRAFT");
+    const skipped = records.filter((r) => r.status !== "PENDING" && r.status !== "DRAFT");
+
+    if (approvable.length === 0) {
+      throw new BadRequestException(
+        `Nothing to approve — ${skipped.length} record(s) are already ${skipped[0]?.status.toLowerCase()}.`,
+      );
+    }
+
+    // One transaction so a partial approval can't leave some of a pay run
+    // marked paid and the rest pending.
+    await this.prisma.client.$transaction(
+      approvable.map((r) =>
+        this.prisma.client.payrollRecord.update({
+          where: { id: r.id },
+          data: { status: "PAID" },
+        }),
+      ),
+    );
+
+    const total = approvable.reduce((sum, r) => sum + Number(r.netPay), 0);
+
+    await this.auditService.log({
+      companyId, userId: actorId, action: "Payroll approved", module: "Payroll",
+      details:
+        `${approvable.length} record(s) marked Paid, totalling ` +
+        `$${total.toFixed(2)} net` +
+        (skipped.length ? ` (${skipped.length} skipped — not pending)` : ""),
+    });
+
+    return {
+      approved: approvable.length,
+      skipped: skipped.length,
+      totalNet: total,
+      skippedCodes: skipped.map((r) => r.payrollCode),
+    };
   }
 
   async findOne(companyId: string, id: string) {

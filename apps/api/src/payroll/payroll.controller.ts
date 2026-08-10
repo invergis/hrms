@@ -41,6 +41,18 @@ export class PayrollController {
     return this.payrollService.summary(user.companyId);
   }
 
+  @Get("periods")
+  @RequirePermission(AppModule.PAYROLL, "view")
+  periods(@CurrentUser() user: AuthedUser) {
+    return this.payrollService.periods(user.companyId);
+  }
+
+  @Post("approve")
+  @RequirePermission(AppModule.PAYROLL, "edit")
+  approve(@CurrentUser() user: AuthedUser, @Body() body: { ids: string[] }) {
+    return this.payrollService.approve(user.companyId, user.id, body?.ids ?? []);
+  }
+
   @Get(":id")
   @RequirePermission(AppModule.PAYROLL, "view")
   findOne(@CurrentUser() user: AuthedUser, @Param("id") id: string) {

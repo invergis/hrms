@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   usePayrollList, usePayrollSummary, useCreatePayroll, useUpdatePayroll,
-  useDuplicatePayroll, useDeletePayroll, type PayrollListItem,
+  useDuplicatePayroll, useDeletePayroll, usePayPeriods, useApprovePayroll,
+  type PayrollListItem,
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog, formatEnum } from "@/components/ui";
@@ -73,9 +74,16 @@ export default function PayrollPage() {
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
   const [active, setActive] = useState<PayrollListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PayrollListItem | null>(null);
+  const [period, setPeriod] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [approveOpen, setApproveOpen] = useState(false);
   const [viewRecord, setViewRecord] = useState<PayrollListItem | null>(null);
 
-  const { data, isLoading } = usePayrollList({ search, department, status, method, sort, page, pageSize: PAGE_SIZE });
+  const { data, isLoading } = usePayrollList({ search, department, status, method, sort, page,
+    periodStart: period ? period.split("_")[0] : undefined,
+    periodEnd: period ? period.split("_")[1] : undefined, pageSize: PAGE_SIZE });
+  const { data: payPeriods } = usePayPeriods();
+  const approvePayroll = useApprovePayroll();
   const { data: summary } = usePayrollSummary();
   const createPayroll = useCreatePayroll();
   const updatePayroll = useUpdatePayroll(active?.id ?? "");
@@ -167,6 +175,25 @@ export default function PayrollPage() {
             <option value="oldest">Oldest</option>
             <option value="grossHigh">Highest gross pay</option>
             <option value="netHigh">Highest net pay</option>
+          </select>
+        </label>
+
+        <label className="filter-label flex items-center gap-2">
+          PAY PERIOD
+          <select
+            value={period}
+            onChange={(e) => { setPeriod(e.target.value); setPage(1); setSelected(new Set()); }}
+            className="input min-w-[210px]"
+          >
+            <option value="">All pay periods</option>
+            {payPeriods?.map((p) => (
+              <option key={p.key} value={p.key}>
+                {new Date(p.periodStart).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {" – "}
+                {new Date(p.periodEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                {" ("}{p.count}{p.pending > 0 ? `, ${p.pending} pending` : ""}{")"}
+              </option>
+            ))}
           </select>
         </label>
         <span className="flex-1" />
