@@ -52,14 +52,40 @@ async function proxy(req: NextRequest, { params }: { params: Promise<{ path: str
   const targetPath = path.join("/"); // already includes the leading "api" segment
   const url = `${process.env.NEXT_PUBLIC_API_URL}/${targetPath}${req.nextUrl.search}`;
 
+  const incomingType = req.headers.get("content-type") ?? "";
+  // File uploads arrive as multipart with a generated boundary. Reading them
+  // as text and re-declaring the type corrupts the body, so pass the raw
+  // stream through and let the caller's own Content-Type stand.
+  const isMultipart = incomingType.startsWith("multipart/form-data");
+
+  const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` };
+  if (!isMultipart) headers["Content-Type"] = "application/json";
+  else headers["Content-Type"] = incomingType; // keeps the boundary intact
+
+  const hasBody = !["GET", "HEAD"].includes(req.method);
+
   const res = await fetch(url, {
     method: req.method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: ["GET", "HEAD"].includes(req.method) ? undefined : await req.text(),
+    headers,
+    body: hasBody
+      ? (isMultipart ? Buffer.from(await req.arrayBuffer()) : await req.text())
+      : undefined,
   });
+
+  // Downloads and exports aren't JSON — mirror whatever the API returned
+  // rather than mislabelling a spreadsheet as application/json.
+  const responseType = res.headers.get("content-type") ?? "application/json";
+  if (!responseType.includes("application/json")) {
+    return new NextResponse(Buffer.from(await res.arrayBuffer()), {
+      status: res.status,
+      headers: {
+        "Content-Type": responseType,
+        ...(res.headers.get("content-disposition")
+          ? { "Content-Disposition": res.headers.get("content-disposition")! }
+          : {}),
+      },
+    });
+  }
 
   const body = await res.text();
   return new NextResponse(body, { status: res.status, headers: { "Content-Type": "application/json" } });

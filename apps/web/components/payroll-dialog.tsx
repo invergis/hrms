@@ -81,84 +81,84 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className={labelClass}>EMPLOYEE
-            <select className={inputClass} value={values.employeeId} onChange={set("employeeId")}>
+            <select className={inputClass} value={values.employeeId ?? ""} onChange={set("employeeId")}>
               <option value="">Select…</option>
               {employeesData?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </label>
           <label className={labelClass}>PAYROLL ID
-            <input className={inputClass} placeholder="Auto-generated if left blank" value={values.payrollCode} onChange={set("payrollCode")} />
+            <input className={inputClass} placeholder="Auto-generated if left blank" value={values.payrollCode ?? ""} onChange={set("payrollCode")} />
           </label>
           <label className={labelClass}>PAY PERIOD START
-            <input type="date" className={inputClass} value={values.periodStart} onChange={set("periodStart")} />
+            <input type="date" className={inputClass} value={values.periodStart ?? ""} onChange={set("periodStart")} />
           </label>
           <label className={labelClass}>PAY PERIOD END
-            <input type="date" className={inputClass} value={values.periodEnd} onChange={set("periodEnd")} />
+            <input type="date" className={inputClass} value={values.periodEnd ?? ""} onChange={set("periodEnd")} />
           </label>
           <label className={labelClass}>PAYROLL DATE
-            <input type="date" className={inputClass} value={values.payrollDate} onChange={set("payrollDate")} />
+            <input type="date" className={inputClass} value={values.payrollDate ?? ""} onChange={set("payrollDate")} />
           </label>
           <label className={labelClass}>DEPARTMENT
-            <select className={inputClass} value={values.department} onChange={set("department")}>
+            <select className={inputClass} value={values.department ?? ""} onChange={set("department")}>
               <option value="">Select…</option>
               {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
           <label className={labelClass}>HOURS WORKED
-            <input type="number" step="0.1" min={0} className={inputClass} value={values.hours} onChange={set("hours")} />
+            <input type="number" step="0.1" min={0} className={inputClass} value={values.hours ?? ""} onChange={set("hours")} />
           </label>
           <label className={labelClass}>OVERTIME HOURS
-            <input type="number" step="0.1" min={0} className={inputClass} value={values.overtimeHours} onChange={set("overtimeHours")} />
+            <input type="number" step="0.1" min={0} className={inputClass} value={values.overtimeHours ?? ""} onChange={set("overtimeHours")} />
           </label>
           <label className={labelClass}>HOURLY RATE
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.rate} onChange={set("rate")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.rate ?? ""} onChange={set("rate")} />
           </label>
           <label className={labelClass}>BONUS
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.bonus} onChange={set("bonus")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.bonus ?? ""} onChange={set("bonus")} />
           </label>
           <label className={labelClass}>COMMISSION
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.commission} onChange={set("commission")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.commission ?? ""} onChange={set("commission")} />
           </label>
           <label className={labelClass}>ALLOWANCE
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.allowance} onChange={set("allowance")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.allowance ?? ""} onChange={set("allowance")} />
           </label>
           <label className={labelClass}>TAX
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.tax} onChange={set("tax")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.tax ?? ""} onChange={set("tax")} />
           </label>
           <label className={labelClass}>INSURANCE
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.insurance} onChange={set("insurance")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.insurance ?? ""} onChange={set("insurance")} />
           </label>
           <label className={labelClass}>RETIREMENT
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.retirement} onChange={set("retirement")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.retirement ?? ""} onChange={set("retirement")} />
           </label>
           <label className={labelClass}>OTHER DEDUCTIONS
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.otherDeductions} onChange={set("otherDeductions")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.otherDeductions ?? ""} onChange={set("otherDeductions")} />
           </label>
           <label className={labelClass}>EMPLOYER LIABILITY
-            <input type="number" step="0.01" min={0} className={inputClass} value={values.employerLiability} onChange={set("employerLiability")} />
+            <input type="number" step="0.01" min={0} className={inputClass} value={values.employerLiability ?? ""} onChange={set("employerLiability")} />
           </label>
           <label className={labelClass}>PAYMENT METHOD
-            <select className={inputClass} value={values.method} onChange={set("method")}>
+            <select className={inputClass} value={values.method ?? ""} onChange={set("method")}>
               {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </label>
           <label className={labelClass}>STATUS
-            <select className={inputClass} value={values.status} onChange={set("status")}>
+            <select className={inputClass} value={values.status ?? ""} onChange={set("status")}>
               {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
             </select>
           </label>
           {values.method === "CHECK" && (
             <label className={labelClass}>CHECK NUMBER
-              <input className={inputClass} placeholder="e.g. 10245" value={values.checkNumber} onChange={set("checkNumber")} />
+              <input className={inputClass} placeholder="e.g. 10245" value={values.checkNumber ?? ""} onChange={set("checkNumber")} />
             </label>
           )}
           {values.method === "BANK_TRANSFER" && (
             <label className={labelClass}>BANK TRANSFER REF.
-              <input className={inputClass} placeholder="e.g. TRX-88213" value={values.bankRef} onChange={set("bankRef")} />
+              <input className={inputClass} placeholder="e.g. TRX-88213" value={values.bankRef ?? ""} onChange={set("bankRef")} />
             </label>
           )}
           <label className={`${labelClass} md:col-span-2`}>NOTES
-            <textarea className={inputClass} placeholder="Optional notes about this payroll run" value={values.notes} onChange={set("notes")} />
+            <textarea className={inputClass} placeholder="Optional notes about this payroll run" value={values.notes ?? ""} onChange={set("notes")} />
           </label>
 
           <div className="md:col-span-2 grid grid-cols-3 gap-2.5 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">

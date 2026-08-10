@@ -8,7 +8,7 @@ import {
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog, formatEnum } from "@/components/ui";
-import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrendingUp, IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh } from "@/components/icons";
+import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrendingUp, IconArrowLeft, IconDownload, IconUpload, IconPlus, IconSearch, IconRefresh } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -21,6 +21,47 @@ const METHODS = [
   { value: "BANK_TRANSFER", label: "Bank Transfer" },
 ];
 const PAGE_SIZE = 10;
+
+/**
+ * Builds the payload the API will accept.
+ *
+ * The edit dialog is seeded from the API response, which carries read-only
+ * fields (id, employee, createdAt) and computed totals (grossPay, netPay,
+ * payrollExpense) that the DTO rejects outright. Prisma also serializes
+ * Decimal columns as strings, so every numeric field has to be coerced or
+ * validation fails on "80.00" not being a number.
+ */
+function toPayrollPayload(values: any) {
+  const num = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  return {
+    payrollCode: values.payrollCode,
+    employeeId: values.employeeId,
+    department: values.department,
+    periodStart: values.periodStart,
+    periodEnd: values.periodEnd,
+    payrollDate: values.payrollDate,
+    hours: num(values.hours),
+    overtimeHours: num(values.overtimeHours),
+    rate: num(values.rate),
+    bonus: num(values.bonus),
+    commission: num(values.commission),
+    allowance: num(values.allowance),
+    tax: num(values.tax),
+    insurance: num(values.insurance),
+    retirement: num(values.retirement),
+    otherDeductions: num(values.otherDeductions),
+    employerLiability: num(values.employerLiability),
+    method: values.method,
+    checkNumber: values.checkNumber || null,
+    bankRef: values.bankRef || null,
+    status: values.status,
+    notes: values.notes || null,
+  };
+}
 
 export default function PayrollPage() {
   const [search, setSearch] = useState("");
@@ -46,9 +87,9 @@ export default function PayrollPage() {
 
   function handleSave(values: PayrollFormValues) {
     if (dialogMode === "edit" && active) {
-      updatePayroll.mutate(values, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+      updatePayroll.mutate(toPayrollPayload(values), { onSuccess: () => { setDialogMode(null); setActive(null); } });
     } else {
-      createPayroll.mutate(values, { onSuccess: () => setDialogMode(null) });
+      createPayroll.mutate(toPayrollPayload(values), { onSuccess: () => setDialogMode(null) });
     }
   }
 
@@ -71,6 +112,7 @@ export default function PayrollPage() {
           <>
             <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
             <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            <Link href="/payroll/import" className="btn-secondary"><IconUpload /> Import file</Link>
             <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add payroll</button>
           </>
         }

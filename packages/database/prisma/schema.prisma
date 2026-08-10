@@ -63,6 +63,7 @@ model Company {
   interviews        Interview[]
 
   @@map("companies")
+  payrollImports    PayrollImport[]
 }
 
 // ---------------------------------------------------------------------------
@@ -236,6 +237,7 @@ model Employee {
   consultantProfile    Consultant?  @relation("ConsultantEmployee")
   submissionsRecruited Submission[] @relation("SubmissionRecruiter")
   requirementsOwned    Requirement[] @relation("RequirementRecruiter")
+  payrollImportItems   PayrollImportItem[]
   documents            EmployeeDocument[]
   activities           EmployeeActivity[]
 
@@ -1337,4 +1339,113 @@ model EmployeeActivity {
 
   @@index([employeeId, createdAt])
   @@map("employee_activities")
+}
+
+
+// ---------------------------------------------------------------------------
+// Payroll import
+//
+// A staging area between an uploaded spreadsheet and real PayrollRecords.
+// Rows are parsed, matched and validated here first; nothing reaches
+// payroll_records until an administrator approves the batch. That keeps a bad
+// file from half-creating payroll, and leaves an audit trail of what was
+// uploaded, by whom, and what it produced.
+// ---------------------------------------------------------------------------
+
+enum PayrollImportStatus {
+  PARSING    // file received, being read
+  REVIEW     // parsed and validated, awaiting approval
+  COMMITTED  // payroll records created
+  CANCELLED  // discarded without creating anything
+  FAILED     // could not be parsed
+}
+
+enum PayrollImportRowStatus {
+  VALID
+  WARNING    // importable, but something needs a human eye
+  ERROR      // cannot be imported as-is
+  SKIPPED    // deliberately excluded by the administrator
+  IMPORTED   // committed to a PayrollRecord
+}
+
+model PayrollImport {
+  id             String              @id @default(cuid())
+  companyId      String
+  company        Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  fileName       String
+  fileSizeBytes  Int
+  s3Key          String? // set only when object storage is configured
+
+  payFrequency   String // Semimonthly, Monthly, Weekly, Biweekly
+  periodStart    DateTime
+  periodEnd      DateTime
+  checkDate      DateTime
+
+  totalRows      Int                 @default(0)
+  validRows      Int                 @default(0)
+  warningRows    Int                 @default(0)
+  errorRows      Int                 @default(0)
+
+  // Batch totals, stored so the history list doesn't have to re-sum every item.
+  totalGross     Decimal             @db.Decimal(14, 2) @default(0)
+  totalTax       Decimal             @db.Decimal(14, 2) @default(0)
+  totalDeductions Decimal            @db.Decimal(14, 2) @default(0)
+  totalNet       Decimal             @db.Decimal(14, 2) @default(0)
+  totalEmployerLiability Decimal     @db.Decimal(14, 2) @default(0)
+  totalExpense   Decimal             @db.Decimal(14, 2) @default(0)
+
+  status         PayrollImportStatus @default(REVIEW)
+  failureReason  String?
+
+  uploadedById   String?
+  uploadedByName String?
+  committedAt    DateTime?
+
+  items          PayrollImportItem[]
+
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([companyId, createdAt])
+  @@map("payroll_imports")
+}
+
+model PayrollImportItem {
+  id                String                 @id @default(cuid())
+  importId          String
+  import            PayrollImport          @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  rowNumber         Int // spreadsheet row, so an error can be traced back to the file
+
+  // Exactly as it appeared in the file, kept even after an edit so the preview
+  // can show "imported value → updated value".
+  rawName           String
+  rawDepartment     String?
+  rawPaymentDetails String?
+
+  employeeId        String?
+  employee          Employee?              @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  matchMethod       String? // employeeCode | email | name | manual
+  matchConfidence   String? // exact | strong | fuzzy
+
+  hours             Decimal                @db.Decimal(8, 2) @default(0)
+  grossPay          Decimal                @db.Decimal(12, 2) @default(0)
+  tax               Decimal                @db.Decimal(12, 2) @default(0)
+  deductions        Decimal                @db.Decimal(12, 2) @default(0)
+  netPay            Decimal                @db.Decimal(12, 2) @default(0)
+  employerLiability Decimal                @db.Decimal(12, 2) @default(0)
+  totalExpense      Decimal                @db.Decimal(12, 2) @default(0)
+
+  status            PayrollImportRowStatus @default(VALID)
+  issues            Json                   @default("[]") // [{ level, field, message }]
+  wasEdited         Boolean                @default(false)
+
+  payrollRecordId   String? // set once committed
+
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([importId, status])
+  @@map("payroll_import_items")
 }
