@@ -165,3 +165,130 @@ export function ConfirmDialog({
     </DialogShell>
   );
 }
+
+
+// ---------------------------------------------------------------------------
+// Form layout
+//
+// Every add/edit dialog previously stacked fields into two narrow columns,
+// which meant long forms scrolled for several screens while most of the
+// viewport went unused. These give a wide shell, grouped sections and a
+// responsive grid so a form of twenty fields fits on one screen.
+// ---------------------------------------------------------------------------
+
+/** Wider than DialogShell, and scrolls the body rather than the whole dialog. */
+export function FormDialog({
+  title, subtitle, onCancel, footer, children, size = "wide",
+}: {
+  title: string;
+  subtitle?: string;
+  onCancel: () => void;
+  footer: React.ReactNode;
+  children: React.ReactNode;
+  size?: "wide" | "full";
+}) {
+  const width = size === "full" ? "max-w-[1600px]" : "max-w-[1440px]";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] p-3 sm:p-4"
+      onClick={onCancel}
+    >
+      <div
+        className={`w-full ${width} overflow-hidden rounded-[16px] bg-white shadow-[0_20px_60px_rgba(13,47,74,.28)]`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-[18px]">
+          <div>
+            <h2 className="m-0 text-[17px] font-semibold tracking-[-.2px]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+          </div>
+          <button
+            onClick={onCancel}
+            aria-label="Close"
+            className="cursor-pointer border-0 bg-transparent p-1 text-[20px] leading-none text-muted transition-colors hover:text-ink"
+          >
+            ×
+          </button>
+        </header>
+
+        {/* Capped so the footer stays reachable without scrolling the page. */}
+        <div className="max-h-[calc(100vh-170px)] overflow-y-auto px-7 py-5">
+          {children}
+        </div>
+
+        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-6 py-4">
+          {footer}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** A titled group of related fields. */
+export function FormSection({
+  title, description, children, columns = 3,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  columns?: 2 | 3 | 4;
+}) {
+  const grid = {
+    2: "sm:grid-cols-2",
+    3: "sm:grid-cols-2 lg:grid-cols-3",
+    // Four across is what removes the scrolling on long forms; it only kicks
+    // in on wide screens, so narrow windows still get a readable two columns.
+    4: "sm:grid-cols-2 lg:grid-cols-4",
+  }[columns];
+
+  return (
+    <section className="mb-[18px] last:mb-0">
+      <div className="mb-2.5 border-b border-line pb-1.5">
+        <h3 className="m-0 text-[13px] font-bold uppercase tracking-[.4px] text-blue">{title}</h3>
+        {description && <p className="mt-0.5 text-[12px] text-muted">{description}</p>}
+      </div>
+      <div className={`grid grid-cols-1 gap-x-5 gap-y-3 ${grid}`}>{children}</div>
+    </section>
+  );
+}
+
+/** One labelled field. `span` widens it across the grid for long inputs. */
+export function Field({
+  label, hint, error, required, span = 1, children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  span?: 1 | 2 | 3 | 4;
+  children: React.ReactNode;
+}) {
+  const spanClass = {
+    1: "",
+    2: "sm:col-span-2",
+    3: "sm:col-span-2 lg:col-span-3",
+    4: "sm:col-span-2 lg:col-span-4",
+  }[span];
+
+  return (
+    <label className={`block ${spanClass}`}>
+      <span className="mb-1 block text-[11.5px] font-bold uppercase tracking-[.3px] text-[#526176]">
+        {label}
+        {required && <span className="ml-0.5 text-bad">*</span>}
+      </span>
+      {children}
+      {error
+        ? <span className="mt-1 block text-[11.5px] font-semibold text-bad">{error}</span>
+        : hint ? <span className="mt-1 block text-[11.5px] text-muted">{hint}</span> : null}
+    </label>
+  );
+}
+
+/** Shared control classes, so every dialog's inputs match without repetition. */
+export const formInput =
+  "w-full rounded-[8px] border border-[#dde4ee] bg-white px-[10px] py-[7px] text-[13px] text-[#263449] " +
+  "transition-colors focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#0E65A71f]";
+
+export const formCheckboxRow =
+  "flex items-center gap-2.5 rounded-[8px] border border-[#dde4ee] bg-[#fbfcfe] px-[10px] py-[7px] text-[13px]";

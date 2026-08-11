@@ -64,7 +64,7 @@ async function main() {
   // View-only roles: can see their modules but change nothing.
   const VIEW_ONLY_ROLES = new Set(["ROLE-06"]);
   const roleIdByKey: Record<string, string> = {};
-  for (const r of roleDefs) {
+  for (const r of roleSeed) {
     const role = await prisma.role.create({
       data: { companyId: company.id, name: r.name, description: r.description },
     });

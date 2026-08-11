@@ -4,28 +4,38 @@ import { useState } from "react";
 import { useEmployees } from "@/hooks/use-employees";
 import { useRecruitmentMeta, type Candidate, type CandidateStage } from "@/hooks/use-recruitment";
 import { useRequirementList } from "@/hooks/use-requirements";
+import { FormDialog, FormSection, Field, formInput, formCheckboxRow } from "@/components/ui";
 
-const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
-const EMPLOYMENT = [
-  { value: "FULL_TIME", label: "Full-time" },
-  { value: "PART_TIME", label: "Part-time" },
-  { value: "CONTRACT", label: "Contract" },
-  { value: "INTERN", label: "Intern" },
+const VISA_OPTIONS = [
+  "Citizen", "Permanent Resident", "H-1B", "L-1", "OPT / CPT", "Requires sponsorship", "Other",
 ];
 
-const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
-const labelClass = "text-[12px] font-semibold text-[#526176]";
-
-function Shell({ title, onCancel, children, footer }: { title: string; onCancel: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+/**
+ * Compact shell for the short confirm-style dialogs (move stage, hire).
+ * The long forms use FormDialog instead, which is wider and sectioned.
+ */
+function SmallShell({ title, onCancel, children, footer }: {
+  title: string; onCancel: () => void; children: React.ReactNode; footer: React.ReactNode;
+}) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] px-4 py-8">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#0d2f4a55]">
-        <div className="mb-4 flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] px-4 py-8"
+      onClick={onCancel}
+    >
+      <div
+        className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[14px] bg-white shadow-[0_20px_60px_rgba(13,47,74,.28)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-line px-6 py-[18px]">
           <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
-          <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
+          <button
+            onClick={onCancel}
+            aria-label="Close"
+            className="cursor-pointer border-0 bg-transparent px-1 text-[21px] leading-none text-muted hover:text-ink"
+          >×</button>
         </div>
-        {children}
-        <div className="mt-4 flex justify-end gap-2">{footer}</div>
+        <div className="px-6 py-5">{children}</div>
+        <div className="flex justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-6 py-4">{footer}</div>
       </div>
     </div>
   );
@@ -34,7 +44,8 @@ function Shell({ title, onCancel, children, footer }: { title: string; onCancel:
 // ---------------- Candidate dialog ----------------
 
 export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave, isPending, error }: {
-  title: string; initial?: any; defaultJobId?: string; onCancel: () => void; onSave: (v: any) => void; isPending?: boolean; error?: string;
+  title: string; initial?: any; defaultJobId?: string; onCancel: () => void;
+  onSave: (v: any) => void; isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
     candidateCode: "", requirementId: defaultJobId ?? "", name: "", email: "", phone: "", location: "",
@@ -43,79 +54,158 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
     currentSalary: 0, skills: [], tags: [], visaStatus: "", workAuthorized: false, recruiterId: "",
     ...initial,
   });
+
   const { data: requirements } = useRequirementList({ pageSize: 200 });
   const { data: meta } = useRecruitmentMeta();
   const { data: employees } = useEmployees({ pageSize: 200 });
-  const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
+
+  const set = (k: string) => (e: any) =>
+    setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
+
+  const setList = (k: string) => (e: any) =>
+    setV({ ...v, [k]: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) });
+
+  // Required fields are called out rather than leaving the disabled Save
+  // button unexplained.
+  const missing = [
+    !v.name?.trim() ? "full name" : null,
+    !v.requirementId ? "requirement" : null,
+  ].filter(Boolean);
 
   return (
-    <Shell title={title} onCancel={onCancel} footer={
-      <>
-        <button onClick={onCancel} className="btn-secondary">Cancel</button>
-        <button onClick={() => onSave(v)} disabled={isPending || !v.name || !v.requirementId} className="btn-primary disabled:opacity-60">
-          {isPending ? "Saving…" : "Save candidate"}
-        </button>
-      </>
-    }>
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className={labelClass}>FULL NAME<input className={inputClass} value={v.name} onChange={set("name")} /></label>
-        <label className={labelClass}>CANDIDATE ID<input className={inputClass} value={v.candidateCode} onChange={set("candidateCode")} placeholder="Auto-generated if blank" /></label>
-        <label className={`${labelClass} md:col-span-2`}>REQUIREMENT
-          <select className={inputClass} value={v.requirementId} onChange={set("requirementId")}>
+    <FormDialog
+      title={title}
+      subtitle="Fields marked with an asterisk are required."
+      onCancel={onCancel}
+      footer={
+        <>
+          {missing.length > 0 && (
+            <span className="mr-auto self-center text-[12.5px] text-muted">
+              Still needed: {missing.join(" and ")}
+            </span>
+          )}
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button
+            onClick={() => onSave(v)}
+            disabled={isPending || missing.length > 0}
+            className="btn-primary disabled:opacity-60"
+          >
+            {isPending ? "Saving…" : "Save candidate"}
+          </button>
+        </>
+      }
+    >
+      {error && (
+        <div className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>
+      )}
+
+      <FormSection title="Candidate" description="Who they are and what they applied for." columns={4}>
+        <Field label="Full name" required>
+          <input className={formInput} value={v.name} onChange={set("name")} placeholder="e.g. Priya Sharma" />
+        </Field>
+        <Field label="Candidate ID" hint="Generated automatically if left blank">
+          <input className={formInput} value={v.candidateCode} onChange={set("candidateCode")} />
+        </Field>
+        <Field label="Requirement" required>
+          <select className={formInput} value={v.requirementId} onChange={set("requirementId")}>
             <option value="">Select a requirement…</option>
             {requirements?.items.map((r) => (
               <option key={r.id} value={r.id}>{r.title} ({r.requirementCode})</option>
             ))}
           </select>
-        </label>
-        <label className={labelClass}>EMAIL<input type="email" className={inputClass} value={v.email ?? ""} onChange={set("email")} /></label>
-        <label className={labelClass}>PHONE<input className={inputClass} value={v.phone ?? ""} onChange={set("phone")} /></label>
-        <label className={labelClass}>LOCATION<input className={inputClass} value={v.location ?? ""} onChange={set("location")} /></label>
-        <label className={labelClass}>SOURCE
-          <select className={inputClass} value={v.source ?? ""} onChange={set("source")}>
+        </Field>
+      </FormSection>
+
+      <FormSection title="Contact" columns={4}>
+        <Field label="Email">
+          <input type="email" className={formInput} value={v.email ?? ""} onChange={set("email")} />
+        </Field>
+        <Field label="Phone">
+          <input className={formInput} value={v.phone ?? ""} onChange={set("phone")} />
+        </Field>
+        <Field label="Location">
+          <input className={formInput} value={v.location ?? ""} onChange={set("location")} placeholder="e.g. Austin, TX" />
+        </Field>
+        <Field label="LinkedIn URL">
+          <input className={formInput} value={v.linkedinUrl ?? ""} onChange={set("linkedinUrl")} />
+        </Field>
+        <Field label="Portfolio URL">
+          <input className={formInput} value={v.portfolioUrl ?? ""} onChange={set("portfolioUrl")} />
+        </Field>
+        <Field label="Source">
+          <select className={formInput} value={v.source ?? ""} onChange={set("source")}>
             <option value="">Select…</option>
             {meta?.sources.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-        </label>
-        <label className={labelClass}>CURRENT TITLE<input className={inputClass} value={v.currentTitle ?? ""} onChange={set("currentTitle")} /></label>
-        <label className={labelClass}>CURRENT EMPLOYER<input className={inputClass} value={v.currentEmployer ?? ""} onChange={set("currentEmployer")} /></label>
-        <label className={labelClass}>YEARS EXPERIENCE<input type="number" step="0.5" min={0} className={inputClass} value={v.yearsExperience ?? 0} onChange={set("yearsExperience")} /></label>
-        <label className={labelClass}>EXPECTED SALARY<input type="number" step="0.01" min={0} className={inputClass} value={v.expectedSalary ?? 0} onChange={set("expectedSalary")} /></label>
-        <label className={labelClass}>NOTICE PERIOD<input className={inputClass} value={v.noticePeriod ?? ""} onChange={set("noticePeriod")} placeholder="e.g. 30 days" /></label>
-        <label className={labelClass}>RATING (1-5)<input type="number" min={1} max={5} className={inputClass} value={v.rating ?? ""} onChange={set("rating")} /></label>
-        <label className={labelClass}>CURRENT SALARY<input type="number" step="0.01" min={0} className={inputClass} value={v.currentSalary ?? 0} onChange={set("currentSalary")} /></label>
-        <label className={labelClass}>VISA / WORK AUTHORIZATION
-          <select className={inputClass} value={v.visaStatus ?? ""} onChange={set("visaStatus")}>
-            <option value="">Select…</option>
-            {["Citizen", "Permanent Resident", "H-1B", "L-1", "OPT / CPT", "Requires sponsorship", "Other"].map((x) => <option key={x} value={x}>{x}</option>)}
-          </select>
-        </label>
-        <label className="mt-6 flex items-center gap-2 text-sm md:col-span-2">
-          <input type="checkbox" checked={!!v.workAuthorized} onChange={(e) => setV({ ...v, workAuthorized: e.target.checked })} />
-          Authorized to work without sponsorship
-        </label>
-        <label className={labelClass}>LINKEDIN URL<input className={inputClass} value={v.linkedinUrl ?? ""} onChange={set("linkedinUrl")} /></label>
-        <label className={labelClass}>PORTFOLIO URL<input className={inputClass} value={v.portfolioUrl ?? ""} onChange={set("portfolioUrl")} /></label>
-        <label className={`${labelClass} md:col-span-2`}>RECRUITER ASSIGNED
-          <select className={inputClass} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
+        </Field>
+      </FormSection>
+
+      <FormSection title="Current role" columns={4}>
+        <Field label="Current title">
+          <input className={formInput} value={v.currentTitle ?? ""} onChange={set("currentTitle")} />
+        </Field>
+        <Field label="Current employer">
+          <input className={formInput} value={v.currentEmployer ?? ""} onChange={set("currentEmployer")} />
+        </Field>
+        <Field label="Years experience">
+          <input type="number" step="0.5" min={0} className={formInput}
+            value={v.yearsExperience ?? 0} onChange={set("yearsExperience")} />
+        </Field>
+        <Field label="Notice period">
+          <input className={formInput} value={v.noticePeriod ?? ""} onChange={set("noticePeriod")} placeholder="e.g. 30 days" />
+        </Field>
+        <Field label="Rating" hint="1 to 5">
+          <input type="number" min={1} max={5} className={formInput} value={v.rating ?? ""} onChange={set("rating")} />
+        </Field>
+        <Field label="Recruiter assigned">
+          <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
             <option value="">Unassigned</option>
             {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
-        </label>
-        <label className={`${labelClass} md:col-span-2`}>SKILLS (comma-separated)
-          <input className={inputClass} value={(v.skills ?? []).join(", ")}
-            onChange={(e) => setV({ ...v, skills: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) })}
+        </Field>
+      </FormSection>
+
+      <FormSection title="Compensation & authorization" columns={4}>
+        <Field label="Current salary">
+          <input type="number" step="0.01" min={0} className={formInput}
+            value={v.currentSalary ?? 0} onChange={set("currentSalary")} />
+        </Field>
+        <Field label="Expected salary">
+          <input type="number" step="0.01" min={0} className={formInput}
+            value={v.expectedSalary ?? 0} onChange={set("expectedSalary")} />
+        </Field>
+        <Field label="Visa / work authorization">
+          <select className={formInput} value={v.visaStatus ?? ""} onChange={set("visaStatus")}>
+            <option value="">Select…</option>
+            {VISA_OPTIONS.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </Field>
+        <Field label="Sponsorship">
+          <span className={formCheckboxRow}>
+            <input
+              type="checkbox"
+              checked={!!v.workAuthorized}
+              onChange={(e) => setV({ ...v, workAuthorized: e.target.checked })}
+            />
+            Authorized to work without sponsorship
+          </span>
+        </Field>
+      </FormSection>
+
+      <FormSection title="Skills & notes" columns={2}>
+        <Field label="Skills" hint="Comma-separated">
+          <input className={formInput} value={(v.skills ?? []).join(", ")} onChange={setList("skills")}
             placeholder="e.g. React, TypeScript, PostgreSQL" />
-        </label>
-        <label className={`${labelClass} md:col-span-2`}>TAGS (comma-separated)
-          <input className={inputClass} value={(v.tags ?? []).join(", ")}
-            onChange={(e) => setV({ ...v, tags: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) })}
+        </Field>
+        <Field label="Tags" hint="Comma-separated">
+          <input className={formInput} value={(v.tags ?? []).join(", ")} onChange={setList("tags")}
             placeholder="e.g. senior, remote-ok, referral" />
-        </label>
-        <label className={`${labelClass} md:col-span-2`}>NOTES<textarea rows={3} className={inputClass} value={v.notes ?? ""} onChange={set("notes")} /></label>
-      </div>
-    </Shell>
+        </Field>
+        <Field label="Notes" span={2}>
+          <textarea rows={2} className={formInput} value={v.notes ?? ""} onChange={set("notes")} />
+        </Field>
+      </FormSection>
+    </FormDialog>
   );
 }
 
@@ -131,32 +221,41 @@ export function MoveStageDialog({ candidate, toStage, onCancel, onConfirm, isPen
   const isReject = toStage === "REJECTED";
 
   return (
-    <Shell title={isReject ? "Reject candidate" : `Move to ${toStage}`} onCancel={onCancel} footer={
-      <>
-        <button onClick={onCancel} className="btn-secondary">Cancel</button>
-        <button
-          onClick={() => onConfirm({ toStage, note: note || undefined, rejectedReason: isReject ? reason : undefined })}
-          disabled={isPending || (isReject && !reason.trim())}
-          className={`btn px-4 text-white disabled:opacity-60 ${isReject ? "bg-bad" : "bg-blue hover:bg-blue-dark"}`}
-        >
-          {isPending ? "Saving…" : isReject ? "Reject" : "Move"}
-        </button>
-      </>
-    }>
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <p className="text-sm text-slate-600">
-        Move <b>{candidate.name}</b> from {candidate.stage} to {toStage}.
-      </p>
-      {isReject ? (
-        <label className={`${labelClass} mt-4 block`}>REASON FOR REJECTION
-          <textarea rows={3} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required" />
-        </label>
-      ) : (
-        <label className={`${labelClass} mt-4 block`}>NOTE (OPTIONAL)
-          <textarea rows={3} className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+    <SmallShell
+      title={isReject ? "Reject candidate" : `Move to ${toStage}`}
+      onCancel={onCancel}
+      footer={
+        <>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button
+            onClick={() => onConfirm({ toStage, note: note || undefined, rejectedReason: isReject ? reason : undefined })}
+            disabled={isPending || (isReject && !reason.trim())}
+            className={`btn px-4 text-white disabled:opacity-60 ${isReject ? "bg-bad" : "bg-blue hover:bg-blue-dark"}`}
+          >
+            {isPending ? "Saving…" : isReject ? "Reject" : "Move"}
+          </button>
+        </>
+      }
+    >
+      {error && (
+        <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>
       )}
-    </Shell>
+      <p className="text-[13.5px] text-[#526176]">
+        Move <b className="text-ink">{candidate.name}</b> from {candidate.stage} to {toStage}.
+      </p>
+
+      <div className="mt-4">
+        <Field label={isReject ? "Reason for rejection" : "Note"} required={isReject}
+          hint={isReject ? undefined : "Optional — shown in the candidate's history"}>
+          <textarea
+            rows={3}
+            className={formInput}
+            value={isReject ? reason : note}
+            onChange={(e) => (isReject ? setReason(e.target.value) : setNote(e.target.value))}
+          />
+        </Field>
+      </div>
+    </SmallShell>
   );
 }
 
@@ -175,28 +274,48 @@ export function HireDialog({ candidate, onCancel, onConfirm, isPending, error }:
   });
 
   return (
-    <Shell title="Hire candidate" onCancel={onCancel} footer={
-      <>
-        <button onClick={onCancel} className="btn-secondary">Cancel</button>
-        <button
-          onClick={() => onConfirm(v)}
-          disabled={isPending || !v.employeeCode.trim() || !v.startDate}
-          className="btn bg-good text-white disabled:opacity-60"
-        >
-          {isPending ? "Hiring…" : "Confirm hire"}
-        </button>
-      </>
-    }>
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <p className="text-sm text-slate-600">
-        This creates an employee record for <b>{candidate.name}</b> and marks the candidate as Hired.
+    <SmallShell
+      title="Hire candidate"
+      onCancel={onCancel}
+      footer={
+        <>
+          <button onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button
+            onClick={() => onConfirm(v)}
+            disabled={isPending || !v.employeeCode.trim() || !v.startDate}
+            className="btn bg-good text-white disabled:opacity-60"
+          >
+            {isPending ? "Hiring…" : "Confirm hire"}
+          </button>
+        </>
+      }
+    >
+      {error && (
+        <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>
+      )}
+      <p className="text-[13.5px] text-[#526176]">
+        This creates an employee record for <b className="text-ink">{candidate.name}</b> and marks
+        the candidate as Hired.
       </p>
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className={labelClass}>EMPLOYEE ID<input className={inputClass} value={v.employeeCode} onChange={(e) => setV({ ...v, employeeCode: e.target.value })} placeholder="e.g. INV-109" /></label>
-        <label className={labelClass}>START DATE<input type="date" className={inputClass} value={v.startDate} onChange={(e) => setV({ ...v, startDate: e.target.value })} /></label>
-        <label className={labelClass}>JOB TITLE<input className={inputClass} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
-        <label className={labelClass}>ANNUAL SALARY<input type="number" step="0.01" min={0} className={inputClass} value={v.annualSalary} onChange={(e) => setV({ ...v, annualSalary: Number(e.target.value) })} /></label>
+
+      <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+        <Field label="Employee ID" required>
+          <input className={formInput} value={v.employeeCode}
+            onChange={(e) => setV({ ...v, employeeCode: e.target.value })} placeholder="e.g. INV-109" />
+        </Field>
+        <Field label="Start date" required>
+          <input type="date" className={formInput} value={v.startDate}
+            onChange={(e) => setV({ ...v, startDate: e.target.value })} />
+        </Field>
+        <Field label="Job title">
+          <input className={formInput} value={v.title}
+            onChange={(e) => setV({ ...v, title: e.target.value })} />
+        </Field>
+        <Field label="Annual salary">
+          <input type="number" step="0.01" min={0} className={formInput} value={v.annualSalary}
+            onChange={(e) => setV({ ...v, annualSalary: Number(e.target.value) })} />
+        </Field>
       </div>
-    </Shell>
+    </SmallShell>
   );
 }
