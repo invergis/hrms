@@ -198,7 +198,7 @@ export function FormDialog({
         className={`w-full ${width} overflow-hidden rounded-[16px] bg-white shadow-[0_20px_60px_rgba(13,47,74,.28)]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-[18px]">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-3">
           <div>
             <h2 className="m-0 text-[17px] font-semibold tracking-[-.2px]">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
@@ -213,11 +213,11 @@ export function FormDialog({
         </header>
 
         {/* Capped so the footer stays reachable without scrolling the page. */}
-        <div className="max-h-[calc(100vh-170px)] overflow-y-auto px-7 py-5">
+        <div className="max-h-[calc(100vh-150px)] overflow-y-auto px-6 py-4">
           {children}
         </div>
 
-        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-6 py-4">
+        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-6 py-3">
           {footer}
         </footer>
       </div>
@@ -243,12 +243,12 @@ export function FormSection({
   }[columns];
 
   return (
-    <section className="mb-[18px] last:mb-0">
-      <div className="mb-2.5 border-b border-line pb-1.5">
-        <h3 className="m-0 text-[13px] font-bold uppercase tracking-[.4px] text-blue">{title}</h3>
-        {description && <p className="mt-0.5 text-[12px] text-muted">{description}</p>}
+    <section className="mb-3 last:mb-0">
+      <div className="mb-2 flex items-center gap-3">
+        <h3 className="m-0 shrink-0 text-[11px] font-bold uppercase tracking-[.5px] text-blue">{title}</h3>
+        <span className="h-px flex-1 bg-line" />
       </div>
-      <div className={`grid grid-cols-1 gap-x-5 gap-y-3 ${grid}`}>{children}</div>
+      <div className={`grid grid-cols-1 gap-x-4 gap-y-2.5 ${grid}`}>{children}</div>
     </section>
   );
 }
@@ -273,22 +273,22 @@ export function Field({
 
   return (
     <label className={`block ${spanClass}`}>
-      <span className="mb-1 block text-[11.5px] font-bold uppercase tracking-[.3px] text-[#526176]">
+      <span className="mb-[3px] block text-[10.5px] font-bold uppercase tracking-[.3px] text-[#526176]">
         {label}
         {required && <span className="ml-0.5 text-bad">*</span>}
       </span>
       {children}
-      {error
-        ? <span className="mt-1 block text-[11.5px] font-semibold text-bad">{error}</span>
-        : hint ? <span className="mt-1 block text-[11.5px] text-muted">{hint}</span> : null}
+      {/* Hints are folded into the placeholder where possible; showing them
+          under every field added a row each and defeated the compact layout. */}
+      {error && <span className="mt-[3px] block text-[11px] font-semibold text-bad">{error}</span>}
     </label>
   );
 }
 
 /** Shared control classes, so every dialog's inputs match without repetition. */
 export const formInput =
-  "w-full rounded-[8px] border border-[#dde4ee] bg-white px-[10px] py-[7px] text-[13px] text-[#263449] " +
+  "w-full rounded-[8px] border border-[#dde4ee] bg-white px-[10px] py-[6px] text-[12.5px] text-[#263449] " +
   "transition-colors focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#0E65A71f]";
 
 export const formCheckboxRow =
-  "flex items-center gap-2.5 rounded-[8px] border border-[#dde4ee] bg-[#fbfcfe] px-[10px] py-[7px] text-[13px]";
+  "flex items-center gap-2.5 rounded-[8px] border border-[#dde4ee] bg-[#fbfcfe] px-[10px] py-[6px] text-[12.5px]";
