@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, EXPENSE_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -204,8 +206,8 @@ export default function ExpensesPage() {
           initial={dialogMode === "edit" && active ? { ...(active as any), amount: Number(active.amount), expenseDate: active.expenseDate.slice(0, 10) } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v: ExpenseFormValues) => {
-            if (dialogMode === "edit" && active) updateExpense.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createExpense.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateExpense.mutate(buildPayload(v, EXPENSE_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createExpense.mutate(buildPayload(v, EXPENSE_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createExpense.isPending || updateExpense.isPending}
           error={(createExpense.error as Error)?.message || (updateExpense.error as Error)?.message}

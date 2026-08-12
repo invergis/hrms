@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, SUBMISSION_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -276,8 +278,8 @@ export default function SubmissionsPage() {
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateSubmission.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createSubmission.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateSubmission.mutate(buildPayload(v, SUBMISSION_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createSubmission.mutate(buildPayload(v, SUBMISSION_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createSubmission.isPending || updateSubmission.isPending}
           error={(createSubmission.error as Error)?.message || (updateSubmission.error as Error)?.message}

@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, CANDIDATE_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -134,8 +136,8 @@ function CandidatesView() {
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateCandidate.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createCandidate.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateCandidate.mutate(buildPayload(v, CANDIDATE_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createCandidate.mutate(buildPayload(v, CANDIDATE_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createCandidate.isPending || updateCandidate.isPending}
           error={(createCandidate.error as Error)?.message || (updateCandidate.error as Error)?.message}

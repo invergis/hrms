@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, CONSULTANT_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -319,8 +321,8 @@ export default function ConsultantsPage() {
           initial={dialogMode === "edit" && active ? toFormValues(active) : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateConsultant.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createConsultant.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateConsultant.mutate(buildPayload(v, CONSULTANT_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createConsultant.mutate(buildPayload(v, CONSULTANT_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createConsultant.isPending || updateConsultant.isPending}
           error={(createConsultant.error as Error)?.message || (updateConsultant.error as Error)?.message}

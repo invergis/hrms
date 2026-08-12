@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, CLIENT_PAYLOAD, VENDOR_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -136,8 +138,8 @@ function VendorsTab() {
           initial={dialogMode === "edit" ? active : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateVendor.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createVendor.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateVendor.mutate(buildPayload(v, VENDOR_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createVendor.mutate(buildPayload(v, VENDOR_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createVendor.isPending || updateVendor.isPending}
           error={(createVendor.error as Error)?.message || (updateVendor.error as Error)?.message}
@@ -236,8 +238,8 @@ function ClientsTab() {
           initial={dialogMode === "edit" ? active : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateClient.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createClient.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateClient.mutate(buildPayload(v, CLIENT_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createClient.mutate(buildPayload(v, CLIENT_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createClient.isPending || updateClient.isPending}
           error={(createClient.error as Error)?.message || (updateClient.error as Error)?.message}

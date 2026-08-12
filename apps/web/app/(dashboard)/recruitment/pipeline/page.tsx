@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, CANDIDATE_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -127,7 +129,7 @@ function PipelineView() {
           title="Add candidate"
           defaultJobId={jobFilter || undefined}
           onCancel={() => setAddOpen(false)}
-          onSave={(v) => createCandidate.mutate(v, { onSuccess: () => setAddOpen(false) })}
+          onSave={(v) => createCandidate.mutate(buildPayload(v, CANDIDATE_PAYLOAD) as any, { onSuccess: () => setAddOpen(false) })}
           isPending={createCandidate.isPending}
           error={(createCandidate.error as Error)?.message}
         />

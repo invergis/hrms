@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, INTERVIEW_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -215,8 +217,8 @@ function ListView() {
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateInterview.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createInterview.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateInterview.mutate(buildPayload(v, INTERVIEW_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createInterview.mutate(buildPayload(v, INTERVIEW_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createInterview.isPending || updateInterview.isPending}
           error={(createInterview.error as Error)?.message || (updateInterview.error as Error)?.message}

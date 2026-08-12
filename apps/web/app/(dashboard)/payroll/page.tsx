@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, PAYROLL_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -22,47 +24,6 @@ const METHODS = [
   { value: "BANK_TRANSFER", label: "Bank Transfer" },
 ];
 const PAGE_SIZE = 10;
-
-/**
- * Builds the payload the API will accept.
- *
- * The edit dialog is seeded from the API response, which carries read-only
- * fields (id, employee, createdAt) and computed totals (grossPay, netPay,
- * payrollExpense) that the DTO rejects outright. Prisma also serializes
- * Decimal columns as strings, so every numeric field has to be coerced or
- * validation fails on "80.00" not being a number.
- */
-function toPayrollPayload(values: any) {
-  const num = (v: unknown) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : 0;
-  };
-
-  return {
-    payrollCode: values.payrollCode,
-    employeeId: values.employeeId,
-    department: values.department,
-    periodStart: values.periodStart,
-    periodEnd: values.periodEnd,
-    payrollDate: values.payrollDate,
-    hours: num(values.hours),
-    overtimeHours: num(values.overtimeHours),
-    rate: num(values.rate),
-    bonus: num(values.bonus),
-    commission: num(values.commission),
-    allowance: num(values.allowance),
-    tax: num(values.tax),
-    insurance: num(values.insurance),
-    retirement: num(values.retirement),
-    otherDeductions: num(values.otherDeductions),
-    employerLiability: num(values.employerLiability),
-    method: values.method,
-    checkNumber: values.checkNumber || null,
-    bankRef: values.bankRef || null,
-    status: values.status,
-    notes: values.notes || null,
-  };
-}
 
 export default function PayrollPage() {
   const [search, setSearch] = useState("");
@@ -95,9 +56,9 @@ export default function PayrollPage() {
 
   function handleSave(values: PayrollFormValues) {
     if (dialogMode === "edit" && active) {
-      updatePayroll.mutate(toPayrollPayload(values), { onSuccess: () => { setDialogMode(null); setActive(null); } });
+      updatePayroll.mutate(buildPayload(values, PAYROLL_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
     } else {
-      createPayroll.mutate(toPayrollPayload(values), { onSuccess: () => setDialogMode(null) });
+      createPayroll.mutate(buildPayload(values, PAYROLL_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
     }
   }
 

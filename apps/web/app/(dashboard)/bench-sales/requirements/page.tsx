@@ -1,5 +1,7 @@
 "use client";
 
+import { buildPayload, REQUIREMENT_PAYLOAD } from "@/lib/build-payload";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -154,8 +156,8 @@ export default function RequirementsPage() {
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v) => {
-            if (dialogMode === "edit" && active) updateReq.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createReq.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateReq.mutate(buildPayload(v, REQUIREMENT_PAYLOAD) as any, { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createReq.mutate(buildPayload(v, REQUIREMENT_PAYLOAD) as any, { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createReq.isPending || updateReq.isPending}
           error={(createReq.error as Error)?.message || (updateReq.error as Error)?.message}
