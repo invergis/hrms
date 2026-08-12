@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { DialogShell, formatEnum } from "@/components/ui";
+import { FormDialog, FormSection, Field, formInput, DialogShell, formatEnum } from "@/components/ui";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients, useRequirements } from "@/hooks/use-bench-partners";
 import { useEmployees } from "@/hooks/use-employees";
 import { useSubmissions, type Submission } from "@/hooks/use-submissions";
 
-const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+const inputClass = formInput;
 const labelClass = "text-[12px] font-semibold text-[#526176]";
 
 export const SUBMISSION_STATUSES = [
@@ -40,12 +40,11 @@ const TIME_ZONES = [
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
 
-function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
-  return <label className={`${labelClass} ${wide ? "md:col-span-2" : ""}`}>{label}{children}</label>;
-}
+// ---------------------------------------------------------------- Submission
 
 export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, error }: {
-  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void; isPending?: boolean; error?: string;
+  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void;
+  isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
     consultantId: "", requirementId: "", clientId: "", vendorId: "", primeVendorId: "", recruiterId: "",
@@ -81,12 +80,15 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   const marginPct = Number(v.billRate) > 0 ? (margin / Number(v.billRate)) * 100 : 0;
 
   return (
-    <DialogShell
+    <FormDialog
       title={title}
+      subtitle="Who is being submitted, to whom, and on what terms."
       onCancel={onCancel}
-      wide
       footer={
         <>
+          {!v.consultantId && (
+            <span className="mr-auto self-center text-[12.5px] text-muted">Select a consultant to continue</span>
+          )}
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button onClick={() => onSave(v)} disabled={isPending || !v.consultantId} className="btn-primary disabled:opacity-60">
             {isPending ? "Saving…" : "Save submission"}
@@ -94,10 +96,11 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
         </>
       }
     >
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Field label="CONSULTANT">
-          <select className={inputClass} value={v.consultantId} onChange={set("consultantId")}>
+      {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+
+      <FormSection title="Submission" columns={4}>
+        <Field label="Consultant" required>
+          <select className={formInput} value={v.consultantId} onChange={set("consultantId")}>
             <option value="">Select…</option>
             {consultants?.items.map((c) => (
               <option key={c.id} value={c.id}>
@@ -106,79 +109,87 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
             ))}
           </select>
         </Field>
-        <Field label="SUBMISSION DATE">
-          <input type="date" className={inputClass} value={v.submissionDate ?? ""} onChange={set("submissionDate")} />
-        </Field>
-        <Field label="REQUIREMENT" wide>
-          <select className={inputClass} value={v.requirementId ?? ""} onChange={onRequirementChange}>
+        <Field label="Requirement" hint="Fills client and vendor" span={2}>
+          <select className={formInput} value={v.requirementId ?? ""} onChange={onRequirementChange}>
             <option value="">None</option>
             {requirements?.items.map((r) => (
               <option key={r.id} value={r.id}>{r.requirementCode} — {r.title}</option>
             ))}
           </select>
         </Field>
-        <Field label="CLIENT">
-          <select className={inputClass} value={v.clientId ?? ""} onChange={set("clientId")}>
+        <Field label="Submission date">
+          <input type="date" className={formInput} value={v.submissionDate ?? ""} onChange={set("submissionDate")} />
+        </Field>
+      </FormSection>
+
+      <FormSection title="Parties" columns={4}>
+        <Field label="Client">
+          <select className={formInput} value={v.clientId ?? ""} onChange={set("clientId")}>
             <option value="">None</option>
             {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Field>
-        <Field label="VENDOR">
-          <select className={inputClass} value={v.vendorId ?? ""} onChange={set("vendorId")}>
+        <Field label="Vendor">
+          <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
             <option value="">None</option>
             {vendors?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        <Field label="PRIME VENDOR">
-          <select className={inputClass} value={v.primeVendorId ?? ""} onChange={set("primeVendorId")}>
+        <Field label="Prime vendor">
+          <select className={formInput} value={v.primeVendorId ?? ""} onChange={set("primeVendorId")}>
             <option value="">None</option>
             {vendors?.items.filter((x) => x.isPrimeVendor).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        <Field label="RECRUITER">
-          <select className={inputClass} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
+        <Field label="Recruiter">
+          <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
             <option value="">Unassigned</option>
             {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </Field>
-        <Field label="SUBMITTED RATE (/hr)">
-          <input type="number" step="0.01" min={0} className={inputClass} value={v.submittedRate ?? 0} onChange={set("submittedRate")} />
+      </FormSection>
+
+      <FormSection title="Rates & status" columns={4}>
+        <Field label="Submitted rate" hint="Per hour">
+          <input type="number" step="0.01" min={0} className={formInput} value={v.submittedRate ?? 0} onChange={set("submittedRate")} />
         </Field>
-        <Field label="STATUS">
-          <select className={inputClass} value={v.status} onChange={set("status")}>
+        <Field label="Bill rate" hint="Charged to client">
+          <input type="number" step="0.01" min={0} className={formInput} value={v.billRate ?? 0} onChange={set("billRate")} />
+        </Field>
+        <Field label="Pay rate" hint="Paid to consultant">
+          <input type="number" step="0.01" min={0} className={formInput} value={v.payRate ?? 0} onChange={set("payRate")} />
+        </Field>
+        <Field label="Margin" hint="Bill minus pay">
+          {/* Live, so a rate can be judged before saving. */}
+          <div className="flex items-baseline gap-2 rounded-[8px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-[10px] py-[5px]">
+            <span className={`text-[15px] font-bold ${margin < 0 ? "text-bad" : "text-good"}`}>{money(margin)}</span>
+            <span className={`text-[12px] ${margin < 0 ? "text-bad" : "text-muted"}`}>{marginPct.toFixed(1)}%</span>
+          </div>
+        </Field>
+        <Field label="Status">
+          <select className={formInput} value={v.status} onChange={set("status")}>
             {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
           </select>
         </Field>
-        <Field label="BILL RATE (/hr)">
-          <input type="number" step="0.01" min={0} className={inputClass} value={v.billRate ?? 0} onChange={set("billRate")} />
+        <Field label="Follow-up date">
+          <input type="date" className={formInput} value={v.followUpDate ?? ""} onChange={set("followUpDate")} />
         </Field>
-        <Field label="PAY RATE (/hr)">
-          <input type="number" step="0.01" min={0} className={inputClass} value={v.payRate ?? 0} onChange={set("payRate")} />
+        <Field label="Submitted to" span={2}>
+          <input className={formInput} value={v.submissionEmail ?? ""} onChange={set("submissionEmail")}
+            placeholder="Email address it was sent to" />
         </Field>
-        <Field label="FOLLOW-UP DATE">
-          <input type="date" className={inputClass} value={v.followUpDate ?? ""} onChange={set("followUpDate")} />
-        </Field>
-        <Field label="SUBMISSION EMAIL" wide>
-          <input className={inputClass} value={v.submissionEmail ?? ""} onChange={set("submissionEmail")} placeholder="Who it was sent to" />
-        </Field>
-        <Field label="NOTES" wide>
-          <textarea rows={3} className={inputClass} value={v.notes ?? ""} onChange={set("notes")} />
-        </Field>
+      </FormSection>
 
-        <div className="md:col-span-2 grid grid-cols-2 gap-3 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
-          <div>
-            <span className="block text-[11px] font-bold uppercase text-muted">Margin per hour</span>
-            <span className={`mt-1 block text-[16px] font-bold ${margin < 0 ? "text-bad" : "text-good"}`}>{money(margin)}</span>
-          </div>
-          <div>
-            <span className="block text-[11px] font-bold uppercase text-muted">Margin %</span>
-            <span className={`mt-1 block text-[16px] font-bold ${margin < 0 ? "text-bad" : ""}`}>{marginPct.toFixed(1)}%</span>
-          </div>
-        </div>
-      </div>
-    </DialogShell>
+      <FormSection title="Notes" columns={2}>
+        <Field label="Notes" span={2}>
+          <textarea rows={2} className={formInput} value={v.notes ?? ""} onChange={set("notes")} />
+        </Field>
+      </FormSection>
+    </FormDialog>
   );
 }
+
+// ---------------------------------------------------------------- Move status
 
 export function MoveStatusDialog({ current, submissionCode, onCancel, onConfirm, isPending }: {
   current: string; submissionCode: string; onCancel: () => void;
@@ -200,15 +211,16 @@ export function MoveStatusDialog({ current, submissionCode, onCancel, onConfirm,
         </>
       }
     >
-      <Field label="NEW STATUS">
-        <select className={inputClass} value={toStatus} onChange={(e) => setToStatus(e.target.value)}>
+      <Field label="New status">
+        <select className={formInput} value={toStatus} onChange={(e) => setToStatus(e.target.value)}>
           {SUBMISSION_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
         </select>
       </Field>
-      <label className={`${labelClass} mt-4 block`}>
-        NOTE (OPTIONAL)
-        <textarea rows={3} className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Recorded on the status timeline" />
-      </label>
+      <div className="mt-4">
+        <Field label="Note" hint="Recorded on the status timeline">
+          <textarea rows={3} className={formInput} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
       <p className="mt-3 rounded-lg bg-[#f6f8fc] px-3 py-2.5 text-[12px] text-muted">
         The consultant's marketing status updates automatically to match where this submission sits in the pipeline.
       </p>
@@ -216,8 +228,11 @@ export function MoveStatusDialog({ current, submissionCode, onCancel, onConfirm,
   );
 }
 
+// ---------------------------------------------------------------- Interview
+
 export function InterviewDialog({ title, initial, onCancel, onSave, isPending, error }: {
-  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void; isPending?: boolean; error?: string;
+  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void;
+  isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
     consultantId: "", submissionId: "", requirementId: "", vendorId: "", clientId: "",
@@ -248,30 +263,41 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
     });
   }
 
+  const missing = [
+    !v.consultantId ? "consultant" : null,
+    !v.scheduledAt ? "date and time" : null,
+  ].filter(Boolean);
+
   return (
-    <DialogShell
+    <FormDialog
       title={title}
+      subtitle="Schedule the round and record who is involved."
       onCancel={onCancel}
-      wide
       footer={
         <>
+          {missing.length > 0 && (
+            <span className="mr-auto self-center text-[12.5px] text-muted">
+              Still needed: {missing.join(" and ")}
+            </span>
+          )}
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
-          <button onClick={() => onSave(v)} disabled={isPending || !v.consultantId || !v.scheduledAt} className="btn-primary disabled:opacity-60">
+          <button onClick={() => onSave(v)} disabled={isPending || missing.length > 0} className="btn-primary disabled:opacity-60">
             {isPending ? "Saving…" : "Save interview"}
           </button>
         </>
       }
     >
-      {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Field label="CONSULTANT">
-          <select className={inputClass} value={v.consultantId} onChange={set("consultantId")}>
+      {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+
+      <FormSection title="Who" columns={4}>
+        <Field label="Consultant" required>
+          <select className={formInput} value={v.consultantId} onChange={set("consultantId")}>
             <option value="">Select…</option>
             {consultants?.items.map((c) => <option key={c.id} value={c.id}>{c.fullName}</option>)}
           </select>
         </Field>
-        <Field label="LINKED SUBMISSION">
-          <select className={inputClass} value={v.submissionId ?? ""} onChange={onSubmissionChange} disabled={!v.consultantId}>
+        <Field label="Linked submission" hint={v.consultantId ? "Fills client and vendor" : "Select a consultant first"}>
+          <select className={formInput} value={v.submissionId ?? ""} onChange={onSubmissionChange} disabled={!v.consultantId}>
             <option value="">None</option>
             {submissions?.items.map((s) => (
               <option key={s.id} value={s.id}>
@@ -280,61 +306,72 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
             ))}
           </select>
         </Field>
-        <Field label="CLIENT">
-          <select className={inputClass} value={v.clientId ?? ""} onChange={set("clientId")}>
+        <Field label="Client">
+          <select className={formInput} value={v.clientId ?? ""} onChange={set("clientId")}>
             <option value="">None</option>
             {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Field>
-        <Field label="VENDOR">
-          <select className={inputClass} value={v.vendorId ?? ""} onChange={set("vendorId")}>
+        <Field label="Vendor">
+          <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
             <option value="">None</option>
             {vendors?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        <Field label="ROUND">
-          <input type="number" min={1} className={inputClass} value={v.round} onChange={set("round")} />
+      </FormSection>
+
+      <FormSection title="Schedule" columns={4}>
+        <Field label="Date & time" required>
+          <input type="datetime-local" className={formInput} value={v.scheduledAt ?? ""} onChange={set("scheduledAt")} />
         </Field>
-        <Field label="INTERVIEW TYPE">
-          <select className={inputClass} value={v.interviewType} onChange={set("interviewType")}>
+        <Field label="Time zone">
+          <select className={formInput} value={v.timeZone} onChange={set("timeZone")}>
+            {TIME_ZONES.map((z) => <option key={z} value={z}>{z.replace("_", " ")}</option>)}
+          </select>
+        </Field>
+        <Field label="Duration" hint="Minutes">
+          <input type="number" min={15} step={15} className={formInput} value={v.durationMins} onChange={set("durationMins")} />
+        </Field>
+        <Field label="Round">
+          <input type="number" min={1} className={formInput} value={v.round} onChange={set("round")} />
+        </Field>
+      </FormSection>
+
+      <FormSection title="Format" columns={4}>
+        <Field label="Interview type">
+          <select className={formInput} value={v.interviewType} onChange={set("interviewType")}>
             {INTERVIEW_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </Field>
-        <Field label="DATE & TIME">
-          <input type="datetime-local" className={inputClass} value={v.scheduledAt ?? ""} onChange={set("scheduledAt")} />
+        <Field label="Interviewer">
+          <input className={formInput} value={v.interviewerName ?? ""} onChange={set("interviewerName")} />
         </Field>
-        <Field label="TIME ZONE">
-          <select className={inputClass} value={v.timeZone} onChange={set("timeZone")}>
-            {TIME_ZONES.map((z) => <option key={z} value={z}>{formatEnum(z)}</option>)}
-          </select>
+        <Field label="Meeting link" span={2}>
+          <input className={formInput} value={v.meetingLink ?? ""} onChange={set("meetingLink")} placeholder="Zoom / Teams / Meet URL" />
         </Field>
-        <Field label="DURATION (MINUTES)">
-          <input type="number" min={15} step={15} className={inputClass} value={v.durationMins} onChange={set("durationMins")} />
-        </Field>
-        <Field label="INTERVIEWER">
-          <input className={inputClass} value={v.interviewerName ?? ""} onChange={set("interviewerName")} />
-        </Field>
-        <Field label="MEETING LINK" wide>
-          <input className={inputClass} value={v.meetingLink ?? ""} onChange={set("meetingLink")} placeholder="Zoom / Teams / Meet URL" />
-        </Field>
-        <Field label="RESULT">
-          <select className={inputClass} value={v.result} onChange={set("result")}>
+      </FormSection>
+
+      <FormSection title="Outcome" columns={4}>
+        <Field label="Result">
+          <select className={formInput} value={v.result} onChange={set("result")}>
             {INTERVIEW_RESULTS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </Field>
-        <Field label="NEXT ROUND DATE">
-          <input type="date" className={inputClass} value={v.nextRoundDate ?? ""} onChange={set("nextRoundDate")} />
+        <Field label="Next round date">
+          <input type="date" className={formInput} value={v.nextRoundDate ?? ""} onChange={set("nextRoundDate")} />
         </Field>
-        <Field label="FEEDBACK" wide>
-          <textarea rows={3} className={inputClass} value={v.feedback ?? ""} onChange={set("feedback")} />
+        <Field label="Feedback" span={2}>
+          <textarea rows={2} className={formInput} value={v.feedback ?? ""} onChange={set("feedback")} />
         </Field>
-        <Field label="RECRUITER NOTES" wide>
-          <textarea rows={2} className={inputClass} value={v.recruiterNotes ?? ""} onChange={set("recruiterNotes")} />
+        <Field label="Recruiter notes" span={4}>
+          <textarea rows={2} className={formInput} value={v.recruiterNotes ?? ""} onChange={set("recruiterNotes")} />
         </Field>
-      </div>
-    </DialogShell>
+      </FormSection>
+    </FormDialog>
   );
 }
+
+// ---------------------------------------------------------------- Result
 
 export function InterviewResultDialog({ interviewCode, current, onCancel, onConfirm, isPending }: {
   interviewCode: string; current: string; onCancel: () => void;
@@ -354,7 +391,12 @@ export function InterviewResultDialog({ interviewCode, current, onCancel, onConf
         <>
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
-            onClick={() => onConfirm({ result, feedback: feedback || undefined, recruiterNotes: recruiterNotes || undefined, nextRoundDate: nextRoundDate || undefined })}
+            onClick={() => onConfirm({
+              result,
+              feedback: feedback || undefined,
+              recruiterNotes: recruiterNotes || undefined,
+              nextRoundDate: nextRoundDate || undefined,
+            })}
             disabled={isPending}
             className="btn-primary disabled:opacity-60"
           >
@@ -363,29 +405,30 @@ export function InterviewResultDialog({ interviewCode, current, onCancel, onConf
         </>
       }
     >
-      <Field label="RESULT">
-        <select className={inputClass} value={result} onChange={(e) => setResult(e.target.value)}>
-          {INTERVIEW_RESULTS.filter((r) => r.value !== "PENDING").map((r) => (
-            <option key={r.value} value={r.value}>{r.label}</option>
-          ))}
-        </select>
-      </Field>
-      {result === "NEXT_ROUND" && (
-        <label className={`${labelClass} mt-4 block`}>
-          NEXT ROUND DATE
-          <input type="date" className={inputClass} value={nextRoundDate} onChange={(e) => setNextRoundDate(e.target.value)} />
-        </label>
-      )}
-      <label className={`${labelClass} mt-4 block`}>
-        FEEDBACK
-        <textarea rows={3} className={inputClass} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Client or vendor feedback" />
-      </label>
-      <label className={`${labelClass} mt-4 block`}>
-        RECRUITER NOTES
-        <textarea rows={2} className={inputClass} value={recruiterNotes} onChange={(e) => setRecruiterNotes(e.target.value)} />
-      </label>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Result">
+          <select className={formInput} value={result} onChange={(e) => setResult(e.target.value)}>
+            {INTERVIEW_RESULTS.filter((r) => r.value !== "PENDING").map((r) => (
+              <option key={r.value} value={r.value}>{r.label}</option>
+            ))}
+          </select>
+        </Field>
+        {result === "NEXT_ROUND" && (
+          <Field label="Next round date">
+            <input type="date" className={formInput} value={nextRoundDate} onChange={(e) => setNextRoundDate(e.target.value)} />
+          </Field>
+        )}
+        <Field label="Feedback" hint="Client or vendor feedback" span={2}>
+          <textarea rows={2} className={formInput} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+        </Field>
+        <Field label="Recruiter notes" span={2}>
+          <textarea rows={2} className={formInput} value={recruiterNotes} onChange={(e) => setRecruiterNotes(e.target.value)} />
+        </Field>
+      </div>
+
       <p className="mt-3 rounded-lg bg-[#f6f8fc] px-3 py-2.5 text-[12px] text-muted">
-        Recording a result also advances the linked submission — Selected moves it to Selected, Rejected closes it out.
+        Recording a result also advances the linked submission — Selected moves it forward,
+        Rejected closes it out.
       </p>
     </DialogShell>
   );
