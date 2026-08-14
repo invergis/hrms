@@ -30,8 +30,8 @@ export class RecruitmentController {
 
   @Get("summary")
   @RequirePermission(AppModule.RECRUITMENT, "view")
-  summary(@CurrentUser() user: AuthedUser) {
-    return this.recruitmentService.jobSummary(user.companyId);
+  summary(@CurrentUser() user: AuthedUser, @Query("days") days?: string) {
+    return this.recruitmentService.jobSummary(user.companyId, days ? parseInt(days, 10) : undefined);
   }
 
   // ---- Candidates ----
@@ -188,7 +188,7 @@ export class RecruitmentController {
   // ---- Analytics dashboard ----
   @Get("analytics")
   @RequirePermission(AppModule.RECRUITMENT, "view")
-  analytics(@CurrentUser() user: AuthedUser) {
-    return this.analyticsService.dashboard(user.companyId);
+  analytics(@CurrentUser() user: AuthedUser, @Query("days") days?: string) {
+    return this.analyticsService.dashboard(user.companyId, days ? parseInt(days, 10) : undefined);
   }
 }

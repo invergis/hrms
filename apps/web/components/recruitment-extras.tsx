@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import {
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, LabelList,
+} from "recharts";
 import { useEmployees } from "@/hooks/use-employees";
-import { Metric, Panel, Avatar, DialogShell } from "@/components/ui";
-import { IconChart, IconTrendingUp, IconFileText, IconDollar, IconCalendar } from "@/components/icons";
+import { Metric, Avatar, DialogShell } from "@/components/ui";
+import { IconTrendingUp, IconFileText, IconCalendar } from "@/components/icons";
 import {
   useTasks, useTaskSummary, useCreateTask, useCompleteTask, useDeleteTask,
   useCandidates, useRecruitmentAnalytics,
@@ -180,159 +183,182 @@ function TaskDialog({ onCancel, onSave, isPending }: { onCancel: () => void; onS
 
 // ============================ ANALYTICS ============================
 
-export function AnalyticsView() {
-  const { data, isLoading } = useRecruitmentAnalytics();
+// Fixed categorical order, matching the app's existing brand tokens — never
+// cycled or generated, so a source's color stays stable across renders.
+const SOURCE_COLORS = ["#0E65A7", "#3d92d4", "#26a774", "#a96808", "#93a3b8"];
 
-  if (isLoading || !data) return <div className="py-8 text-center text-muted">Loading analytics…</div>;
+function AnalyticsSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="panel h-[290px] animate-pulse p-[18px]">
+            <div className="mb-4 h-4 w-40 rounded bg-[#eef2f7]" />
+            <div className="h-[220px] rounded bg-[#f5f7fb]" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="panel h-[260px] animate-pulse p-[18px]">
+            <div className="mb-4 h-4 w-32 rounded bg-[#eef2f7]" />
+            <div className="h-[190px] rounded bg-[#f5f7fb]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-  const pct = (n: number | null) => n === null ? "—" : `${n.toFixed(0)}%`;
-  const days = (n: number | null) => n === null ? "—" : `${n.toFixed(0)} days`;
+export function AnalyticsView({ days }: { days?: number }) {
+  const { data, isLoading, isError, refetch, isRefetching } = useRecruitmentAnalytics(days);
+
+  if (isLoading) return <AnalyticsSkeleton />;
+
+  if (isError || !data) {
+    return (
+      <div className="panel flex flex-col items-center gap-3 p-10 text-center">
+        <h2 className="panel-title">Unable to load recruitment dashboard</h2>
+        <p className="text-muted">Please try again.</p>
+        <button onClick={() => refetch()} disabled={isRefetching} className="btn-primary disabled:opacity-60">
+          {isRefetching ? "Retrying…" : "Retry"}
+        </button>
+      </div>
+    );
+  }
+
+  const totalSourced = data.sourcePerformance.reduce((s, r) => s + r.total, 0);
+  const topSources = data.sourcePerformance.slice(0, 4);
+  const otherTotal = data.sourcePerformance.slice(4).reduce((s, r) => s + r.total, 0);
+  const donutData = otherTotal > 0 ? [...topSources, { source: "Others", total: otherTotal }] : topSources;
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Median time to hire" tone="blue" icon={<IconChart size={20} />}
-          value={days(data.timeToHire.medianDays)} note={`Based on ${data.timeToHire.sampleSize} hire(s)`} />
-        <Metric label="Offer acceptance" tone="green" icon={<IconTrendingUp size={20} />}
-          value={pct(data.offerAcceptance.acceptanceRate)}
-          note={`${data.offerAcceptance.accepted} of ${data.offerAcceptance.offersMade} offers`} good />
-        <Metric label="Requirements closed" tone="slate" icon={<IconFileText size={20} />}
-          value={data.positions.closed} note="Filled or cancelled" />
-        <Metric label="Cost per hire" tone="slate" icon={<IconDollar size={20} />}
-          value="—" note="Recruitment spend not tracked" />
-      </section>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card title="Candidates by stage">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data.candidatesByStage}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="stage" tickLine={false} axisLine={false} fontSize={11} />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="count" name="Candidates" fill="#0E65A7" radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card title="Hiring funnel">
-          {data.funnel.every((f) => f.count === 0) ? (
-            <p className="py-8 text-center text-muted">No pipeline data yet.</p>
+          {data.candidatesByStage.every((s) => s.count === 0) ? (
+            <p className="py-16 text-center text-muted">No candidate data available.</p>
           ) : (
-            <div className="space-y-2 py-2">
-              {data.funnel.map((f) => {
-                const max = Math.max(...data.funnel.map((x) => x.count), 1);
-                return (
-                  <div key={f.stage}>
-                    <div className="flex justify-between text-xs">
-                      <span>{f.stage}</span>
-                      <span className="text-slate-500">
-                        {f.count}{f.conversionFromPrevious !== null && ` · ${f.conversionFromPrevious.toFixed(0)}% from previous`}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-5 rounded bg-slate-100">
-                      <div className="h-5 rounded bg-blue" style={{ width: `${(f.count / max) * 100}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
-
-        <Card title="Monthly hiring trend">
-          {data.monthlyTrend.length === 0 ? (
-            <p className="py-8 text-center text-muted">No trend data yet.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={data.monthlyTrend}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                <Tooltip />
-                <Legend />
-                <Line type="monotone" dataKey="applications" name="Applications" stroke="#0E65A7" strokeWidth={2} />
-                <Line type="monotone" dataKey="hires" name="Hires" stroke="#26a774" strokeWidth={2} />
-              </LineChart>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={data.candidatesByStage} margin={{ top: 20, left: -20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
+                <XAxis dataKey="stage" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
+                <Tooltip cursor={{ fill: "#f5f7fb" }} contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
+                <Bar dataKey="count" name="Candidates" fill="#0E65A7" radius={[4, 4, 0, 0]} maxBarSize={48}>
+                  <LabelList dataKey="count" position="top" fontSize={12} fontWeight={600} fill="#172033" />
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           )}
         </Card>
 
-        <Card title="Source performance">
-          {data.sourcePerformance.length === 0 ? (
-            <p className="py-8 text-center text-muted">No source data yet.</p>
+        <Card title="Monthly hiring trend">
+          {data.monthlyHiringTrend.every((m) => m.hires === 0) ? (
+            <p className="py-16 text-center text-muted">No pipeline data yet.</p>
           ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="text-left">Source</th>
-                  <th className="text-right">Total</th>
-                  <th className="text-right">Hired</th>
-                  <th className="text-right">Hire rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.sourcePerformance.map((s) => (
-                  <tr key={s.source} >
-                    <td >{s.source}</td>
-                    <td className="text-right">{s.total}</td>
-                    <td className="text-right">{s.hired}</td>
-                    <td className="text-right">{s.hireRate.toFixed(0)}%</td>
-                  </tr>
+            <ResponsiveContainer width="100%" height={240}>
+              <LineChart data={data.monthlyHiringTrend} margin={{ top: 20, left: -20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
+                <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
+                <Line type="monotone" dataKey="hires" name="Hires" stroke="#0E65A7" strokeWidth={2.5} dot={{ r: 4, fill: "#0E65A7" }} activeDot={{ r: 6 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card title="Source performance">
+          {donutData.length === 0 ? (
+            <p className="py-14 text-center text-muted">No source data yet.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="relative h-[160px] w-[160px] shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={donutData} dataKey="total" nameKey="source" innerRadius={52} outerRadius={76} strokeWidth={2} stroke="#fff">
+                      {donutData.map((d, i) => <Cell key={d.source} fill={SOURCE_COLORS[i % SOURCE_COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number, name: string) => [`${value} (${((value / totalSourced) * 100).toFixed(0)}%)`, name]}
+                      contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-[20px] font-bold leading-none">{totalSourced}</span>
+                  <span className="mt-1 text-[10px] font-semibold uppercase tracking-[.3px] text-muted">Candidates</span>
+                </div>
+              </div>
+              <ul className="min-w-[140px] flex-1 space-y-2">
+                {donutData.map((d, i) => (
+                  <li key={d.source} className="flex items-center justify-between gap-2 text-[12.5px]">
+                    <span className="flex items-center gap-2 truncate">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SOURCE_COLORS[i % SOURCE_COLORS.length] }} />
+                      <span className="truncate">{d.source}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold text-[#334966]">
+                      {((d.total / totalSourced) * 100).toFixed(0)}% <span className="font-normal text-muted">({d.total})</span>
+                    </span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+            </div>
           )}
         </Card>
 
-        <Card title="Recruiter performance">
+        <Card
+          title="Recruiter performance"
+          action={<Link href="/recruitment/candidates" className="btn-link text-[12.5px]">Manage recruiters</Link>}
+        >
           {data.recruiterPerformance.length === 0 ? (
-            <p className="py-6 text-center text-muted">
-              No recruiters assigned yet — set "Recruiter assigned" on candidates to populate this.
-            </p>
+            <div className="py-8 text-center">
+              <p className="font-semibold">No recruiters assigned yet</p>
+              <p className="mt-1 text-[12.5px] text-muted">Assign recruiters to candidates to populate performance data.</p>
+            </div>
           ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="text-left">Recruiter</th>
-                  <th className="text-right">Assigned</th>
-                  <th className="text-right">In pipeline</th>
-                  <th className="text-right">Hired</th>
-                  <th className="text-right">Hire rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recruiterPerformance.map((r) => (
-                  <tr key={r.recruiterId} >
-                    <td >{r.name}</td>
-                    <td className="text-right">{r.assigned}</td>
-                    <td className="text-right">{r.inPipeline}</td>
-                    <td className="text-right">{r.hired}</td>
-                    <td className="text-right">{r.hireRate.toFixed(0)}%</td>
+            <div className="overflow-x-auto">
+              <table className="data-table text-[12.5px]">
+                <thead>
+                  <tr>
+                    <th className="text-left">Recruiter</th>
+                    <th className="text-right">Candidates</th>
+                    <th className="text-right">Interviews</th>
+                    <th className="text-right">Placements</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.recruiterPerformance.map((r) => (
+                    <tr key={r.recruiterId}>
+                      <td className="font-medium">{r.name}</td>
+                      <td className="text-right">{r.candidates}</td>
+                      <td className="text-right">{r.interviewed}</td>
+                      <td className="text-right">{r.placements}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 
         <Card title="Offer outcomes">
-          <div className="grid grid-cols-3 gap-3 py-4 text-center">
+          <div className="grid grid-cols-3 gap-3 py-3 text-center">
             <div>
-              <div className="text-2xl font-bold">{data.offerAcceptance.offersMade}</div>
-              <div className="text-[12px] text-muted">Offers made</div>
+              <div className="text-[26px] font-bold leading-none text-blue">{data.offerOutcomes.offersMade}</div>
+              <div className="mt-1.5 text-[12px] text-muted">Offers made</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-good">{data.offerAcceptance.accepted}</div>
-              <div className="text-[12px] text-muted">Accepted</div>
+              <div className="text-[26px] font-bold leading-none text-good">{data.offerOutcomes.accepted}</div>
+              <div className="mt-1.5 text-[12px] text-muted">Accepted</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-bad">{data.offerAcceptance.declined}</div>
-              <div className="text-[12px] text-muted">Declined</div>
+              <div className="text-[26px] font-bold leading-none text-bad">{data.offerOutcomes.declined}</div>
+              <div className="mt-1.5 text-[12px] text-muted">Declined</div>
             </div>
-          </div>
-          <div className="border-t border-line pt-3 text-center">
-            Average time to hire: <b>{days(data.timeToHire.averageDays)}</b>
           </div>
         </Card>
       </div>
@@ -340,10 +366,13 @@ export function AnalyticsView() {
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="panel p-[18px]">
-      <h2 className="panel-title mb-3">{title}</h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="panel-title">{title}</h2>
+        {action}
+      </div>
       {children}
     </div>
   );

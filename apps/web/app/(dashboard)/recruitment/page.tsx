@@ -1,22 +1,54 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRecruitmentSummary } from "@/hooks/use-recruitment";
 import { AnalyticsView } from "@/components/recruitment-extras";
 import { RecruitmentTabs } from "@/components/recruitment-tabs";
-import { PageHeader, Metric } from "@/components/ui";
-import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
+import { RecruitmentKpiGrid } from "@/components/recruitment-kpi";
+import { PageHeader } from "@/components/ui";
+import { IconCalendar } from "@/components/icons";
+
+const DATE_RANGES = [
+  { days: 7, label: "Last 7 days" },
+  { days: 30, label: "Last 30 days" },
+  { days: 90, label: "Last 90 days" },
+];
+
+function formatRangeLabel(days: number) {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - (days - 1));
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  const startFmt = start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: sameMonth ? undefined : "numeric" });
+  const endFmt = end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return `${startFmt} – ${endFmt}`;
+}
 
 export default function RecruitmentDashboard() {
-  const { data } = useRecruitmentSummary();
+  const [days, setDays] = useState(7);
+  const { data } = useRecruitmentSummary(days);
+  const rangeLabel = useMemo(() => formatRangeLabel(days), [days]);
 
   return (
     <div>
       <PageHeader
         title="Recruitment"
-        subtitle="Requirements, candidates, and placements across your client base."
+        subtitle="Overview of your recruitment activities and key metrics."
         actions={
           <>
+            <label className="flex items-center gap-2 rounded-[9px] border border-[#dde4ee] bg-white px-2.5 py-[7px] text-[12.5px] font-semibold text-[#526176]">
+              <IconCalendar size={15} className="text-muted" />
+              <select
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                aria-label="Date range"
+                className="cursor-pointer bg-transparent focus:outline-none"
+              >
+                {DATE_RANGES.map((r) => <option key={r.days} value={r.days}>{r.label}</option>)}
+              </select>
+              <span className="hidden text-muted sm:inline">· {rangeLabel}</span>
+            </label>
             <Link href="/recruitment/requirements" className="btn-secondary">Requirements →</Link>
             <Link href="/recruitment/pipeline" className="btn-primary">Open pipeline</Link>
           </>
@@ -25,16 +57,9 @@ export default function RecruitmentDashboard() {
 
       <RecruitmentTabs />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="Active requirements" tone="blue" icon={<IconBriefcase size={20} />} value={data?.activeRequirements ?? "…"} note="Open for sourcing" />
-        <Metric label="Open positions" tone="blue" icon={<IconBriefcase size={20} />} value={data?.openPositions ?? "…"} note="Seats to fill" />
-        <Metric label="Candidates" tone="blue" icon={<IconUsers size={20} />} value={data?.totalCandidates ?? "…"} note={data ? `${data.inPipeline} in pipeline` : ""} />
-        <Metric label="Vendors" tone="blue" icon={<IconUsers size={20} />} value={data?.vendors ?? "…"} note="Active partners" />
-        <Metric label="Clients" tone="blue" icon={<IconUsers size={20} />} value={data?.clients ?? "…"} note="Active accounts" />
-        <Metric label="Placements" tone="blue" icon={<IconChart size={20} />} value={data?.placements ?? "…"} note="Candidates hired" good />
-      </section>
+      <RecruitmentKpiGrid data={data} days={days} />
 
-      <AnalyticsView />
+      <AnalyticsView days={days} />
     </div>
   );
 }

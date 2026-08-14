@@ -14,26 +14,65 @@ export class RecruitmentService {
   // ---------------- Job postings ----------------
 
   /** Recruitment dashboard cards. Requirements replaced job postings as the
-   *  primary unit, so counts come from Requirement/Vendor/Client now. */
-  async jobSummary(companyId: string) {
+   *  primary unit, so counts come from Requirement/Vendor/Client now.
+   *  `windowDays` sizes the trend comparison window (dashboard date filter);
+   *  it never changes the headline totals themselves, only the "vs prior
+   *  period" deltas underneath them. */
+  async jobSummary(companyId: string, windowDays = 7) {
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+    const priorStart = new Date(now.getTime() - windowDays * 2 * 24 * 60 * 60 * 1000);
+    const inWindow = (d: Date) => d >= windowStart;
+    const inPriorWindow = (d: Date) => d >= priorStart && d < windowStart;
+    // No baseline to compare against — reporting a % here would be a fabricated number.
+    const trend = (curr: number, prev: number) => ({
+      current: curr,
+      previous: prev,
+      pctChange: prev === 0 ? null : ((curr - prev) / prev) * 100,
+    });
+
     const [requirements, candidates, vendors, clients] = await Promise.all([
-      this.prisma.client.requirement.findMany({ where: { companyId }, select: { status: true, positions: true } }),
-      this.prisma.client.candidate.findMany({ where: { companyId }, select: { stage: true } }),
-      this.prisma.client.vendor.count({ where: { companyId, status: "ACTIVE" } }),
-      this.prisma.client.client.count({ where: { companyId, status: "ACTIVE" } }),
+      this.prisma.client.requirement.findMany({ where: { companyId }, select: { status: true, positions: true, receivedDate: true } }),
+      this.prisma.client.candidate.findMany({ where: { companyId }, select: { stage: true, appliedDate: true, stageUpdatedAt: true } }),
+      this.prisma.client.vendor.findMany({ where: { companyId, status: "ACTIVE" }, select: { createdAt: true } }),
+      this.prisma.client.client.findMany({ where: { companyId, status: "ACTIVE" }, select: { createdAt: true } }),
     ]);
 
     const activeReqs = requirements.filter((r) => ["OPEN", "SUBMITTED"].includes(r.status));
+
+    const reqsWindow = requirements.filter((r) => inWindow(r.receivedDate));
+    const reqsPriorWindow = requirements.filter((r) => inPriorWindow(r.receivedDate));
+    const candsWindow = candidates.filter((c) => inWindow(c.appliedDate));
+    const candsPriorWindow = candidates.filter((c) => inPriorWindow(c.appliedDate));
+    const hiredWindow = candidates.filter((c) => c.stage === "HIRED" && inWindow(c.stageUpdatedAt));
+    const hiredPriorWindow = candidates.filter((c) => c.stage === "HIRED" && inPriorWindow(c.stageUpdatedAt));
+    const vendorsWindow = vendors.filter((v) => inWindow(v.createdAt));
+    const vendorsPriorWindow = vendors.filter((v) => inPriorWindow(v.createdAt));
+    const clientsWindow = clients.filter((c) => inWindow(c.createdAt));
+    const clientsPriorWindow = clients.filter((c) => inPriorWindow(c.createdAt));
 
     return {
       activeRequirements: activeReqs.length,
       openPositions: activeReqs.reduce((sum, r) => sum + r.positions, 0),
       totalCandidates: candidates.length,
-      vendors,
-      clients,
+      vendors: vendors.length,
+      clients: clients.length,
       placements: candidates.filter((c) => c.stage === "HIRED").length,
       // Retained for the pipeline view.
       inPipeline: candidates.filter((c) => !["HIRED", "REJECTED"].includes(c.stage)).length,
+      // New activity in the selected window vs the window before it.
+      // pctChange is null when there's no prior-period baseline to compare against.
+      trends: {
+        activeRequirements: trend(reqsWindow.length, reqsPriorWindow.length),
+        openPositions: trend(
+          reqsWindow.reduce((s, r) => s + r.positions, 0),
+          reqsPriorWindow.reduce((s, r) => s + r.positions, 0),
+        ),
+        candidates: trend(candsWindow.length, candsPriorWindow.length),
+        vendors: trend(vendorsWindow.length, vendorsPriorWindow.length),
+        clients: trend(clientsWindow.length, clientsPriorWindow.length),
+        placements: trend(hiredWindow.length, hiredPriorWindow.length),
+      },
     };
   }
 

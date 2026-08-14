@@ -166,3 +166,30 @@ export const IconDollar = ({ className, size = 18 }: IconProps) => (
     <circle cx="12" cy="12" r="10" /><path d="M12 6v12M14.5 9.5a2.5 2.5 0 0 0-2.5-1.5c-1.4 0-2.5.9-2.5 2s1.1 2 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2a2.5 2.5 0 0 1-2.5-1.5" />
   </svg>
 );
+
+export const IconClipboard = ({ className, size = 18 }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <rect x="4" y="4" width="16" height="18" rx="2" /><rect x="8.5" y="2" width="7" height="4" rx="1.2" />
+    <path d="M8 12h8M8 16h5" />
+  </svg>
+);
+
+export const IconHandshake = ({ className, size = 18 }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <path d="M2 12l5-4 4 3 3-3 4 4" /><path d="M2 12l3 6 5 2 3-2" /><path d="M22 12l-3 6-5 2" />
+    <path d="M11 11l-3 4 3 3 3-3-2-3" />
+  </svg>
+);
+
+export const IconAward = ({ className, size = 18 }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="8" r="6" /><path d="M8.5 13.5L7 22l5-3 5 3-1.5-8.5" />
+  </svg>
+);
+
+export const IconBuilding = ({ className, size = 18 }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <rect x="4" y="2" width="16" height="20" rx="1.5" /><path d="M9 22v-4h6v4" />
+    <path d="M8 6h1M12 6h1M16 6h1M8 10h1M12 10h1M16 10h1M8 14h1M12 14h1M16 14h1" />
+  </svg>
+);

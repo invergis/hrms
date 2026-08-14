@@ -44,13 +44,25 @@ export function useRecruitmentMeta() {
   });
 }
 
-export function useRecruitmentSummary() {
+export interface RecruitmentSummary {
+  activeRequirements: number;
+  openPositions: number;
+  totalCandidates: number;
+  vendors: number;
+  clients: number;
+  placements: number;
+  inPipeline: number;
+  /** New activity, last 7 days vs the 7 days before. pctChange is null with no baseline yet. */
+  trends: Record<
+    "activeRequirements" | "openPositions" | "candidates" | "vendors" | "clients" | "placements",
+    { current: number; previous: number; pctChange: number | null }
+  >;
+}
+
+export function useRecruitmentSummary(days?: number) {
   return useQuery({
-    queryKey: ["recruitment", "summary"],
-    queryFn: () => apiFetchClient.get<{
-      activeRequirements: number; openPositions: number; totalCandidates: number;
-      vendors: number; clients: number; placements: number; inPipeline: number;
-    }>("/api/recruitment/summary"),
+    queryKey: ["recruitment", "summary", days],
+    queryFn: () => apiFetchClient.get<RecruitmentSummary>(`/api/recruitment/summary${buildQuery({ days })}`),
   });
 }
 
@@ -205,19 +217,16 @@ export function useDeleteTask() {
 
 // ---- Analytics ----
 export interface RecruitmentAnalytics {
-  positions: { open: number; closed: number; onHold: number; draft: number; totalOpenings: number };
   candidatesByStage: { stage: string; count: number }[];
-  funnel: { stage: string; count: number; conversionFromPrevious: number | null }[];
-  timeToHire: { averageDays: number | null; medianDays: number | null; sampleSize: number };
-  offerAcceptance: { offersMade: number; accepted: number; declined: number; acceptanceRate: number | null };
-  sourcePerformance: { source: string; total: number; hired: number; inPipeline: number; hireRate: number }[];
-  recruiterPerformance: { recruiterId: string; name: string; assigned: number; hired: number; inPipeline: number; hireRate: number }[];
-  monthlyTrend: { month: string; label: string; applications: number; hires: number }[];
+  offerOutcomes: { offersMade: number; accepted: number; declined: number };
+  sourcePerformance: { source: string; total: number }[];
+  recruiterPerformance: { recruiterId: string; name: string; candidates: number; interviewed: number; placements: number }[];
+  monthlyHiringTrend: { month: string; hires: number }[];
 }
 
-export function useRecruitmentAnalytics() {
+export function useRecruitmentAnalytics(days?: number) {
   return useQuery({
-    queryKey: ["recruitment", "analytics"],
-    queryFn: () => apiFetchClient.get<RecruitmentAnalytics>("/api/recruitment/analytics"),
+    queryKey: ["recruitment", "analytics", days],
+    queryFn: () => apiFetchClient.get<RecruitmentAnalytics>(`/api/recruitment/analytics${buildQuery({ days })}`),
   });
 }
