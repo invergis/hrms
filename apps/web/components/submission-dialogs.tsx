@@ -47,7 +47,7 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
-    consultantId: "", requirementId: "", clientId: "", vendorId: "", primeVendorId: "", recruiterId: "",
+    consultantId: "", requirementId: "", clientName: "", vendorName: "", recruiterId: "",
     submissionDate: new Date().toISOString().slice(0, 10),
     submittedRate: 0, billRate: 0, payRate: 0,
     submissionEmail: "", notes: "", followUpDate: "", status: "SUBMITTED",
@@ -71,8 +71,9 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
     setV({
       ...v,
       requirementId: reqId,
-      clientId: req?.client?.id ?? v.clientId,
-      vendorId: req?.vendor?.id ?? v.vendorId,
+      // Prefill from the requirement so a submission inherits its partners.
+      clientName: req?.clientName ?? req?.client?.name ?? v.clientName,
+      vendorName: req?.vendor?.name ?? v.vendorName,
     });
   }
 
@@ -123,23 +124,13 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
       </FormSection>
 
       <FormSection title="Parties" columns={4}>
-        <Field label="Client">
-          <select className={formInput} value={v.clientId ?? ""} onChange={set("clientId")}>
-            <option value="">None</option>
-            {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+        <Field label="Client" hint="Typed per submission">
+          <input className={formInput} value={v.clientName ?? ""} onChange={set("clientName")}
+            placeholder="e.g. Northwind Retail" />
         </Field>
-        <Field label="Vendor">
-          <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
-            <option value="">None</option>
-            {vendors?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Prime vendor">
-          <select className={formInput} value={v.primeVendorId ?? ""} onChange={set("primeVendorId")}>
-            <option value="">None</option>
-            {vendors?.items.filter((x) => x.isPrimeVendor).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+        <Field label="Vendor" hint="Typed per submission">
+          <input className={formInput} value={v.vendorName ?? ""} onChange={set("vendorName")}
+            placeholder="e.g. TechBridge Staffing" />
         </Field>
         <Field label="Recruiter">
           <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
@@ -237,7 +228,7 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
   isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
-    consultantId: "", submissionId: "", requirementId: "", vendorId: "", clientId: "",
+    consultantId: "", submissionId: "", requirementId: "", vendorName: "", clientName: "",
     round: 1, interviewType: "VIDEO", timeZone: "America/Los_Angeles",
     scheduledAt: "", durationMins: 60, interviewerName: "", meetingLink: "",
     feedback: "", result: "PENDING", recruiterNotes: "", nextRoundDate: "",
@@ -259,8 +250,8 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
     setV({
       ...v,
       submissionId: subId,
-      clientId: sub?.client?.id ?? v.clientId,
-      vendorId: sub?.vendor?.id ?? v.vendorId,
+      clientName: sub?.clientName ?? v.clientName,
+      vendorName: sub?.vendorName ?? v.vendorName,
       requirementId: sub?.requirement?.id ?? v.requirementId,
     });
   }
@@ -308,17 +299,11 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
             ))}
           </select>
         </Field>
-        <Field label="Client">
-          <select className={formInput} value={v.clientId ?? ""} onChange={set("clientId")}>
-            <option value="">None</option>
-            {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+        <Field label="Client" hint="Typed per interview">
+          <input className={formInput} value={v.clientName ?? ""} onChange={set("clientName")} />
         </Field>
-        <Field label="Vendor">
-          <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
-            <option value="">None</option>
-            {vendors?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+        <Field label="Vendor" hint="Typed per interview">
+          <input className={formInput} value={v.vendorName ?? ""} onChange={set("vendorName")} />
         </Field>
       </FormSection>
 

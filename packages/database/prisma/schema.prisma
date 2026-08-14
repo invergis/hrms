@@ -954,6 +954,7 @@ model Requirement {
   client          Client?           @relation(fields: [clientId], references: [id])
   vendorId        String?
   vendor          Vendor?           @relation(fields: [vendorId], references: [id])
+  clientName      String?
   location        String?
   workMode        String? // Remote / Hybrid / Onsite
   duration        String?
@@ -1180,6 +1181,8 @@ model Submission {
   client         Client?          @relation(fields: [clientId], references: [id])
   vendorId       String?
   vendor         Vendor?          @relation("SubmissionVendor", fields: [vendorId], references: [id])
+  clientName     String?
+  vendorName     String?
   primeVendorId  String?
   primeVendor    Vendor?          @relation("SubmissionPrimeVendor", fields: [primeVendorId], references: [id])
   recruiterId    String?
@@ -1272,6 +1275,8 @@ model Interview {
   vendor         Vendor?         @relation(fields: [vendorId], references: [id])
   clientId       String?
   client         Client?         @relation(fields: [clientId], references: [id])
+  clientName     String?
+  vendorName     String?
 
   round          Int             @default(1)
   interviewType  InterviewType   @default(VIDEO)

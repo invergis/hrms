@@ -10,6 +10,10 @@ export class UpsertSubmissionDto {
   @ApiPropertyOptional() @IsOptional() @IsString() clientId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() vendorId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() primeVendorId?: string;
+  // Typed names — bench sales partners are recorded per submission
+  // rather than maintained as records.
+  @ApiPropertyOptional() @IsOptional() @IsString() clientName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() vendorName?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() recruiterId?: string;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) submittedRate?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) billRate?: number;
@@ -32,6 +36,8 @@ export class UpsertInterviewDto {
   @ApiPropertyOptional() @IsOptional() @IsString() requirementId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() vendorId?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() clientId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() clientName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() vendorName?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) round?: number;
   @ApiProperty({ enum: InterviewType }) @IsEnum(InterviewType) interviewType!: InterviewType;
   @ApiPropertyOptional() @IsOptional() @IsString() timeZone?: string;
