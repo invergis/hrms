@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useEmployees } from "@/hooks/use-employees";
+import { useRecruiters } from "@/hooks/use-recruiters";
 import { useRecruitmentMeta, type Candidate, type CandidateStage } from "@/hooks/use-recruitment";
 import { useRequirementList } from "@/hooks/use-requirements";
 import { FormDialog, FormSection, Field, formInput, formCheckboxRow } from "@/components/ui";
@@ -57,7 +57,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
 
   const { data: requirements } = useRequirementList({ pageSize: 200 });
   const { data: meta } = useRecruitmentMeta();
-  const { data: employees } = useEmployees({ pageSize: 200 });
+  const { data: recruiters } = useRecruiters();
 
   const set = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
@@ -160,7 +160,9 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
         <Field label="Recruiter assigned">
           <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
             <option value="">Unassigned</option>
-            {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {recruiters?.map((r) => (
+              <option key={r.id} value={r.id}>{r.name} — {r.role}</option>
+            ))}
           </select>
         </Field>
       </FormSection>

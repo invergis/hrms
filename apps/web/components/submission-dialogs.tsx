@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FormDialog, FormSection, Field, formInput, DialogShell, formatEnum } from "@/components/ui";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients, useRequirements } from "@/hooks/use-bench-partners";
-import { useEmployees } from "@/hooks/use-employees";
+import { useRecruiters } from "@/hooks/use-recruiters";
 import { useSubmissions, type Submission } from "@/hooks/use-submissions";
 
 const inputClass = formInput;
@@ -58,7 +58,7 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
   const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
   const { data: requirements } = useRequirements({ pageSize: 200 });
-  const { data: employees } = useEmployees({ pageSize: 200 });
+  const { data: recruiters } = useRecruiters();
 
   const set = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
@@ -144,7 +144,9 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
         <Field label="Recruiter">
           <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
             <option value="">Unassigned</option>
-            {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {recruiters?.map((r) => (
+              <option key={r.id} value={r.id}>{r.name} — {r.role}</option>
+            ))}
           </select>
         </Field>
       </FormSection>

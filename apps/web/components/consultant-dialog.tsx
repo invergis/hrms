@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FormDialog, FormSection, Field, formInput, formCheckboxRow } from "@/components/ui";
-import { useEmployees } from "@/hooks/use-employees";
+import { useRecruiters } from "@/hooks/use-recruiters";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
 
 export const MARKETING_STATUSES = ["ACTIVE", "HOLD", "MARKETING", "SUBMITTED", "INTERVIEW", "OFFERED", "PLACED", "INACTIVE"];
@@ -49,7 +49,7 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
   const [section, setSection] = useState<Section>("Basic");
   const [v, setV] = useState<Record<string, any>>({ ...EMPTY, ...initial });
 
-  const { data: employees } = useEmployees({ pageSize: 200 });
+  const { data: recruiters } = useRecruiters();
   const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
   const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
 
@@ -209,13 +209,17 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
             <Field label="Recruiter">
               <select className={formInput} value={v.recruiterId ?? ""} onChange={set("recruiterId")}>
                 <option value="">Unassigned</option>
-                {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                {recruiters?.map((r) => (
+              <option key={r.id} value={r.id}>{r.name} — {r.role}</option>
+            ))}
               </select>
             </Field>
             <Field label="Account manager">
               <select className={formInput} value={v.accountManagerId ?? ""} onChange={set("accountManagerId")}>
                 <option value="">Unassigned</option>
-                {employees?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                {recruiters?.map((r) => (
+              <option key={r.id} value={r.id}>{r.name} — {r.role}</option>
+            ))}
               </select>
             </Field>
             <Field label="Current employer">

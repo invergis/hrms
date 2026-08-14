@@ -270,12 +270,6 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
         <Field label="Requirement title" required span={2}>
           <input className={formInput} value={v.title} onChange={set("title")} placeholder="e.g. Senior React Developer" />
         </Field>
-        <Field label="Client">
-          <select className={formInput} value={v.clientId ?? ""} onChange={set("clientId")}>
-            <option value="">Select…</option>
-            {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
         <Field label="Vendor">
           <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
             <option value="">Select…</option>
