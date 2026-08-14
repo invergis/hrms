@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormDialog, FormSection, Field, formInput, DialogShell, formatEnum } from "@/components/ui";
 import { useConsultants } from "@/hooks/use-consultants";
-import { useVendors, useClients, useRequirements } from "@/hooks/use-bench-partners";
+import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useRecruiters } from "@/hooks/use-recruiters";
 import { useSubmissions, type Submission } from "@/hooks/use-submissions";
 
@@ -47,7 +47,7 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   isPending?: boolean; error?: string;
 }) {
   const [v, setV] = useState<any>({
-    consultantId: "", requirementId: "", clientName: "", vendorName: "", recruiterId: "",
+    consultantId: "", requirementTitle: "", clientName: "", vendorName: "", recruiterId: "",
     submissionDate: new Date().toISOString().slice(0, 10),
     submittedRate: 0, billRate: 0, payRate: 0,
     submissionEmail: "", notes: "", followUpDate: "", status: "SUBMITTED",
@@ -57,25 +57,10 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   const { data: consultants } = useConsultants({ pageSize: 300 });
   const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
   const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
-  const { data: requirements } = useRequirements({ pageSize: 200 });
   const { data: recruiters } = useRecruiters();
 
   const set = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
-
-  // Picking a requirement pre-fills its client and vendor — saves re-selecting
-  // what the requirement already knows.
-  function onRequirementChange(e: any) {
-    const reqId = e.target.value;
-    const req = requirements?.items.find((r) => r.id === reqId);
-    setV({
-      ...v,
-      requirementId: reqId,
-      // Prefill from the requirement so a submission inherits its partners.
-      clientName: req?.clientName ?? req?.client?.name ?? v.clientName,
-      vendorName: req?.vendor?.name ?? v.vendorName,
-    });
-  }
 
   const margin = Number(v.billRate || 0) - Number(v.payRate || 0);
   const marginPct = Number(v.billRate) > 0 ? (margin / Number(v.billRate)) * 100 : 0;
@@ -110,13 +95,9 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
             ))}
           </select>
         </Field>
-        <Field label="Requirement" hint="Fills client and vendor" span={2}>
-          <select className={formInput} value={v.requirementId ?? ""} onChange={onRequirementChange}>
-            <option value="">None</option>
-            {requirements?.items.map((r) => (
-              <option key={r.id} value={r.id}>{r.requirementCode} — {r.title}</option>
-            ))}
-          </select>
+        <Field label="Requirement" hint="Typed per submission" span={2}>
+          <input className={formInput} value={v.requirementTitle ?? ""} onChange={set("requirementTitle")}
+            placeholder="e.g. Senior React Developer" />
         </Field>
         <Field label="Submission date">
           <input type="date" className={formInput} value={v.submissionDate ?? ""} onChange={set("submissionDate")} />
