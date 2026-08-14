@@ -50,7 +50,7 @@ export default function BenchSalesDashboard() {
         <Metric label="Total consultants" tone="blue" icon={<IconUsers size={20} />} value={cm.total} note="On record" />
         <Metric label="Active bench" tone="blue" icon={<IconChart size={20} />} value={cm.activeBench} note="Being marketed" />
         <Metric label="Available today" tone="green" icon={<IconTrendingUp size={20} />} value={cm.availableToday} note="Ready to start" good />
-        <Metric label="SUBMISSIONS (30D)" value={mm.monthly} note={`${mm.daily} today · ${mm.weekly} this week`} />
+        <Metric label="Submissions (30d)" tone="purple" icon={<IconChart size={20} />} value={mm.monthly} note={`${mm.daily} today · ${mm.weekly} this week`} />
         <Metric label="Placements" tone="blue" icon={<IconChart size={20} />} value={im.placements} note={`${im.offersAccepted} offers accepted`} good />
         <Metric label="Median time to place" tone="blue" icon={<IconChart size={20} />} value={days(data.timeToPlace.medianDays)} note={`${data.timeToPlace.sampleSize} placements`} />
       </section>
