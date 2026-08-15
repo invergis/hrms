@@ -107,13 +107,13 @@ export const CLIENT_PAYLOAD = {
 
 export const REQUIREMENT_PAYLOAD = {
   fields: [
-    "requirementCode", "title", "clientId", "vendorId", "location", "workMode", "duration",
+    "requirementCode", "title", "vendorId", "location", "workMode", "duration",
     "positions", "primarySkill", "skills", "experienceYears", "maxBillRate",
     "visaRestrictions", "description", "receivedDate", "closingDate", "status",
     "endClient", "employmentType", "priority", "recruiterId",
   ],
   numbers: ["positions", "experienceYears", "maxBillRate"],
-  nullable: ["clientId", "vendorId", "recruiterId"],
+  nullable: ["vendorId", "recruiterId"],
 };
 
 export const SUBMISSION_PAYLOAD = {
