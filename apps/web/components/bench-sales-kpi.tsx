@@ -32,7 +32,7 @@ const CARDS: KpiCardDef[] = [
     value: (d) => d.consultantMetrics.availableToday, note: () => "Ready to start", href: "/bench-sales/consultants",
   },
   {
-    key: "submissions", label: "Submissions", icon: <IconChart size={20} />, tone: "purple",
+    key: "submissions", label: "Submissions (30d)", icon: <IconChart size={20} />, tone: "purple",
     value: (d) => d.marketingMetrics.monthly,
     note: (d) => `${d.marketingMetrics.daily} today · ${d.marketingMetrics.weekly} this week`,
     href: "/bench-sales/submissions",

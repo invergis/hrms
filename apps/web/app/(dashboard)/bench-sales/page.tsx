@@ -5,15 +5,22 @@ import {
   PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { useBenchDashboard } from "@/hooks/use-bench-analytics";
-import { PageHeader, Panel, formatEnum } from "@/components/ui";
+import { PageHeader, Panel } from "@/components/ui";
 import { BenchSalesTabs } from "@/components/bench-sales-tabs";
 import { BenchSalesKpiGrid } from "@/components/bench-sales-kpi";
+import { SubmissionPipeline } from "@/components/submission-pipeline";
 
 const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)}%`);
-const barColors = ["bg-blue-chart", "bg-good-chart", "bg-expense", "bg-[#a35fd0]", "bg-bad", "bg-[#26abc2]"];
 // Fixed categorical order, matching the app's existing brand tokens — never
 // cycled or generated, so a visa type's color stays stable across renders.
 const VISA_COLORS = ["#0E65A7", "#3d92d4", "#26a774", "#a96808", "#93a3b8"];
+
+const AGING_BUCKETS = [
+  { key: "0-30" as const, label: "0–30 Days", bar: "bg-blue-pale", dot: "bg-blue-pale" },
+  { key: "31-60" as const, label: "31–60 Days", bar: "bg-blue", dot: "bg-blue" },
+  { key: "61-90" as const, label: "61–90 Days", bar: "bg-expense", dot: "bg-expense" },
+  { key: "90+" as const, label: "90+ Days", bar: "bg-bad", dot: "bg-bad" },
+];
 
 export default function BenchSalesDashboard() {
   const { data, isLoading } = useBenchDashboard();
@@ -62,45 +69,8 @@ export default function BenchSalesDashboard() {
       )}
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
-        <Panel title="Submission funnel" subtitle="Records that reached each stage">
-          <div className="grid gap-2.5 px-[18px] pb-[18px]">
-            {data.funnel.every((f) => f.count === 0) ? (
-              <p className="py-4 text-center text-muted">No submission data yet.</p>
-            ) : data.funnel.map((f) => (
-              <div key={f.stage}>
-                <div className="flex justify-between text-[12px]">
-                  <span className="font-semibold">{formatEnum(f.stage)}</span>
-                  <span className="text-muted">
-                    {f.count}{f.conversionFromPrevious !== null && ` · ${f.conversionFromPrevious.toFixed(0)}% from previous`}
-                  </span>
-                </div>
-                <div className="mt-1 h-4 rounded bg-[#eef1f6]">
-                  <div className="h-4 rounded bg-blue" style={{ width: `${(f.count / funnelMax) * 100}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel title="Bench aging" subtitle="Days since bench start">
-          <div className="grid grid-cols-4 gap-3 px-[18px] pb-[18px]">
-            {(["0-30", "31-60", "61-90", "90+"] as const).map((b) => (
-              <Link
-                key={b}
-                href={`/bench-sales/consultants?bucket=${b}`}
-                className="rounded-[10px] border border-line bg-[#f6f8fc] p-[15px] no-underline transition-colors hover:border-blue-bright"
-              >
-                <span className="block text-[11px] font-bold uppercase text-muted">{b} days</span>
-                <strong className={`mt-1.5 block text-[22px] tracking-tight ${b === "90+" && cm.benchAging[b] > 0 ? "text-bad" : "text-ink"}`}>
-                  {cm.benchAging[b]}
-                </strong>
-              </Link>
-            ))}
-          </div>
-          <div className="border-t border-line px-[18px] py-3 text-[12px] text-muted">
-            Consultants on bench over 90 days need attention — check the Bench Aging report for detail.
-          </div>
-        </Panel>
+        <SubmissionPipeline funnel={data.funnel} funnelMax={funnelMax} />
+        <BenchAging aging={cm.benchAging} />
       </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-3">
@@ -202,28 +172,56 @@ export default function BenchSalesDashboard() {
 
       <section className="grid gap-[18px] lg:grid-cols-2">
         <PerformanceTable title="Top vendors" rows={bm.topVendors} labelKey="name" />
-        <PerformanceTable title="Top clients" rows={bm.topClients} labelKey="name" />
         <PerformanceTable title="Top recruiters" rows={bm.topRecruiters} labelKey="name" />
-        <Panel title="Top technologies" subtitle="By submission volume">
-          <div className="grid gap-[11px] px-[18px] pb-[18px] pt-0.5">
-            {bm.topTechnologies.length === 0 ? (
-              <p className="py-4 text-muted">No submission data yet.</p>
-            ) : (() => {
-              const max = Math.max(...bm.topTechnologies.map((t) => t.submissions), 1);
-              return bm.topTechnologies.map((t, i) => (
-                <div key={t.label} className="grid grid-cols-[110px_1fr_auto] items-center gap-2.5 text-[12px]">
-                  <span className="truncate font-semibold text-muted">{t.label}</span>
-                  <div className="h-2 overflow-hidden rounded-md bg-[#eef1f6]">
-                    <div className={`h-full rounded-md ${barColors[i % barColors.length]}`} style={{ width: `${(t.submissions / max) * 100}%` }} />
-                  </div>
-                  <b>{t.submissions}{t.placements > 0 && <span className="ml-1 font-normal text-good">({t.placements} placed)</span>}</b>
-                </div>
-              ));
-            })()}
-          </div>
-        </Panel>
       </section>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Bench aging
+
+function BenchAging({ aging }: { aging: Record<"0-30" | "31-60" | "61-90" | "90+", number> }) {
+  const total = AGING_BUCKETS.reduce((s, b) => s + aging[b.key], 0);
+
+  return (
+    <Panel
+      title="Bench aging"
+      subtitle="Consultants by time on bench"
+      action={
+        <Link href="/bench-sales/reports?type=bench-aging" className="btn-link text-[12.5px] whitespace-nowrap">
+          View aging report →
+        </Link>
+      }
+      className="flex h-full flex-col"
+    >
+      <div className="flex flex-1 flex-col justify-center px-[18px] pb-[18px]">
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#eef1f6]">
+          {total === 0 ? null : AGING_BUCKETS.map((b) => (
+            aging[b.key] > 0 && (
+              <div key={b.key} className={b.bar} style={{ width: `${(aging[b.key] / total) * 100}%` }} />
+            )
+          ))}
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          {AGING_BUCKETS.map((b) => (
+            <Link
+              key={b.key}
+              href={`/bench-sales/consultants?bucket=${b.key}`}
+              className="block no-underline"
+            >
+              <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[.3px] text-muted">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${b.dot}`} />
+                {b.label}
+              </div>
+              <div className={`mt-1 font-bold tracking-tight ${b.key === "90+" ? "text-[26px] text-bad" : "text-[19px] text-ink"}`}>
+                {aging[b.key]}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </Panel>
   );
 }
 
