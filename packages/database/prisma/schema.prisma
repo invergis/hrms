@@ -62,6 +62,9 @@ model Company {
   submissions       Submission[]
   interviews        Interview[]
   expenseRecords    ExpenseRecord[]
+  vendorAssignments VendorAssignment[]
+  workHourEntries   WorkHourEntry[]
+  invoices          Invoice[]
 
   @@map("companies")
   payrollImports    PayrollImport[]
@@ -153,6 +156,7 @@ enum AppModule {
   REVENUE
   REPORTS
   SETTINGS
+  INVOICING
 }
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean
@@ -216,6 +220,7 @@ model Employee {
   visa              String?
   emergencyContact  String?
   photoS3Key        String? // AWS S3 object key for the employee photo
+  hourlyRate        Decimal?        @db.Decimal(10, 2) // for vendor-invoice billing, independent of annualSalary
 
   deleted           DeletionState   @default(NONE)
   deletionReason    String?
@@ -241,6 +246,9 @@ model Employee {
   payrollImportItems   PayrollImportItem[]
   documents            EmployeeDocument[]
   activities           EmployeeActivity[]
+  vendorAssignments    VendorAssignment[]
+  workHourEntries      WorkHourEntry[]
+  invoiceLineItems     InvoiceLineItem[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -880,6 +888,7 @@ model Vendor {
   preferredTechnologies String[] @default([])
   isPrimeVendor Boolean       @default(false)
   status        PartnerStatus @default(ACTIVE)
+  billingCycle  String        @default("MONTHLY") // usually monthly — used by the invoicing module
   notes         String?
 
   createdAt     DateTime      @default(now())
@@ -890,10 +899,127 @@ model Vendor {
   primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
   interviews         Interview[]
   consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
+  vendorAssignments  VendorAssignment[]
+  workHourEntries    WorkHourEntry[]
+  invoices           Invoice[]
 
   @@unique([companyId, vendorCode])
   @@index([companyId, status])
   @@map("vendors")
+}
+
+// ---------------------------------------------------------------------------
+// Vendor invoicing — employee-to-vendor assignments, logged work hours, and
+// the monthly invoices billed against them. Independent of the bench-sales
+// Consultant/Submission flow: this tracks core Employees billed hourly to a
+// vendor, not consultant placements.
+// ---------------------------------------------------------------------------
+
+model VendorAssignment {
+  id         String    @id @default(cuid())
+  companyId  String
+  company    Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  vendorId   String
+  vendor     Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  startDate  DateTime
+  endDate    DateTime? // null = currently active assignment
+  notes      String?
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([employeeId])
+  @@index([vendorId])
+  @@map("vendor_assignments")
+}
+
+enum WorkHourSource {
+  MANUAL
+  IMPORTED
+}
+
+model WorkHourEntry {
+  id                String           @id @default(cuid())
+  companyId         String
+  company           Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId        String
+  employee          Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  vendorId          String
+  vendor            Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  workDate          DateTime
+  hours             Decimal          @db.Decimal(6, 2)
+  source            WorkHourSource   @default(MANUAL)
+  notes             String?
+  invoiceLineItemId String? // set once billed, to prevent double-billing the same hours
+  invoiceLineItem   InvoiceLineItem? @relation(fields: [invoiceLineItemId], references: [id], onDelete: SetNull)
+
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([companyId])
+  @@index([employeeId])
+  @@index([vendorId])
+  @@index([workDate])
+  @@map("work_hour_entries")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+}
+
+model Invoice {
+  id                 String        @id @default(cuid())
+  companyId          String
+  company            Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorId           String
+  vendor             Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  invoiceNumber      String // e.g. INV-1001
+  invoiceDate        DateTime
+  billingPeriodStart DateTime
+  billingPeriodEnd   DateTime
+  billingPeriodLabel String // display-friendly, e.g. "July 2026"
+  totalAmount        Decimal       @db.Decimal(12, 2)
+  status             InvoiceStatus @default(DRAFT)
+  sentDate           DateTime?
+  paidDate           DateTime?
+  notes              String?
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  lineItems          InvoiceLineItem[]
+
+  @@unique([vendorId, billingPeriodStart, billingPeriodEnd])
+  @@index([companyId])
+  @@index([vendorId])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  hoursWorked Decimal  @db.Decimal(8, 2)
+  rate        Decimal  @db.Decimal(10, 2)
+  subtotal    Decimal  @db.Decimal(12, 2)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workHourEntries WorkHourEntry[]
+
+  @@index([invoiceId])
+  @@index([employeeId])
+  @@map("invoice_line_items")
 }
 
 model Client {

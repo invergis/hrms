@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import {
   IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
   IconTrendingUp, IconChart, IconSettings, IconChevronDown, IconMenu, IconX,
+  IconFileText,
 } from "@/components/icons";
 import { useCan } from "@/hooks/use-permissions";
 
@@ -47,6 +48,18 @@ const NAV: NavItem[] = [
       { href: "/bench-sales/reports", label: "Reports" },
     ],
   },
+  {
+    key: "invoicing",
+    label: "Invoicing",
+    module: "INVOICING",
+    icon: <IconFileText />,
+    children: [
+      { href: "/invoicing", label: "Employees" },
+      { href: "/invoicing/vendors", label: "Vendors" },
+      { href: "/invoicing/invoices", label: "Invoices" },
+      { href: "/invoicing/reports", label: "Reports" },
+    ],
+  },
   { href: "/payroll", label: "Payroll", icon: <IconWallet />, module: "PAYROLL" },
   { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
   { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
@@ -56,28 +69,28 @@ const NAV: NavItem[] = [
 
 // Group landing pages must match exactly, or every child route would also
 // light up the parent link.
-const EXACT_ONLY = ["/recruitment", "/bench-sales"];
+const EXACT_ONLY = ["/recruitment", "/bench-sales", "/invoicing"];
+
+// Every expandable group's key, derived from NAV so a new group doesn't need
+// a second hardcoded list kept in sync with the first.
+const GROUP_KEYS = NAV.filter((item): item is Extract<NavItem, { key: string }> => "key" in item).map((item) => item.key);
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
   const { can } = useCan();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    recruitment: pathname.startsWith("/recruitment"),
-    "bench-sales": pathname.startsWith("/bench-sales"),
-  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
+    Object.fromEntries(GROUP_KEYS.map((key) => [key, pathname.startsWith(`/${key}`)])),
+  );
 
   // Close the mobile drawer whenever the route changes, so tapping a link
   // doesn't leave the overlay covering the page you just navigated to.
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  // Opening one group closes the other, keeping the nav short enough that
+  // Opening one group closes the others, keeping the nav short enough that
   // Settings stays reachable without scrolling.
   const openGroupExclusive = (key: string) =>
-    setOpenGroups(() => ({
-      recruitment: key === "recruitment",
-      "bench-sales": key === "bench-sales",
-    }));
+    setOpenGroups(() => Object.fromEntries(GROUP_KEYS.map((k) => [k, k === key])));
 
   const isActive = (href: string) =>
     EXACT_ONLY.includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
