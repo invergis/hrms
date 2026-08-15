@@ -236,7 +236,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
 }) {
   const [v, setV] = useState<any>({
     title: "", clientId: "", vendorId: "", location: "", workMode: "Remote", duration: "",
-    positions: 1, primarySkill: "", skills: [], experienceYears: 0, maxBillRate: 0,
+    positions: 1, primarySkill: "", skills: [], experienceYears: "", maxBillRate: "",
     visaRestrictions: [], description: "", receivedDate: "", closingDate: "", status: "OPEN",
     ...initial,
   });
@@ -245,7 +245,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
   const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
 
   const set = (k: string) => (e: any) =>
-    setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
+    setV({ ...v, [k]: e.target.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value });
 
   return (
     <FormDialog
@@ -301,11 +301,11 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
         </Field>
         <Field label="Experience" hint="Years">
           <input type="number" step="0.5" min={0} className={formInput}
-            value={v.experienceYears ?? 0} onChange={set("experienceYears")} />
+            value={v.experienceYears ?? ""} onChange={set("experienceYears")} />
         </Field>
         <Field label="Max bill rate" hint="Per hour">
           <input type="number" step="0.01" min={0} className={formInput}
-            value={v.maxBillRate ?? 0} onChange={set("maxBillRate")} />
+            value={v.maxBillRate ?? ""} onChange={set("maxBillRate")} />
         </Field>
         <Field label="Status">
           <select className={formInput} value={v.status} onChange={set("status")}>

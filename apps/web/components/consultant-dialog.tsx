@@ -35,10 +35,10 @@ const EMPTY: Record<string, any> = {
   visaType: "", visaNumber: "", visaExpiry: "", passportNumber: "", passportExpiry: "",
   i94Expiry: "", eadExpiry: "", optExpiry: "", stemOptExpiry: "", h1bValidity: "", priorityDate: "",
   workAuthorization: "", sponsorshipRequired: false,
-  primarySkill: "", secondarySkills: [], technologyStack: [], totalExperience: 0, usExperience: 0,
+  primarySkill: "", secondarySkills: [], technologyStack: [], totalExperience: "", usExperience: "",
   domainExperience: "", education: "", preferredRoles: [],
-  currentRate: 0, expectedRate: 0, minimumRate: 0, payType: "C2C", currency: "USD",
-  billRate: 0, payRate: 0,
+  currentRate: "", expectedRate: "", minimumRate: "", payType: "C2C", currency: "USD",
+  billRate: "", payRate: "",
   marketingStatus: "ACTIVE",
 };
 
@@ -57,7 +57,7 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
     setV({
       ...v,
       [k]: e.target.type === "checkbox" ? e.target.checked
-         : e.target.type === "number" ? Number(e.target.value)
+         : e.target.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value))
          : e.target.value,
     });
 
@@ -327,11 +327,11 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
             </Field>
             <Field label="Total experience" hint="Years">
               <input type="number" step="0.5" min={0} className={formInput}
-                value={v.totalExperience ?? 0} onChange={set("totalExperience")} />
+                value={v.totalExperience ?? ""} onChange={set("totalExperience")} />
             </Field>
             <Field label="US experience" hint="Years">
               <input type="number" step="0.5" min={0} className={formInput}
-                value={v.usExperience ?? 0} onChange={set("usExperience")} />
+                value={v.usExperience ?? ""} onChange={set("usExperience")} />
             </Field>
             <Field label="Domain experience">
               <input className={formInput} value={v.domainExperience ?? ""} onChange={set("domainExperience")}
@@ -369,22 +369,22 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
               <input className={formInput} value={v.currency ?? "USD"} onChange={set("currency")} />
             </Field>
             <Field label="Current rate" hint="Per hour">
-              <input type="number" step="0.01" min={0} className={formInput} value={v.currentRate ?? 0} onChange={set("currentRate")} />
+              <input type="number" step="0.01" min={0} className={formInput} value={v.currentRate ?? ""} onChange={set("currentRate")} />
             </Field>
             <Field label="Expected rate" hint="Per hour">
-              <input type="number" step="0.01" min={0} className={formInput} value={v.expectedRate ?? 0} onChange={set("expectedRate")} />
+              <input type="number" step="0.01" min={0} className={formInput} value={v.expectedRate ?? ""} onChange={set("expectedRate")} />
             </Field>
           </FormSection>
 
           <FormSection title="Placement rates" columns={4}>
             <Field label="Minimum rate" hint="Per hour">
-              <input type="number" step="0.01" min={0} className={formInput} value={v.minimumRate ?? 0} onChange={set("minimumRate")} />
+              <input type="number" step="0.01" min={0} className={formInput} value={v.minimumRate ?? ""} onChange={set("minimumRate")} />
             </Field>
             <Field label="Bill rate" hint="Charged to client">
-              <input type="number" step="0.01" min={0} className={formInput} value={v.billRate ?? 0} onChange={set("billRate")} />
+              <input type="number" step="0.01" min={0} className={formInput} value={v.billRate ?? ""} onChange={set("billRate")} />
             </Field>
             <Field label="Pay rate" hint="Paid to consultant">
-              <input type="number" step="0.01" min={0} className={formInput} value={v.payRate ?? 0} onChange={set("payRate")} />
+              <input type="number" step="0.01" min={0} className={formInput} value={v.payRate ?? ""} onChange={set("payRate")} />
             </Field>
             <Field label="Margin" hint="Bill minus pay">
               {/* Shown live so a rate can be judged before saving. */}

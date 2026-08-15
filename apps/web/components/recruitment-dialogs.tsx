@@ -49,9 +49,9 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
 }) {
   const [v, setV] = useState<any>({
     candidateCode: "", requirementId: defaultJobId ?? "", name: "", email: "", phone: "", location: "",
-    source: "", currentTitle: "", currentEmployer: "", yearsExperience: 0, expectedSalary: 0,
+    source: "", currentTitle: "", currentEmployer: "", yearsExperience: "", expectedSalary: "",
     noticePeriod: "", linkedinUrl: "", portfolioUrl: "", notes: "", rating: undefined,
-    currentSalary: 0, skills: [], tags: [], visaStatus: "", workAuthorized: false, recruiterId: "",
+    currentSalary: "", skills: [], tags: [], visaStatus: "", workAuthorized: false, recruiterId: "",
     ...initial,
   });
 
@@ -60,7 +60,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
   const { data: recruiters } = useRecruiters();
 
   const set = (k: string) => (e: any) =>
-    setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
+    setV({ ...v, [k]: e.target.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value });
 
   const setList = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.value.split(",").map((x: string) => x.trim()).filter(Boolean) });
@@ -149,7 +149,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
         </Field>
         <Field label="Years experience">
           <input type="number" step="0.5" min={0} className={formInput}
-            value={v.yearsExperience ?? 0} onChange={set("yearsExperience")} />
+            value={v.yearsExperience ?? ""} onChange={set("yearsExperience")} />
         </Field>
         <Field label="Notice period">
           <input className={formInput} value={v.noticePeriod ?? ""} onChange={set("noticePeriod")} placeholder="e.g. 30 days" />
@@ -170,11 +170,11 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
       <FormSection title="Compensation & authorization" columns={4}>
         <Field label="Current salary">
           <input type="number" step="0.01" min={0} className={formInput}
-            value={v.currentSalary ?? 0} onChange={set("currentSalary")} />
+            value={v.currentSalary ?? ""} onChange={set("currentSalary")} />
         </Field>
         <Field label="Expected salary">
           <input type="number" step="0.01" min={0} className={formInput}
-            value={v.expectedSalary ?? 0} onChange={set("expectedSalary")} />
+            value={v.expectedSalary ?? ""} onChange={set("expectedSalary")} />
         </Field>
         <Field label="Visa / work authorization">
           <select className={formInput} value={v.visaStatus ?? ""} onChange={set("visaStatus")}>
