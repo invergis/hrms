@@ -11,7 +11,7 @@ import {
 import { ExpenseDialog, type ExpenseFormValues } from "@/components/expense-dialog";
 import { EXPENSE_CATEGORIES } from "@invergis/shared";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
-import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
+import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser, IconBuilding } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -27,7 +27,7 @@ export default function ExpensesPage() {
   const [approvalStatus, setApprovalStatus] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
-  const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
+  const [dialogMode, setDialogMode] = useState<"add-employee" | "add-company" | "edit" | null>(null);
   const [active, setActive] = useState<ExpenseListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExpenseListItem | null>(null);
 
@@ -54,7 +54,7 @@ export default function ExpensesPage() {
 
   function exportCsv() {
     const header = ["Expense ID", "Employee", "Category", "Vendor", "Amount", "Status", "Date"];
-    const lines = items.map((x) => [x.expenseCode, x.employee.name, x.category, x.vendor, x.amount, x.approvalStatus, new Date(x.expenseDate).toLocaleDateString()].join(","));
+    const lines = items.map((x) => [x.expenseCode, x.employee?.name ?? "Company", x.category, x.vendor, x.amount, x.approvalStatus, new Date(x.expenseDate).toLocaleDateString()].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -65,13 +65,14 @@ export default function ExpensesPage() {
   return (
     <div>
       <PageHeader
-        title="Employee expenses"
-        subtitle="Track, approve, and report on employee spending."
+        title="Expenses"
+        subtitle="Track, approve, and report on employee and company spending."
         actions={
           <>
             <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
             <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
-            <button onClick={() => setDialogMode("add")} className="btn-primary"><IconPlus /> Add expense</button>
+            <button onClick={() => setDialogMode("add-employee")} className="btn-secondary"><IconUser /> Add employee expense</button>
+            <button onClick={() => setDialogMode("add-company")} className="btn-primary"><IconBuilding /> Add company expense</button>
           </>
         }
       />
@@ -166,9 +167,18 @@ export default function ExpensesPage() {
                   <tr key={x.id}>
                     <td className="font-mono text-[12px]">{x.expenseCode}</td>
                     <td>
-                      <div className="flex items-center gap-[9px] font-bold">
-                        <Avatar initials={x.employee.initials} />{x.employee.name}
-                      </div>
+                      {x.employee ? (
+                        <div className="flex items-center gap-[9px] font-bold">
+                          <Avatar initials={x.employee.initials} />{x.employee.name}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-[9px] font-bold text-muted">
+                          <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-[#eef1f6] text-[#687487]">
+                            <IconBuilding size={14} />
+                          </span>
+                          Company
+                        </div>
+                      )}
                     </td>
                     <td>{x.department}</td>
                     <td>{x.category}</td>
@@ -202,7 +212,8 @@ export default function ExpensesPage() {
 
       {dialogMode && (
         <ExpenseDialog
-          title={dialogMode === "edit" ? "Edit expense" : "Add expense"}
+          title={dialogMode === "edit" ? "Edit expense" : dialogMode === "add-company" ? "Add company expense" : "Add employee expense"}
+          defaultCompanyExpense={dialogMode === "add-company"}
           initial={dialogMode === "edit" && active ? { ...(active as any), amount: Number(active.amount), expenseDate: active.expenseDate.slice(0, 10) } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v: ExpenseFormValues) => {

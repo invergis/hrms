@@ -165,9 +165,9 @@ export default function DashboardPage() {
         )}
         {(!summary || summary.expenseCost !== null) && (
           <Metric
-            label="Employee expenses" tone="purple" icon={<IconGraduation size={20} />}
+            label="Expenses" tone="purple" icon={<IconGraduation size={20} />}
             value={summary ? money(summary.expenseCost!) : "…"}
-            note="Training, travel & software"
+            note="Employee & company spending"
           />
         )}
         {(!summary || summary.revenueTotal !== null) && (

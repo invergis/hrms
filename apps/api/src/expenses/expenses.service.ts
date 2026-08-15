@@ -23,7 +23,7 @@ export class ExpensesService {
     const { search, department, employeeId, category, approvalStatus, sort = "newest", page = 1, pageSize = 10 } = query;
 
     const where: Prisma.ExpenseRecordWhereInput = {
-      employee: { companyId },
+      companyId,
       ...(department ? { department } : {}),
       ...(employeeId ? { employeeId } : {}),
       ...(category ? { category } : {}),
@@ -60,7 +60,7 @@ export class ExpensesService {
   }
 
   async summary(companyId: string) {
-    const records = await this.prisma.client.expenseRecord.findMany({ where: { employee: { companyId } } });
+    const records = await this.prisma.client.expenseRecord.findMany({ where: { companyId } });
     const total = records.reduce((s, r) => s + Number(r.amount), 0);
     const pending = records.filter((r) => r.approvalStatus === "PENDING");
     const approved = records.filter((r) => r.approvalStatus === "APPROVED");
@@ -77,7 +77,7 @@ export class ExpensesService {
 
   async findOne(companyId: string, id: string) {
     const record = await this.prisma.client.expenseRecord.findFirst({
-      where: { id, employee: { companyId } },
+      where: { id, companyId },
       include: { employee: { select: { id: true, name: true, initials: true } } },
     });
     if (!record) throw new NotFoundException("Expense record not found.");
@@ -85,11 +85,12 @@ export class ExpensesService {
   }
 
   async create(companyId: string, actorId: string, dto: UpsertExpenseDto) {
-    await this.assertEmployeeInCompany(companyId, dto.employeeId);
+    if (dto.employeeId) await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const record = await this.prisma.client.expenseRecord.create({
       data: {
         expenseCode: dto.expenseCode || `EX-${Date.now().toString().slice(-6)}`,
-        employeeId: dto.employeeId,
+        companyId,
+        employeeId: dto.employeeId ?? null,
         department: dto.department,
         category: dto.category,
         vendor: dto.vendor,
@@ -112,11 +113,11 @@ export class ExpensesService {
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertExpenseDto) {
     await this.assertExists(companyId, id);
-    await this.assertEmployeeInCompany(companyId, dto.employeeId);
+    if (dto.employeeId) await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const record = await this.prisma.client.expenseRecord.update({
       where: { id },
       data: {
-        employeeId: dto.employeeId,
+        employeeId: dto.employeeId ?? null,
         department: dto.department,
         category: dto.category,
         vendor: dto.vendor,
@@ -157,7 +158,7 @@ export class ExpensesService {
   }
 
   private async assertExists(companyId: string, id: string) {
-    const record = await this.prisma.client.expenseRecord.findFirst({ where: { id, employee: { companyId } } });
+    const record = await this.prisma.client.expenseRecord.findFirst({ where: { id, companyId } });
     if (!record) throw new NotFoundException("Expense record not found.");
     return record;
   }

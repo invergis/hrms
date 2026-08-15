@@ -6,8 +6,8 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 export interface ExpenseListItem {
   id: string;
   expenseCode: string;
-  employeeId: string;
-  employee: { id: string; name: string; initials: string };
+  employeeId: string | null;
+  employee: { id: string; name: string; initials: string } | null;
   department: string;
   category: string;
   vendor: string;

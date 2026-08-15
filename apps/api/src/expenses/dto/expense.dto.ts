@@ -5,7 +5,7 @@ import { PaymentMethod, ExpenseApprovalStatus } from "@prisma/client";
 // Mirrors #expenseForm from the original app.
 export class UpsertExpenseDto {
   @ApiPropertyOptional() @IsOptional() @IsString() expenseCode?: string;
-  @ApiProperty() @IsString() employeeId!: string;
+  @ApiPropertyOptional({ description: "Omit for a company expense not tied to an employee." }) @IsOptional() @IsString() employeeId?: string;
   @ApiProperty() @IsString() department!: string;
   @ApiProperty() @IsString() category!: string;
   @ApiProperty() @IsString() vendor!: string;

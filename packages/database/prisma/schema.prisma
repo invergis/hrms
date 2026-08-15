@@ -61,6 +61,7 @@ model Company {
   consultants       Consultant[]
   submissions       Submission[]
   interviews        Interview[]
+  expenseRecords    ExpenseRecord[]
 
   @@map("companies")
   payrollImports    PayrollImport[]
@@ -322,8 +323,10 @@ enum ExpenseApprovalStatus {
 model ExpenseRecord {
   id             String                 @id @default(cuid())
   expenseCode    String // e.g. EX-5001
-  employeeId     String
-  employee       Employee               @relation(fields: [employeeId], references: [id])
+  companyId      String
+  company        Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId     String? // null for company expenses not tied to a person
+  employee       Employee?              @relation(fields: [employeeId], references: [id])
   department     String
   category       String // Equipment, Travel, Training, Recruitment, Visa, Insurance, Medical,
                           // Office Supplies, Software, Hardware, Laptop, Phone, Bonus, Meals,
@@ -344,6 +347,7 @@ model ExpenseRecord {
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
 
+  @@index([companyId])
   @@index([employeeId])
   @@index([expenseDate])
   @@map("expense_records")

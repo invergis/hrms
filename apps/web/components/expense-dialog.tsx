@@ -16,7 +16,7 @@ const METHODS = [
 ];
 
 export interface ExpenseFormValues {
-  employeeId: string;
+  employeeId?: string | null;
   expenseCode?: string;
   expenseDate: string;
   department: string;
@@ -41,14 +41,19 @@ const empty: ExpenseFormValues = {
 interface Props {
   title: string;
   initial?: Partial<ExpenseFormValues>;
+  /** Which kind of expense this dialog opened as. Ignored once editing an
+   *  existing record — that derives its kind from whether it has an
+   *  employeeId already. */
+  defaultCompanyExpense?: boolean;
   onCancel: () => void;
   onSave: (values: ExpenseFormValues) => void;
   isPending?: boolean;
   error?: string;
 }
 
-export function ExpenseDialog({ title, initial, onCancel, onSave, isPending, error }: Props) {
+export function ExpenseDialog({ title, initial, defaultCompanyExpense, onCancel, onSave, isPending, error }: Props) {
   const [values, setValues] = useState<ExpenseFormValues>({ ...empty, ...initial });
+  const [isCompanyExpense, setIsCompanyExpense] = useState(initial ? !initial.employeeId : !!defaultCompanyExpense);
   const { data: employeesData } = useEmployees({ pageSize: 200 });
 
   const set = (k: keyof ExpenseFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -68,13 +73,28 @@ export function ExpenseDialog({ title, initial, onCancel, onSave, isPending, err
         </div>
         {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
 
+        <label className="mb-4 flex items-center gap-2 text-[12.5px] font-semibold text-[#526176]">
+          <input
+            type="checkbox"
+            checked={isCompanyExpense}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setIsCompanyExpense(checked);
+              if (checked) setValues((s) => ({ ...s, employeeId: "" }));
+            }}
+          />
+          Company expense — not tied to an employee
+        </label>
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className={labelClass}>EMPLOYEE
-            <select className={inputClass} value={values.employeeId} onChange={set("employeeId")}>
-              <option value="">Select…</option>
-              {employeesData?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-          </label>
+          {!isCompanyExpense && (
+            <label className={labelClass}>EMPLOYEE
+              <select className={inputClass} value={values.employeeId ?? ""} onChange={set("employeeId")}>
+                <option value="">Select…</option>
+                {employeesData?.items.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className={labelClass}>EXPENSE ID
             <input className={inputClass} placeholder="Auto-generated if left blank" value={values.expenseCode} onChange={set("expenseCode")} />
           </label>

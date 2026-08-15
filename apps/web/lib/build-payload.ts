@@ -143,7 +143,7 @@ export const EXPENSE_PAYLOAD = {
     "description", "notes", "receiptS3Key",
   ],
   numbers: ["amount"],
-  nullable: [],
+  nullable: ["employeeId"],
 };
 
 export const PAYROLL_PAYLOAD = {

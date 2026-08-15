@@ -28,20 +28,25 @@ export class DashboardService {
       // No permission list supplied means an internal call; return everything.
       permissions.length === 0 || permissions.some((p) => p.module === module && p.canView);
 
-    const employees = await this.prisma.client.employee.findMany({
-      where: { companyId, deleted: "NONE" },
-      include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },
-    });
+    const [employees, expenses] = await Promise.all([
+      this.prisma.client.employee.findMany({
+        where: { companyId, deleted: "NONE" },
+        include: { payrollRecords: true, revenueRecords: true },
+      }),
+      // Queried directly rather than via the employee include below — company
+      // expenses (no employeeId) wouldn't be reachable through that relation.
+      this.prisma.client.expenseRecord.findMany({ where: { companyId }, select: { amount: true } }),
+    ]);
 
-    let payrollTotal = 0, expenseTotal = 0, revenueTotal = 0;
+    let payrollTotal = 0, revenueTotal = 0;
     let activeCount = 0;
 
     for (const e of employees) {
       if (e.status === "ACTIVE") activeCount++;
       payrollTotal += e.payrollRecords.reduce((s, p) => s + Number(p.payrollExpense), 0);
-      expenseTotal += e.expenseRecords.reduce((s, x) => s + Number(x.amount), 0);
       revenueTotal += e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     }
+    const expenseTotal = expenses.reduce((s, x) => s + Number(x.amount), 0);
     const profitTotal = revenueTotal - payrollTotal - expenseTotal;
 
     const showEmployees = canSee("EMPLOYEES");
@@ -81,7 +86,7 @@ export class DashboardService {
         select: { invoiceDate: true, revenueAmount: true },
       }),
       this.prisma.client.expenseRecord.findMany({
-        where: { employee: { companyId } },
+        where: { companyId },
         select: { expenseDate: true, amount: true },
       }),
     ]);

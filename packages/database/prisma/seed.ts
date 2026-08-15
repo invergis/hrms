@@ -203,6 +203,7 @@ async function main() {
     await prisma.expenseRecord.create({
       data: {
         expenseCode: x.code,
+        companyId: company.id,
         employeeId: employees[x.emp].id,
         department: x.dept,
         category: x.cat,
