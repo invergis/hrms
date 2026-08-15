@@ -33,7 +33,7 @@
     @apply grid h-11 w-11 shrink-0 place-items-center rounded-full;
   }
   .metric-label {
-    @apply text-[11.5px] font-bold uppercase tracking-[.4px] text-muted;
+    @apply text-[11.5px] font-bold uppercase tracking-[.4px] text-muted break-words;
   }
   .metric-value {
     @apply mt-1.5 mb-1 text-[25px] font-bold leading-none tracking-[-.7px];
