@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { FormDialog, FormSection, Field, formInput, formCheckboxRow, formatEnum } from "@/components/ui";
-import { useVendors, useClients } from "@/hooks/use-bench-partners";
 
 const PARTNER_STATUSES = ["ACTIVE", "INACTIVE", "BLACKLISTED"];
-const REQ_STATUSES = ["OPEN", "SUBMITTED", "ON_HOLD", "FILLED", "CLOSED", "CANCELLED"];
-const WORK_MODES = ["Remote", "Hybrid", "Onsite"];
 const VENDOR_TYPES = ["Prime", "Sub", "Implementation Partner", "Direct"];
 
 /** Comma-separated text into a string array, used by skills and technology fields. */
@@ -222,119 +219,6 @@ export function ClientDialog({ title, initial, onCancel, onSave, isPending, erro
         </Field>
         <Field label="Notes" span={2}>
           <textarea rows={2} className={formInput} value={v.notes ?? ""} onChange={set("notes")} />
-        </Field>
-      </FormSection>
-    </FormDialog>
-  );
-}
-
-// ---------------------------------------------------------------- Requirement
-
-export function RequirementDialog({ title, initial, onCancel, onSave, isPending, error }: {
-  title: string; initial?: any; onCancel: () => void; onSave: (v: any) => void;
-  isPending?: boolean; error?: string;
-}) {
-  const [v, setV] = useState<any>({
-    title: "", clientId: "", vendorId: "", location: "", workMode: "Remote", duration: "",
-    positions: 1, primarySkill: "", skills: [], experienceYears: "", maxBillRate: "",
-    visaRestrictions: [], description: "", receivedDate: "", closingDate: "", status: "OPEN",
-    ...initial,
-  });
-
-  const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
-
-  const set = (k: string) => (e: any) =>
-    setV({ ...v, [k]: e.target.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value });
-
-  return (
-    <FormDialog
-      title={title}
-      subtitle="What the client needs, and the terms it can be filled on."
-      onCancel={onCancel}
-      footer={
-        <>
-          {!v.title?.trim() && (
-            <span className="mr-auto self-center text-[12.5px] text-muted">A requirement title is required</span>
-          )}
-          <button onClick={onCancel} className="btn-secondary">Cancel</button>
-          <button onClick={() => onSave(v)} disabled={isPending || !v.title?.trim()} className="btn-primary disabled:opacity-60">
-            {isPending ? "Saving…" : "Save requirement"}
-          </button>
-        </>
-      }
-    >
-      {error && <div className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
-
-      <FormSection title="Requirement" columns={4}>
-        <Field label="Requirement title" required span={2}>
-          <input className={formInput} value={v.title} onChange={set("title")} placeholder="e.g. Senior React Developer" />
-        </Field>
-        <Field label="Vendor">
-          <select className={formInput} value={v.vendorId ?? ""} onChange={set("vendorId")}>
-            <option value="">Select…</option>
-            {vendors?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </Field>
-      </FormSection>
-
-      <FormSection title="Placement" columns={4}>
-        <Field label="Location">
-          <input className={formInput} value={v.location ?? ""} onChange={set("location")} />
-        </Field>
-        <Field label="Work mode">
-          <select className={formInput} value={v.workMode ?? ""} onChange={set("workMode")}>
-            {WORK_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </Field>
-        <Field label="Duration">
-          <input className={formInput} value={v.duration ?? ""} onChange={set("duration")} placeholder="e.g. 12 months" />
-        </Field>
-        <Field label="Openings">
-          <input type="number" min={1} className={formInput} value={v.positions} onChange={set("positions")} />
-        </Field>
-      </FormSection>
-
-      <FormSection title="Requirements & rate" columns={4}>
-        <Field label="Primary skill">
-          <input className={formInput} value={v.primarySkill ?? ""} onChange={set("primarySkill")} />
-        </Field>
-        <Field label="Experience" hint="Years">
-          <input type="number" step="0.5" min={0} className={formInput}
-            value={v.experienceYears ?? ""} onChange={set("experienceYears")} />
-        </Field>
-        <Field label="Max bill rate" hint="Per hour">
-          <input type="number" step="0.01" min={0} className={formInput}
-            value={v.maxBillRate ?? ""} onChange={set("maxBillRate")} />
-        </Field>
-        <Field label="Status">
-          <select className={formInput} value={v.status} onChange={set("status")}>
-            {REQ_STATUSES.map((s) => <option key={s} value={s}>{formatEnum(s)}</option>)}
-          </select>
-        </Field>
-      </FormSection>
-
-      <FormSection title="Dates" columns={4}>
-        <Field label="Received date">
-          <input type="date" className={formInput} value={v.receivedDate ?? ""} onChange={set("receivedDate")} />
-        </Field>
-        <Field label="Closing date">
-          <input type="date" className={formInput} value={v.closingDate ?? ""} onChange={set("closingDate")} />
-        </Field>
-        <Field label="Skills" hint="Comma-separated" span={2}>
-          <input className={formInput} value={(v.skills ?? []).join(", ")}
-            onChange={(e) => setV({ ...v, skills: toList(e.target.value) })} />
-        </Field>
-      </FormSection>
-
-      <FormSection title="Restrictions & description" columns={2}>
-        <Field label="Visa restrictions" hint="Comma-separated">
-          <input className={formInput} value={(v.visaRestrictions ?? []).join(", ")}
-            onChange={(e) => setV({ ...v, visaRestrictions: toList(e.target.value) })}
-            placeholder="e.g. USC/GC only, No H-1B transfer" />
-        </Field>
-        <Field label="Description">
-          <textarea rows={2} className={formInput} value={v.description ?? ""} onChange={set("description")} />
         </Field>
       </FormSection>
     </FormDialog>

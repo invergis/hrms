@@ -20,18 +20,6 @@ export interface Client {
   _count: { submissions: number; requirements: number };
 }
 
-export interface Requirement {
-  id: string; requirementCode: string; title: string;
-  client?: { id: string; name: string } | null;
-  vendor?: { id: string; name: string } | null;
-  location?: string | null; workMode?: string | null; duration?: string | null;
-  positions: number; primarySkill?: string | null; skills: string[];
-  experienceYears?: string | number | null; maxBillRate?: string | number | null;
-  visaRestrictions: string[]; description?: string | null;
-  receivedDate: string; closingDate?: string | null; status: string;
-  _count: { submissions: number };
-}
-
 function q(params: Record<string, unknown>) {
   const s = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== "") s.set(k, String(v)); });
@@ -41,9 +29,9 @@ function q(params: Record<string, unknown>) {
 
 type Paged<T> = { items: T[]; total: number; page: number; pageSize: number };
 
-/** Generic CRUD hook factory — vendors, clients, and requirements share the
- *  same endpoint shape, so this avoids three near-identical blocks. */
-function crud<T>(resource: "vendors" | "clients" | "requirements") {
+/** Generic CRUD hook factory — vendors and clients share the same endpoint
+ *  shape, so this avoids duplicating near-identical blocks. */
+function crud<T>(resource: "vendors" | "clients") {
   return {
     useList: (params: Record<string, unknown>) =>
       useQuery({
@@ -76,7 +64,6 @@ function crud<T>(resource: "vendors" | "clients" | "requirements") {
 
 const vendorsApi = crud<Vendor>("vendors");
 const clientsApi = crud<Client>("clients");
-const requirementsApi = crud<Requirement>("requirements");
 
 export const useVendors = vendorsApi.useList;
 export const useCreateVendor = vendorsApi.useCreate;
@@ -87,8 +74,3 @@ export const useClients = clientsApi.useList;
 export const useCreateClient = clientsApi.useCreate;
 export const useUpdateClient = clientsApi.useUpdate;
 export const useDeleteClient = clientsApi.useDelete;
-
-export const useRequirements = requirementsApi.useList;
-export const useCreateRequirement = requirementsApi.useCreate;
-export const useUpdateRequirement = requirementsApi.useUpdate;
-export const useDeleteRequirement = requirementsApi.useDelete;
