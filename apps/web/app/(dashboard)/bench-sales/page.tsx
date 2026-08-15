@@ -1,13 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import {
+  PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+} from "recharts";
 import { useBenchDashboard } from "@/hooks/use-bench-analytics";
-import { PageHeader, Metric, Panel, formatEnum } from "@/components/ui";
-import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
+import { PageHeader, Panel, formatEnum } from "@/components/ui";
+import { BenchSalesTabs } from "@/components/bench-sales-tabs";
+import { BenchSalesKpiGrid } from "@/components/bench-sales-kpi";
 
 const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)}%`);
-const days = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)} days`);
 const barColors = ["bg-blue-chart", "bg-good-chart", "bg-expense", "bg-[#a35fd0]", "bg-bad", "bg-[#26abc2]"];
+// Fixed categorical order, matching the app's existing brand tokens — never
+// cycled or generated, so a visa type's color stays stable across renders.
+const VISA_COLORS = ["#0E65A7", "#3d92d4", "#26a774", "#a96808", "#93a3b8"];
 
 export default function BenchSalesDashboard() {
   const { data, isLoading } = useBenchDashboard();
@@ -16,6 +22,8 @@ export default function BenchSalesDashboard() {
     return (
       <div>
         <PageHeader title="Bench Sales" subtitle="Consultant marketing, submissions, and placements." />
+        <BenchSalesTabs />
+        <BenchSalesKpiGrid />
         <div className="py-12 text-center text-muted">Loading dashboard…</div>
       </div>
     );
@@ -23,7 +31,10 @@ export default function BenchSalesDashboard() {
 
   const { consultantMetrics: cm, marketingMetrics: mm, interviewMetrics: im, businessMetrics: bm } = data;
   const funnelMax = Math.max(...data.funnel.map((f) => f.count), 1);
-  const trendMax = Math.max(...mm.trend.flatMap((t) => [t.submissions, t.placements]), 1);
+  const totalByVisa = cm.byVisa.reduce((s, r) => s + r.count, 0);
+  const topVisas = cm.byVisa.slice(0, 4);
+  const otherVisaTotal = cm.byVisa.slice(4).reduce((s, r) => s + r.count, 0);
+  const visaDonutData = otherVisaTotal > 0 ? [...topVisas, { label: "Others", count: otherVisaTotal }] : topVisas;
 
   return (
     <div>
@@ -32,11 +43,15 @@ export default function BenchSalesDashboard() {
         subtitle="Consultant marketing, submissions, interviews, and placements at a glance."
         actions={
           <>
-            <Link href="/bench-sales/reports" className="btn-secondary">▥ Reports</Link>
+            <Link href="/bench-sales/reports" className="btn-secondary">Reports</Link>
             <Link href="/bench-sales/consultants" className="btn-primary">Consultants →</Link>
           </>
         }
       />
+
+      <BenchSalesTabs />
+
+      <BenchSalesKpiGrid data={data} />
 
       {(data.visaAlerts.expiring30 > 0 || data.visaAlerts.expired > 0) && (
         <div className="mb-[19px] rounded-[10px] border border-[#f3c6cb] bg-bad-bg px-4 py-3 font-semibold text-bad">
@@ -45,15 +60,6 @@ export default function BenchSalesDashboard() {
           <Link href="/bench-sales/reports?type=visa-expiry" className="underline">View visa expiry report →</Link>
         </div>
       )}
-
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-        <Metric label="Total consultants" tone="blue" icon={<IconUsers size={20} />} value={cm.total} note="On record" />
-        <Metric label="Active bench" tone="blue" icon={<IconChart size={20} />} value={cm.activeBench} note="Being marketed" />
-        <Metric label="Available today" tone="green" icon={<IconTrendingUp size={20} />} value={cm.availableToday} note="Ready to start" good />
-        <Metric label="Submissions (30d)" tone="purple" icon={<IconChart size={20} />} value={mm.monthly} note={`${mm.daily} today · ${mm.weekly} this week`} />
-        <Metric label="Placements" tone="blue" icon={<IconChart size={20} />} value={im.placements} note={`${im.offersAccepted} offers accepted`} good />
-        <Metric label="Median time to place" tone="blue" icon={<IconChart size={20} />} value={days(data.timeToPlace.medianDays)} note={`${data.timeToPlace.sampleSize} placements`} />
-      </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
         <Panel title="Submission funnel" subtitle="Records that reached each stage">
@@ -135,26 +141,62 @@ export default function BenchSalesDashboard() {
                   <span><i className="mr-[5px] inline-block h-2 w-2 rounded-full bg-blue-chart" />Submissions</span>
                   <span><i className="mr-[5px] inline-block h-2 w-2 rounded-full bg-good-chart" />Placements</span>
                 </div>
-                <div className="flex h-[150px] items-end gap-3 border-b border-[#dce3ec] px-1 pt-2">
-                  {mm.trend.map((t) => (
-                    <div key={t.month} className="relative flex h-full flex-1 items-end justify-center gap-1">
-                      <div className="w-3 rounded-t bg-blue-chart" style={{ height: `${(t.submissions / trendMax) * 100}%` }} title={`${t.submissions} submissions`} />
-                      <div className="w-3 rounded-t bg-good-chart" style={{ height: `${(t.placements / trendMax) * 100}%` }} title={`${t.placements} placements`} />
-                      <span className="absolute -bottom-[20px] text-[11px] text-muted">{t.label}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="h-5" />
+                <ResponsiveContainer width="100%" height={200}>
+                  <LineChart data={mm.trend} margin={{ top: 10, left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
+                    <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
+                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
+                    <Line type="monotone" dataKey="submissions" name="Submissions" stroke="#0E65A7" strokeWidth={2.5} dot={{ r: 4, fill: "#0E65A7" }} activeDot={{ r: 6 }} />
+                    <Line type="monotone" dataKey="placements" name="Placements" stroke="#26a774" strokeWidth={2.5} dot={{ r: 4, fill: "#26a774" }} activeDot={{ r: 6 }} />
+                  </LineChart>
+                </ResponsiveContainer>
               </>
             )}
           </div>
         </Panel>
 
         <Panel title="Bench composition">
-          <div className="grid gap-3 px-[18px] pb-[18px] text-[12px]">
-            <Breakdown title="By visa" rows={cm.byVisa.slice(0, 4)} total={cm.total} />
-            <Breakdown title="By experience" rows={cm.byExperience} total={cm.total} />
-          </div>
+          {totalByVisa === 0 ? (
+            <p className="py-14 text-center text-muted">No consultant data yet.</p>
+          ) : (
+            <div className="px-[18px] pb-[18px]">
+              <div className="mb-1.5 text-[12px] font-bold uppercase text-muted">By visa</div>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="relative h-[130px] w-[130px] shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={visaDonutData} dataKey="count" nameKey="label" innerRadius={42} outerRadius={62} strokeWidth={2} stroke="#fff">
+                        {visaDonutData.map((d, i) => <Cell key={d.label} fill={VISA_COLORS[i % VISA_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number, name: string) => [`${value} (${((value / totalByVisa) * 100).toFixed(0)}%)`, name]}
+                        contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-[16px] font-bold leading-none">{totalByVisa}</span>
+                    <span className="mt-1 text-[9px] font-semibold uppercase tracking-[.3px] text-muted">Consultants</span>
+                  </div>
+                </div>
+                <ul className="min-w-[120px] flex-1 space-y-1.5">
+                  {visaDonutData.map((d, i) => (
+                    <li key={d.label} className="flex items-center justify-between gap-2 text-[12px]">
+                      <span className="flex items-center gap-2 truncate">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: VISA_COLORS[i % VISA_COLORS.length] }} />
+                        <span className="truncate">{d.label}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold text-[#334966]">{d.count}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="mt-3 border-t border-line pt-3">
+                <Breakdown title="By experience" rows={cm.byExperience} total={cm.total} />
+              </div>
+            </div>
+          )}
         </Panel>
       </section>
 
