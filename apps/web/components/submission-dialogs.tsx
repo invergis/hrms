@@ -38,8 +38,6 @@ const TIME_ZONES = [
   "Asia/Kolkata", "Europe/London", "UTC",
 ];
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
-
 // ---------------------------------------------------------------- Submission
 
 export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, error }: {
@@ -49,7 +47,7 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   const [v, setV] = useState<any>({
     consultantId: "", requirementTitle: "", clientName: "", vendorName: "", recruiterId: "",
     submissionDate: new Date().toISOString().slice(0, 10),
-    submittedRate: 0, billRate: 0, payRate: 0,
+    submittedRate: 0, billRate: 0,
     submissionEmail: "", notes: "", followUpDate: "", status: "SUBMITTED",
     ...initial,
   });
@@ -61,9 +59,6 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
 
   const set = (k: string) => (e: any) =>
     setV({ ...v, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
-
-  const margin = Number(v.billRate || 0) - Number(v.payRate || 0);
-  const marginPct = Number(v.billRate) > 0 ? (margin / Number(v.billRate)) * 100 : 0;
 
   return (
     <FormDialog
@@ -129,16 +124,6 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
         </Field>
         <Field label="Bill rate" hint="Charged to client">
           <input type="number" step="0.01" min={0} className={formInput} value={v.billRate ?? 0} onChange={set("billRate")} />
-        </Field>
-        <Field label="Pay rate" hint="Paid to consultant">
-          <input type="number" step="0.01" min={0} className={formInput} value={v.payRate ?? 0} onChange={set("payRate")} />
-        </Field>
-        <Field label="Margin" hint="Bill minus pay">
-          {/* Live, so a rate can be judged before saving. */}
-          <div className="flex items-baseline gap-2 rounded-[8px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-[10px] py-[5px]">
-            <span className={`text-[15px] font-bold ${margin < 0 ? "text-bad" : "text-good"}`}>{money(margin)}</span>
-            <span className={`text-[12px] ${margin < 0 ? "text-bad" : "text-muted"}`}>{marginPct.toFixed(1)}%</span>
-          </div>
         </Field>
         <Field label="Status">
           <select className={formInput} value={v.status} onChange={set("status")}>

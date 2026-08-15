@@ -9,6 +9,7 @@ import {
   useUpdateSubmission, useMoveSubmission, useDeleteSubmission, type Submission,
 } from "@/hooks/use-submissions";
 import { SubmissionDialog, MoveStatusDialog, SUBMISSION_STATUSES } from "@/components/submission-dialogs";
+import { SubmissionPipeline, type FunnelStage } from "@/components/submission-pipeline";
 import { useConsultants } from "@/hooks/use-consultants";
 import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
@@ -80,11 +81,11 @@ export default function SubmissionsPage() {
   }
 
   function exportCsv() {
-    const header = ["Submission ID", "Date", "Consultant", "Requirement", "Client", "Vendor", "Prime vendor", "Recruiter", "Submitted rate", "Bill rate", "Pay rate", "Margin", "Status", "Follow-up"];
+    const header = ["Submission ID", "Date", "Consultant", "Requirement", "Client", "Vendor", "Prime vendor", "Recruiter", "Submitted rate", "Bill rate", "Status", "Follow-up"];
     const lines = items.map((s) => [
       s.submissionCode, date(s.submissionDate), `${s.consultant.firstName} ${s.consultant.lastName}`,
       s.requirement?.title ?? "", s.client?.name ?? "", s.vendor?.name ?? "", s.primeVendor?.name ?? "",
-      s.recruiter?.name ?? "", s.submittedRate ?? "", s.billRate ?? "", s.payRate ?? "", s.margin ?? "",
+      s.recruiter?.name ?? "", s.submittedRate ?? "", s.billRate ?? "",
       s.status, date(s.followUpDate),
     ].map((f) => (typeof f === "string" && f.includes(",") ? `"${f}"` : f)).join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -94,10 +95,17 @@ export default function SubmissionsPage() {
     URL.revokeObjectURL(url);
   }
 
-  // Funnel counts from the summary, limited to the meaningful pipeline stages.
+  // Funnel counts from the summary, limited to the meaningful pipeline stages,
+  // with each stage's conversion rate from the one before it.
   const funnelStages = ["SUBMITTED", "SHORTLISTED", "INTERVIEW_SCHEDULED", "SELECTED", "OFFER_RECEIVED", "PLACED"];
-  const funnel = summary
-    ? funnelStages.map((s) => ({ status: s, count: summary.byStatus.find((b) => b.status === s)?.count ?? 0 }))
+  const funnel: FunnelStage[] = summary
+    ? funnelStages.map((stage, i) => {
+        const count = summary.byStatus.find((b) => b.status === stage)?.count ?? 0;
+        const prevCount = i > 0
+          ? summary.byStatus.find((b) => b.status === funnelStages[i - 1])?.count ?? 0
+          : null;
+        return { stage, count, conversionFromPrevious: prevCount ? (count / prevCount) * 100 : null };
+      })
     : [];
   const funnelMax = Math.max(...funnel.map((f) => f.count), 1);
 
@@ -124,29 +132,7 @@ export default function SubmissionsPage() {
         <Metric label="Follow-ups due" tone="amber" icon={<IconCalendar size={20} />} value={summary?.followUpsDue ?? "…"} note="Needs attention" />
       </section>
 
-      {funnel.length > 0 && (
-        <Panel title="Submission funnel" subtitle="Records currently at each stage" className="mb-[19px]">
-          <div className="grid gap-2.5 px-[18px] pb-[18px]">
-            {funnel.map((f, i) => {
-              const prev = i > 0 ? funnel[i - 1].count : null;
-              const conv = prev && prev > 0 ? (f.count / prev) * 100 : null;
-              return (
-                <div key={f.status}>
-                  <div className="flex justify-between text-[12px]">
-                    <span className="font-semibold">{formatEnum(f.status)}</span>
-                    <span className="text-muted">
-                      {f.count}{conv !== null && ` · ${conv.toFixed(0)}% from previous`}
-                    </span>
-                  </div>
-                  <div className="mt-1 h-4 rounded bg-[#eef1f6]">
-                    <div className="h-4 rounded bg-blue" style={{ width: `${(f.count / funnelMax) * 100}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Panel>
-      )}
+      <SubmissionPipeline funnel={funnel} funnelMax={funnelMax} className="mb-[19px]" />
 
       <section className="filters">
         <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search ID, consultant, client, or vendor" className="input min-w-[230px] flex-1" />
@@ -197,23 +183,24 @@ export default function SubmissionsPage() {
 
       <Panel title="Submission records" subtitle={data ? `${data.total} total` : "Loading…"}>
         <div className="overflow-auto">
-          <table className="data-table min-w-[1200px]">
+          <table className="data-table min-w-[1080px]">
             <thead>
               <tr>
-                {["Sub ID", "Date", "Consultant", "Requirement", "Client", "Vendor", "Rates", "Margin", "Recruiter", "Interviews", "Follow-up", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}
+                {["Submission", "Consultant", "Requirement & Parties", "Bill Rate", "Recruiter & Interviews", "Follow-up", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={13} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={13} message="No submissions match your filters." />
+              {isLoading ? <EmptyRow colSpan={8} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={8} message="No submissions match your filters." />
                 : items.map((s) => {
                   const overdue = s.followUpDate && new Date(s.followUpDate) <= new Date() && !["PLACED", "REJECTED", "CLOSED"].includes(s.status);
+                  const interviewCount = s._count?.interviews ?? 0;
                   return (
                     <tr key={s.id}>
-                      <td className="font-mono text-[12px]">
-                        <Link href={`/bench-sales/submissions/${s.id}`} className="text-blue hover:underline">{s.submissionCode}</Link>
+                      <td className="text-[12px]">
+                        <Link href={`/bench-sales/submissions/${s.id}`} className="font-mono font-bold text-blue hover:underline">{s.submissionCode}</Link>
+                        <div className="text-muted">{date(s.submissionDate)}</div>
                       </td>
-                      <td className="text-[12px]">{date(s.submissionDate)}</td>
                       <td>
                         <Link href={`/bench-sales/consultants/${s.consultant.id}`} className="flex items-center gap-[9px] font-bold text-ink hover:text-blue">
                           <Avatar initials={s.consultant.initials} />
@@ -223,20 +210,20 @@ export default function SubmissionsPage() {
                           </span>
                         </Link>
                       </td>
-                      <td className="text-[12px]">{s.requirement?.title ?? "—"}</td>
-                      <td className="text-[12px]">{s.client?.name ?? "—"}</td>
                       <td className="text-[12px]">
-                        {s.vendor?.name ?? "—"}
-                        {s.primeVendor && <span className="block text-[11px] text-muted">via {s.primeVendor.name}</span>}
+                        <div className="font-semibold">{s.requirement?.title ?? "—"}</div>
+                        <div className="text-muted">
+                          {s.client?.name ?? "—"}{s.vendor?.name ? ` · ${s.vendor.name}` : ""}
+                        </div>
+                        {s.primeVendor && <div className="text-muted">via {s.primeVendor.name}</div>}
+                      </td>
+                      <td className="whitespace-nowrap text-[12px]">
+                        {Number(s.billRate) > 0 ? money(Number(s.billRate)) : "—"}
                       </td>
                       <td className="text-[12px]">
-                        {Number(s.billRate) > 0 ? `${money(Number(s.billRate))} / ${money(Number(s.payRate))}` : "—"}
+                        <div>{s.recruiter?.name ?? "—"}</div>
+                        <div className="text-muted">{interviewCount} interview{interviewCount === 1 ? "" : "s"}</div>
                       </td>
-                      <td className={`font-bold ${Number(s.margin) < 0 ? "text-bad" : Number(s.margin) > 0 ? "text-good" : ""}`}>
-                        {s.margin != null ? money(Number(s.margin)) : "—"}
-                      </td>
-                      <td className="text-[12px]">{s.recruiter?.name ?? "—"}</td>
-                      <td>{s._count?.interviews ?? 0}</td>
                       <td className={`text-[12px] ${overdue ? "font-bold text-bad" : ""}`}>
                         {date(s.followUpDate)}{overdue && " ⚠"}
                       </td>
