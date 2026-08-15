@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   useRequirements, useCreateRequirement, useUpdateRequirement, useDeleteRequirement,
-  useVendors, useClients, type Requirement,
+  useVendors, type Requirement,
 } from "@/hooks/use-bench-partners";
 import { RequirementDialog } from "@/components/bench-partner-dialogs";
 import { PageHeader, Metric, Panel, TableFoot, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
@@ -20,7 +20,6 @@ const STATUSES = ["OPEN", "SUBMITTED", "ON_HOLD", "FILLED", "CLOSED", "CANCELLED
 export default function RequirementsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [clientId, setClientId] = useState("");
   const [vendorId, setVendorId] = useState("");
   const [page, setPage] = useState(1);
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
@@ -28,9 +27,8 @@ export default function RequirementsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Requirement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { data, isLoading } = useRequirements({ search, status, clientId, vendorId, page, pageSize: PAGE_SIZE });
+  const { data, isLoading } = useRequirements({ search, status, vendorId, page, pageSize: PAGE_SIZE });
   const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
   const createReq = useCreateRequirement();
   const updateReq = useUpdateRequirement(active?.id ?? "");
   const deleteReq = useDeleteRequirement();
@@ -43,9 +41,9 @@ export default function RequirementsPage() {
   const filledCount = items.filter((r) => r.status === "FILLED").length;
 
   function exportCsv() {
-    const header = ["Requirement ID", "Title", "Client", "Vendor", "Location", "Skill", "Positions", "Max bill rate", "Status"];
+    const header = ["Requirement ID", "Title", "Vendor", "Location", "Skill", "Positions", "Max bill rate", "Status"];
     const lines = items.map((r) => [
-      r.requirementCode, r.title, r.client?.name ?? "", r.vendor?.name ?? "",
+      r.requirementCode, r.title, r.vendor?.name ?? "",
       r.location ?? "", r.primarySkill ?? "", r.positions, r.maxBillRate ?? "", r.status,
     ].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -59,7 +57,7 @@ export default function RequirementsPage() {
     <div>
       <PageHeader
         title="Requirements"
-        subtitle="Open positions from clients and vendors that consultants can be submitted against."
+        subtitle="Open positions from vendors that consultants can be submitted against."
         actions={
           <>
             <Link href="/bench-sales" className="btn-secondary">← Bench Sales</Link>
@@ -78,12 +76,6 @@ export default function RequirementsPage() {
 
       <section className="filters">
         <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search title, ID, or skill" className="input min-w-[220px] flex-1" />
-        <label className="filter-label">CLIENT
-          <select value={clientId} onChange={(e) => { setClientId(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[150px]">
-            <option value="">All clients</option>
-            {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
         <label className="filter-label">VENDOR
           <select value={vendorId} onChange={(e) => { setVendorId(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[150px]">
             <option value="">All vendors</option>
@@ -97,7 +89,7 @@ export default function RequirementsPage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setStatus(""); setClientId(""); setVendorId(""); setPage(1); }} className="btn-secondary">Reset filters</button>
+        <button onClick={() => { setSearch(""); setStatus(""); setVendorId(""); setPage(1); }} className="btn-secondary">Reset filters</button>
       </section>
 
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
@@ -107,17 +99,16 @@ export default function RequirementsPage() {
           <table className="data-table min-w-[1050px]">
             <thead>
               <tr>
-                {["Req ID", "Title", "Client", "Vendor", "Location", "Mode", "Primary skill", "Exp", "Positions", "Max rate", "Submissions", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}
+                {["Req ID", "Title", "Vendor", "Location", "Mode", "Primary skill", "Exp", "Positions", "Max rate", "Submissions", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={13} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={13} message="No requirements match your filters." />
+              {isLoading ? <EmptyRow colSpan={12} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={12} message="No requirements match your filters." />
                 : items.map((r) => (
                   <tr key={r.id}>
                     <td className="font-mono text-[12px]">{r.requirementCode}</td>
                     <td className="font-bold">{r.title}</td>
-                    <td>{r.client?.name ?? "—"}</td>
                     <td>{r.vendor?.name ?? "—"}</td>
                     <td className="text-[12px]">{r.location ?? "—"}</td>
                     <td className="text-[12px]">{r.workMode ?? "—"}</td>
@@ -147,7 +138,6 @@ export default function RequirementsPage() {
           title={dialogMode === "edit" ? "Edit requirement" : "Add requirement"}
           initial={dialogMode === "edit" && active ? {
             ...active,
-            clientId: active.client?.id ?? "",
             vendorId: active.vendor?.id ?? "",
             experienceYears: Number(active.experienceYears ?? 0),
             maxBillRate: Number(active.maxBillRate ?? 0),
