@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { FormDialog, FormSection, Field, formInput, DialogShell, formatEnum } from "@/components/ui";
 import { useConsultants } from "@/hooks/use-consultants";
-import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useRecruiters } from "@/hooks/use-recruiters";
 import { useSubmissions, type Submission } from "@/hooks/use-submissions";
 
@@ -53,8 +52,6 @@ export function SubmissionDialog({ title, initial, onCancel, onSave, isPending, 
   });
 
   const { data: consultants } = useConsultants({ pageSize: 300 });
-  const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
   const { data: recruiters } = useRecruiters();
 
   const set = (k: string) => (e: any) =>
@@ -202,8 +199,6 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
   });
 
   const { data: consultants } = useConsultants({ pageSize: 300 });
-  const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
   // Only submissions for the chosen consultant are relevant to link.
   const { data: submissions } = useSubmissions({ pageSize: 100, consultantId: v.consultantId || undefined });
 
@@ -260,7 +255,7 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
             <option value="">None</option>
             {submissions?.items.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.submissionCode} — {s.client?.name ?? s.vendor?.name ?? "No client"}
+                {s.submissionCode} — {s.clientName ?? s.client?.name ?? s.vendorName ?? s.vendor?.name ?? "No client"}
               </option>
             ))}
           </select>

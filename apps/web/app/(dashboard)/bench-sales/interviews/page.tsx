@@ -102,7 +102,7 @@ function ListView() {
     const lines = items.map((i) => [
       i.interviewCode, `${i.consultant.firstName} ${i.consultant.lastName}`, i.round,
       i.interviewType, new Date(i.scheduledAt).toLocaleString(), i.timeZone,
-      i.client?.name ?? "", i.vendor?.name ?? "", i.interviewerName ?? "", i.result,
+      i.clientName ?? i.client?.name ?? "", i.vendorName ?? i.vendor?.name ?? "", i.interviewerName ?? "", i.result,
     ].map((f) => (typeof f === "string" && f.includes(",") ? `"${f}"` : f)).join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -177,8 +177,8 @@ function ListView() {
                         {new Date(i.scheduledAt).toLocaleString()}
                         <span className="block text-[11px] text-muted">{formatEnum(i.timeZone)}</span>
                       </td>
-                      <td className="text-[12px]">{i.client?.name ?? "—"}</td>
-                      <td className="text-[12px]">{i.vendor?.name ?? "—"}</td>
+                      <td className="text-[12px]">{i.clientName ?? i.client?.name ?? "—"}</td>
+                      <td className="text-[12px]">{i.vendorName ?? i.vendor?.name ?? "—"}</td>
                       <td className="text-[12px]">{i.interviewerName ?? "—"}</td>
                       <td>
                         <span className={`status ${resultStyle[i.result]}`}>{formatEnum(i.result)}</span>
@@ -209,7 +209,9 @@ function ListView() {
             ...active,
             consultantId: active.consultant.id,
             clientId: active.client?.id ?? "",
+            clientName: active.clientName ?? active.client?.name ?? "",
             vendorId: active.vendor?.id ?? "",
+            vendorName: active.vendorName ?? active.vendor?.name ?? "",
             requirementId: active.requirement?.id ?? "",
             submissionId: active.submission?.id ?? "",
             scheduledAt: active.scheduledAt ? new Date(active.scheduledAt).toISOString().slice(0, 16) : "",
@@ -346,7 +348,7 @@ function CalendarView() {
                       {i.consultant.firstName} {i.consultant.lastName}
                     </Link>
                     <div className="text-[12px] text-muted">
-                      Round {i.round} · {i.client?.name ?? i.vendor?.name ?? "No client"}
+                      Round {i.round} · {i.clientName ?? i.client?.name ?? i.vendorName ?? i.vendor?.name ?? "No client"}
                     </div>
                   </div>
                 </div>

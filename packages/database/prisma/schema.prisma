@@ -62,8 +62,8 @@ model Company {
   submissions       Submission[]
   interviews        Interview[]
   expenseRecords    ExpenseRecord[]
-  vendorAssignments VendorAssignment[]
-  workHourEntries   WorkHourEntry[]
+  timesheetPeriods  TimesheetPeriod[]
+  timesheetEntries  TimesheetEntry[]
   invoices          Invoice[]
 
   @@map("companies")
@@ -112,6 +112,15 @@ model User {
   auditLogEntries   AuditLog[]
   sessions          Session[]
 
+  // Recruiting assignments live on User, not Employee: a recruiter needs an
+  // account and permissions, and splitting the same person across two tables
+  // meant assignment and login could never be connected.
+  recruitingCandidates Candidate[]   @relation("CandidateRecruiter")
+  consultantsRecruited Consultant[]  @relation("ConsultantRecruiter")
+  consultantsManaged   Consultant[]  @relation("ConsultantAccountManager")
+  submissionsRecruited Submission[]  @relation("SubmissionRecruiter")
+  requirementsOwned    Requirement[] @relation("RequirementRecruiter")
+
   @@index([companyId])
   @@map("users")
 }
@@ -156,7 +165,6 @@ enum AppModule {
   REVENUE
   REPORTS
   SETTINGS
-  INVOICING
 }
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean
@@ -236,18 +244,12 @@ model Employee {
   reports           Report[]
   managedJobs       JobPosting[]    @relation("JobHiringManager")
   hiredFromCandidate Candidate?     @relation("CandidateHired")
-  recruitingCandidates Candidate[]  @relation("CandidateRecruiter")
   recruiterTasks    RecruiterTask[] @relation("TaskAssignee")
-  consultantsRecruited Consultant[] @relation("ConsultantRecruiter")
-  consultantsManaged   Consultant[] @relation("ConsultantAccountManager")
   consultantProfile    Consultant?  @relation("ConsultantEmployee")
-  submissionsRecruited Submission[] @relation("SubmissionRecruiter")
-  requirementsOwned    Requirement[] @relation("RequirementRecruiter")
   payrollImportItems   PayrollImportItem[]
   documents            EmployeeDocument[]
   activities           EmployeeActivity[]
-  vendorAssignments    VendorAssignment[]
-  workHourEntries      WorkHourEntry[]
+  timesheetEntries     TimesheetEntry[]
   invoiceLineItems     InvoiceLineItem[]
 
   @@unique([companyId, employeeCode])
@@ -702,7 +704,7 @@ model Candidate {
   visaStatus    String? // e.g. Citizen, Green Card, H-1B, Requires sponsorship
   workAuthorized Boolean?      // authorized to work without sponsorship
   recruiterId   String?
-  recruiter     Employee?      @relation("CandidateRecruiter", fields: [recruiterId], references: [id])
+  recruiter     User?          @relation("CandidateRecruiter", fields: [recruiterId], references: [id])
 
   stage         CandidateStage @default(APPLIED)
   rating        Int? // 1-5 quick rating
@@ -888,7 +890,6 @@ model Vendor {
   preferredTechnologies String[] @default([])
   isPrimeVendor Boolean       @default(false)
   status        PartnerStatus @default(ACTIVE)
-  billingCycle  String        @default("MONTHLY") // usually monthly — used by the invoicing module
   notes         String?
 
   createdAt     DateTime      @default(now())
@@ -899,8 +900,7 @@ model Vendor {
   primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
   interviews         Interview[]
   consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
-  vendorAssignments  VendorAssignment[]
-  workHourEntries    WorkHourEntry[]
+  timesheetEntries   TimesheetEntry[]
   invoices           Invoice[]
 
   @@unique([companyId, vendorCode])
@@ -909,49 +909,61 @@ model Vendor {
 }
 
 // ---------------------------------------------------------------------------
-// Vendor invoicing — employee-to-vendor assignments, logged work hours, and
-// the monthly invoices billed against them. Independent of the bench-sales
-// Consultant/Submission flow: this tracks core Employees billed hourly to a
-// vendor, not consultant placements.
+// Employee timesheets & vendor invoicing
+//
+// Employees bill hours to the vendor company they're currently working
+// through, logged into the current open monthly TimesheetPeriod. Closing a
+// period locks its entries and generates one draft Invoice per vendor that
+// has hours in it, then opens the next month. TimesheetEntry.invoiceLineItemId
+// is set once an entry is billed, which is what prevents the same hours
+// from being invoiced twice.
 // ---------------------------------------------------------------------------
 
-model VendorAssignment {
-  id         String    @id @default(cuid())
-  companyId  String
-  company    Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employeeId String
-  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  vendorId   String
-  vendor     Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  startDate  DateTime
-  endDate    DateTime? // null = currently active assignment
-  notes      String?
-
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-
-  @@index([companyId])
-  @@index([employeeId])
-  @@index([vendorId])
-  @@map("vendor_assignments")
+enum TimesheetPeriodStatus {
+  OPEN
+  CLOSED
 }
 
-enum WorkHourSource {
+model TimesheetPeriod {
+  id          String                @id @default(cuid())
+  companyId   String
+  company     Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  label       String // display-friendly, e.g. "August 2026"
+  status      TimesheetPeriodStatus @default(OPEN)
+  closedAt    DateTime?
+  closedById  String?
+
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  entries     TimesheetEntry[]
+  invoices    Invoice[]
+
+  @@unique([companyId, periodStart, periodEnd])
+  @@index([companyId, status])
+  @@map("timesheet_periods")
+}
+
+enum TimesheetSource {
   MANUAL
   IMPORTED
 }
 
-model WorkHourEntry {
+model TimesheetEntry {
   id                String           @id @default(cuid())
   companyId         String
   company           Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodId          String
+  period            TimesheetPeriod  @relation(fields: [periodId], references: [id], onDelete: Cascade)
   employeeId        String
   employee          Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   vendorId          String
   vendor            Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   workDate          DateTime
   hours             Decimal          @db.Decimal(6, 2)
-  source            WorkHourSource   @default(MANUAL)
+  source            TimesheetSource  @default(MANUAL)
   notes             String?
   invoiceLineItemId String? // set once billed, to prevent double-billing the same hours
   invoiceLineItem   InvoiceLineItem? @relation(fields: [invoiceLineItemId], references: [id], onDelete: SetNull)
@@ -960,10 +972,11 @@ model WorkHourEntry {
   updatedAt         DateTime         @updatedAt
 
   @@index([companyId])
+  @@index([periodId])
   @@index([employeeId])
   @@index([vendorId])
   @@index([workDate])
-  @@map("work_hour_entries")
+  @@map("timesheet_entries")
 }
 
 enum InvoiceStatus {
@@ -979,11 +992,10 @@ model Invoice {
   company            Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vendorId           String
   vendor             Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  periodId           String
+  period             TimesheetPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
   invoiceNumber      String // e.g. INV-1001
   invoiceDate        DateTime
-  billingPeriodStart DateTime
-  billingPeriodEnd   DateTime
-  billingPeriodLabel String // display-friendly, e.g. "July 2026"
   totalAmount        Decimal       @db.Decimal(12, 2)
   status             InvoiceStatus @default(DRAFT)
   sentDate           DateTime?
@@ -995,7 +1007,7 @@ model Invoice {
 
   lineItems          InvoiceLineItem[]
 
-  @@unique([vendorId, billingPeriodStart, billingPeriodEnd])
+  @@unique([vendorId, periodId])
   @@index([companyId])
   @@index([vendorId])
   @@index([status])
@@ -1013,9 +1025,8 @@ model InvoiceLineItem {
   subtotal    Decimal  @db.Decimal(12, 2)
 
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
-  workHourEntries WorkHourEntry[]
+  timesheetEntries TimesheetEntry[]
 
   @@index([invoiceId])
   @@index([employeeId])
@@ -1097,7 +1108,7 @@ model Requirement {
   employmentType  EmploymentType    @default(FULL_TIME)
   priority        RequirementPriority @default(MEDIUM)
   recruiterId     String?
-  recruiter       Employee?         @relation("RequirementRecruiter", fields: [recruiterId], references: [id])
+  recruiter       User?             @relation("RequirementRecruiter", fields: [recruiterId], references: [id])
   experienceYears Decimal?          @db.Decimal(4, 1)
   maxBillRate     Decimal?          @db.Decimal(10, 2)
   visaRestrictions String[]         @default([])
@@ -1173,9 +1184,9 @@ model Consultant {
   benchSince      DateTime?
   availableFrom   DateTime?
   recruiterId     String?
-  recruiter       Employee? @relation("ConsultantRecruiter", fields: [recruiterId], references: [id])
+  recruiter       User?     @relation("ConsultantRecruiter", fields: [recruiterId], references: [id])
   accountManagerId String?
-  accountManager  Employee? @relation("ConsultantAccountManager", fields: [accountManagerId], references: [id])
+  accountManager  User?     @relation("ConsultantAccountManager", fields: [accountManagerId], references: [id])
   currentEmployer String?
   currentClientId String?
   currentClient   Client?   @relation("ConsultantCurrentClient", fields: [currentClientId], references: [id])
@@ -1317,7 +1328,7 @@ model Submission {
   primeVendorId  String?
   primeVendor    Vendor?          @relation("SubmissionPrimeVendor", fields: [primeVendorId], references: [id])
   recruiterId    String?
-  recruiter      Employee?        @relation("SubmissionRecruiter", fields: [recruiterId], references: [id])
+  recruiter      User?            @relation("SubmissionRecruiter", fields: [recruiterId], references: [id])
 
   submittedRate  Decimal?         @db.Decimal(10, 2)
   billRate       Decimal?         @db.Decimal(10, 2)

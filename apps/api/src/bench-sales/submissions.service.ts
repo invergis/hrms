@@ -61,6 +61,8 @@ export class SubmissionsService {
             { consultant: { lastName: { contains: search, mode: "insensitive" } } },
             { client: { name: { contains: search, mode: "insensitive" } } },
             { vendor: { name: { contains: search, mode: "insensitive" } } },
+            { clientName: { contains: search, mode: "insensitive" } },
+            { vendorName: { contains: search, mode: "insensitive" } },
           ] }
         : {}),
     };

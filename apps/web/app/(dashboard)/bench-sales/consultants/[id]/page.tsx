@@ -238,7 +238,7 @@ export default function ConsultantProfilePage() {
             <div key={s.id} className="flex items-center justify-between border-b border-[#edf0f4] py-2 last:border-0">
               <div>
                 <span className="font-mono text-[12px]">{s.submissionCode}</span>
-                <span className="ml-2 font-bold">{s.client?.name ?? s.vendor?.name ?? "—"}</span>
+                <span className="ml-2 font-bold">{s.clientName ?? s.client?.name ?? s.vendorName ?? s.vendor?.name ?? "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-[12px]">
                 <span className="text-muted">{date(s.submissionDate)}</span>

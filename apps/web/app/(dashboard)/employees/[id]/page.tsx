@@ -9,6 +9,10 @@ import {
   type EmployeeDocument,
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
+import { useTimesheetEntries, useCreateTimesheetEntry, useDeleteTimesheetEntry } from "@/hooks/use-timesheets";
+import { useInvoiceHistoryByEmployee } from "@/hooks/use-invoices";
+import { useCurrentPeriod } from "@/hooks/use-timesheet-periods";
+import { LogHoursDialog, ImportTimesheetButton } from "@/components/timesheet-dialogs";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
@@ -23,7 +27,7 @@ const money = (n: number) =>
 const date = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 
-const TABS = ["Overview", "Payroll", "Documents", "History"] as const;
+const TABS = ["Overview", "Payroll", "Timesheets", "Documents", "History"] as const;
 type Tab = (typeof TABS)[number];
 
 const DOC_TYPES = ["Resume", "Offer Letter", "ID Proof", "Contract", "Certification", "Other"];
@@ -140,6 +144,7 @@ export default function EmployeeProfilePage() {
 
       {tab === "Overview" && <OverviewTab employee={e} monthlySalary={monthlySalary} />}
       {tab === "Payroll" && <PayrollTab employeeId={id} monthlySalary={monthlySalary} employee={e} />}
+      {tab === "Timesheets" && <TimesheetsTab employeeId={id} employee={e} />}
       {tab === "Documents" && <DocumentsTab employeeId={id} />}
       {tab === "History" && <HistoryTab employeeId={id} />}
 
@@ -258,9 +263,11 @@ function OverviewTab({ employee: e, monthlySalary }: { employee: any; monthlySal
           <Row label="Monthly salary" value={money(monthlySalary)} />
           <Row label="Payroll cost" value={money(e.payrollCost)} />
           <Row label="Currency" value="USD" />
+          <Row label="Hourly rate (vendor billing)" value={e.hourlyRate ? money(Number(e.hourlyRate)) : null} />
         </div>
         <p className="mt-2 text-[12px] text-muted">
           Payroll cost is the total of processed pay runs including employer liability, not the contracted salary.
+          Hourly rate is used only for billing vendors on the Timesheets tab.
         </p>
       </div>
     </div>
@@ -315,6 +322,123 @@ function PayrollTab({ employeeId, monthlySalary, employee }: {
           </table>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee: any }) {
+  const [logOpen, setLogOpen] = useState(false);
+  const { data, isLoading } = useTimesheetEntries({ employeeId, pageSize: 100 });
+  const { data: invoiceHistory } = useInvoiceHistoryByEmployee(employeeId);
+  const { data: currentPeriod } = useCurrentPeriod();
+  const createEntry = useCreateTimesheetEntry();
+  const deleteEntry = useDeleteTimesheetEntry();
+  const items = data?.items ?? [];
+
+  const hoursThisPeriod = items
+    .filter((t) => t.period.id === currentPeriod?.id)
+    .reduce((s, t) => s + Number(t.hours), 0);
+  const totalInvoiced = (invoiceHistory ?? []).reduce((s, r) => s + Number(r.subtotal), 0);
+
+  return (
+    <div className="grid gap-4">
+      <div className="panel p-5">
+        <SectionTitle icon={<IconDollar size={17} />}>Vendor billing summary</SectionTitle>
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+          <Row label="Hourly rate" value={employee.hourlyRate ? money(Number(employee.hourlyRate)) : "Not set"} />
+          <Row label="Current period" value={currentPeriod ? `${currentPeriod.label} (Open)` : "—"} />
+          <Row label="Hours this period" value={hoursThisPeriod.toFixed(2)} />
+          <Row label="Total invoiced to date" value={money(totalInvoiced)} />
+        </div>
+        {!employee.hourlyRate && (
+          <p className="mt-2 text-[12px] text-warn">
+            Set an hourly rate on this employee's profile before generating an invoice.
+          </p>
+        )}
+      </div>
+
+      <Panel
+        title="Timesheet entries"
+        subtitle={`${items.length} entr${items.length === 1 ? "y" : "ies"}`}
+        action={
+          <div className="flex items-center gap-2">
+            <ImportTimesheetButton />
+            <button onClick={() => setLogOpen(true)} className="btn-secondary"><IconPlus /> Log hours</button>
+          </div>
+        }
+      >
+        <div className="overflow-x-auto">
+          <table className="data-table min-w-[720px]">
+            <thead>
+              <tr>{["Date", "Vendor", "Hours", "Source", "Period", "Status", ""].map((h) => <th key={h}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {isLoading ? <EmptyRow colSpan={7} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={7} message="No timesheet entries logged yet." />
+                : items.map((t) => {
+                  const removable = t.period.status === "OPEN" && !t.invoiceLineItemId;
+                  return (
+                    <tr key={t.id}>
+                      <td className="text-[12px]">{date(t.workDate)}</td>
+                      <td>{t.vendor.name}</td>
+                      <td className="font-semibold">{Number(t.hours).toFixed(2)}</td>
+                      <td className="text-[12px] text-muted">{formatEnum(t.source)}</td>
+                      <td className="text-[12px] text-muted">{t.period.label}</td>
+                      <td>{t.period.status === "CLOSED"
+                        ? <span className="status-neutral">Locked</span>
+                        : t.invoiceLineItemId
+                        ? <span className="status-positive">Billed</span>
+                        : <span className="status-pending">Open</span>}</td>
+                      <td className="text-right">
+                        {removable && (
+                          <button onClick={() => deleteEntry.mutate(t.id)} className="icon-btn-danger">Remove</button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel title="Invoices" subtitle={`${(invoiceHistory ?? []).length} invoice line(s)`}>
+        <div className="overflow-x-auto">
+          <table className="data-table min-w-[680px]">
+            <thead>
+              <tr>{["Invoice", "Vendor", "Period", "Hours", "Subtotal", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {(invoiceHistory ?? []).length === 0
+                ? <EmptyRow colSpan={6} message="No invoices include this employee yet." />
+                : (invoiceHistory ?? []).map((r) => (
+                  <tr key={r.invoiceId}>
+                    <td>
+                      <Link href={`/employees/invoices/${r.invoiceId}`} className="font-mono text-[12px] font-semibold text-blue hover:underline">
+                        {r.invoiceNumber}
+                      </Link>
+                    </td>
+                    <td>{r.vendor.name}</td>
+                    <td className="text-[12px] text-muted">{r.period.label}</td>
+                    <td>{Number(r.hoursWorked).toFixed(2)}</td>
+                    <td className="font-semibold">{money(Number(r.subtotal))}</td>
+                    <td><StatusPill status={r.status} /></td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      {logOpen && (
+        <LogHoursDialog
+          employeeName={employee.name}
+          isPending={createEntry.isPending}
+          error={(createEntry.error as any)?.message}
+          onCancel={() => setLogOpen(false)}
+          onSave={(v) => createEntry.mutate({ employeeId, ...v }, { onSuccess: () => setLogOpen(false) })}
+        />
+      )}
     </div>
   );
 }

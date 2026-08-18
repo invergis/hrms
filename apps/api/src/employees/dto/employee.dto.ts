@@ -22,6 +22,7 @@ export class UpsertEmployeeDto {
   @ApiProperty() @IsNumber() @Min(0) annualSalary!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() visa?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() emergencyContact?: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) hourlyRate?: number;
 }
 
 export class DeleteEmployeeDto {

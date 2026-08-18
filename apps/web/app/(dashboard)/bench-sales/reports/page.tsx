@@ -36,6 +36,8 @@ export default function BenchReportsPage() {
     return report.rows.filter((r) => r.some((cell) => String(cell).toLowerCase().includes(needle)));
   }, [report, search]);
 
+  const colSpan = report?.columns.length ?? 1;
+
   function exportCsv() {
     if (!report) return;
     const esc = (v: unknown) => {
@@ -127,9 +129,9 @@ export default function BenchReportsPage() {
                 </thead>
                 <tbody>
                   {isLoading ? (
-                    <EmptyRow colSpan={report?.columns.length ?? 1} message="Running report…" />
+                    <EmptyRow colSpan={colSpan} message="Running report…" />
                   ) : rows.length === 0 ? (
-                    <EmptyRow colSpan={report?.columns.length ?? 1} message="No data for this report and date range." />
+                    <EmptyRow colSpan={colSpan} message="No data for this report and date range." />
                   ) : (
                     rows.map((r, i) => (
                       <tr key={i}>

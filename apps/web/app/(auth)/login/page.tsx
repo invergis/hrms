@@ -10,7 +10,13 @@ import { loginSchema, mfaVerifySchema, type LoginInput, type MfaVerifyInput } fr
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  // Only same-site paths are honoured — an absolute or protocol-relative URL
+  // in the query string would otherwise let a crafted link redirect users
+  // off-site right after they log in.
+  const rawCallback = searchParams.get("callbackUrl") ?? "/dashboard";
+  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+    ? rawCallback
+    : "/dashboard";
   const wasExpired = searchParams.get("expired") === "1";
 
   const [mfaToken, setMfaToken] = useState<string | null>(null);

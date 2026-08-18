@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useInvoice, useUpdateInvoice, useDeleteInvoice } from "@/hooks/use-invoicing";
+import { useInvoice, useUpdateInvoice, useDeleteInvoice } from "@/hooks/use-invoices";
 import { PageHeader, Panel, StatusPill, ConfirmDialog } from "@/components/ui";
 import { IconArrowLeft } from "@/components/icons";
 
@@ -27,7 +27,7 @@ export default function InvoiceDetailPage() {
   if (isLoading || !invoice) {
     return (
       <div>
-        <PageHeader title="Invoice" actions={<Link href="/invoicing/invoices" className="btn-secondary"><IconArrowLeft /> Invoices</Link>} />
+        <PageHeader title="Invoice" actions={<Link href="/employees/invoices" className="btn-secondary"><IconArrowLeft /> Invoices</Link>} />
         <p className="py-12 text-center text-muted">Loading…</p>
       </div>
     );
@@ -48,10 +48,10 @@ export default function InvoiceDetailPage() {
     <div>
       <PageHeader
         title={invoice.invoiceNumber}
-        subtitle={`${invoice.vendor.name} · ${invoice.billingPeriodLabel}`}
+        subtitle={`${invoice.vendor.name} · ${invoice.period.label}`}
         actions={
           <>
-            <Link href="/invoicing/invoices" className="btn-secondary"><IconArrowLeft /> Invoices</Link>
+            <Link href="/employees/invoices" className="btn-secondary"><IconArrowLeft /> Invoices</Link>
             <button onClick={() => window.print()} className="btn-secondary">⎙ Print / Save as PDF</button>
           </>
         }
@@ -117,7 +117,7 @@ export default function InvoiceDetailPage() {
           </button>
         ) : undefined}
       >
-        <div className="overflow-auto">
+        <div className="overflow-x-auto">
           <table className="data-table">
             <thead><tr><th>Employee</th><th>Hours</th><th>Rate</th><th>Subtotal</th></tr></thead>
             <tbody>
@@ -164,7 +164,7 @@ export default function InvoiceDetailPage() {
           title="Delete draft invoice"
           message={`Delete ${invoice.invoiceNumber}? Its hours become billable again.`}
           onCancel={() => setDeleteOpen(false)}
-          onConfirm={() => deleteInvoice.mutate(invoice.id, { onSuccess: () => router.push("/invoicing/invoices") })}
+          onConfirm={() => deleteInvoice.mutate(invoice.id, { onSuccess: () => router.push("/employees/invoices") })}
           isPending={deleteInvoice.isPending}
         />
       )}

@@ -10,7 +10,9 @@ export interface Interview {
   id: string; interviewCode: string;
   consultant: { id: string; firstName: string; lastName: string; initials: string; primarySkill?: string | null };
   client?: { id: string; name: string } | null;
+  clientName?: string | null;
   vendor?: { id: string; name: string } | null;
+  vendorName?: string | null;
   requirement?: { id: string; title: string } | null;
   submission?: { id: string; submissionCode: string } | null;
   round: number; interviewType: InterviewType; timeZone: string;

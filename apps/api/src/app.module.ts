@@ -20,7 +20,7 @@ import { SettingsModule } from "./settings/settings.module";
 import { RecruitmentModule } from "./recruitment/recruitment.module";
 import { HealthModule } from "./health/health.module";
 import { BenchSalesModule } from "./bench-sales/bench-sales.module";
-import { InvoicingModule } from "./invoicing/invoicing.module";
+import { RecruitersModule } from "./recruiters/recruiters.module";
 import { JwtAuthGuard } from "./auth/guards/jwt-auth.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
 
@@ -45,7 +45,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     RecruitmentModule,
     HealthModule,
     BenchSalesModule,
-    InvoicingModule,
+    RecruitersModule,
     // Next modules land here in this order, one at a time:
     // AiModule
   ],

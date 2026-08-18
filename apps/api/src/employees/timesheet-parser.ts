@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
  * employee identifier, a vendor name, a date, and hours; a small set of
  * common header spellings is accepted per column.
  */
-export interface ParsedWorkHourRow {
+export interface ParsedTimesheetRow {
   rowNumber: number;
   employeeIdentifier: string; // employee code, email, or full name
   vendorName: string;
@@ -42,7 +42,7 @@ function toDate(value: unknown): Date | null {
   return null;
 }
 
-export function parseWorkHoursFile(buffer: Buffer): { rows: ParsedWorkHourRow[]; unmappedHeaders: string[] } {
+export function parseTimesheetFile(buffer: Buffer): { rows: ParsedTimesheetRow[]; unmappedHeaders: string[] } {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: false });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const matrix: unknown[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false, defval: "" });
@@ -58,7 +58,7 @@ export function parseWorkHoursFile(buffer: Buffer): { rows: ParsedWorkHourRow[];
 
   const unmappedHeaders = (Object.keys(idx) as (keyof typeof idx)[]).filter((k) => idx[k] === -1);
 
-  const rows: ParsedWorkHourRow[] = matrix.slice(1).map((cells, i) => {
+  const rows: ParsedTimesheetRow[] = matrix.slice(1).map((cells, i) => {
     const rowObj: Record<string, unknown> = {};
     headers.forEach((h, ci) => { rowObj[h || `col${ci}`] = (cells as unknown[])[ci]; });
     const hoursRaw = idx.hours >= 0 ? (cells as unknown[])[idx.hours] : undefined;

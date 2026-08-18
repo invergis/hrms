@@ -12,9 +12,12 @@ export interface Submission {
   id: string; submissionCode: string; submissionDate: string;
   consultant: { id: string; firstName: string; lastName: string; initials: string; primarySkill?: string | null; visaType?: string | null };
   client?: { id: string; name: string } | null;
+  clientName?: string | null;
   vendor?: { id: string; name: string } | null;
+  vendorName?: string | null;
   primeVendor?: { id: string; name: string } | null;
   requirement?: { id: string; requirementCode: string; title: string } | null;
+  requirementTitle?: string | null;
   recruiter?: { id: string; name: string } | null;
   submittedRate?: string | number | null; billRate?: string | number | null;
   payRate?: string | number | null; margin?: string | number | null;

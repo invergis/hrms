@@ -8,9 +8,9 @@ import { useState, useEffect } from "react";
 import {
   IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
   IconTrendingUp, IconChart, IconSettings, IconChevronDown, IconMenu, IconX,
-  IconFileText,
 } from "@/components/icons";
 import { useCan } from "@/hooks/use-permissions";
+import { apiFetchClient } from "@/lib/api-client-browser";
 
 type NavLeaf = { href: string; label: string };
 type NavItem =
@@ -48,18 +48,6 @@ const NAV: NavItem[] = [
       { href: "/bench-sales/reports", label: "Reports" },
     ],
   },
-  {
-    key: "invoicing",
-    label: "Invoicing",
-    module: "INVOICING",
-    icon: <IconFileText />,
-    children: [
-      { href: "/invoicing", label: "Employees" },
-      { href: "/invoicing/vendors", label: "Vendors" },
-      { href: "/invoicing/invoices", label: "Invoices" },
-      { href: "/invoicing/reports", label: "Reports" },
-    ],
-  },
   { href: "/payroll", label: "Payroll", icon: <IconWallet />, module: "PAYROLL" },
   { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
   { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
@@ -69,7 +57,7 @@ const NAV: NavItem[] = [
 
 // Group landing pages must match exactly, or every child route would also
 // light up the parent link.
-const EXACT_ONLY = ["/recruitment", "/bench-sales", "/invoicing"];
+const EXACT_ONLY = ["/recruitment", "/bench-sales"];
 
 // Every expandable group's key, derived from NAV so a new group doesn't need
 // a second hardcoded list kept in sync with the first.
@@ -187,7 +175,14 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
               {userName ?? "Signed in"}
             </strong>
             <button
-              onClick={async () => { await signOut({ redirect: false }); window.location.href = "/login"; }}
+              onClick={async () => {
+                // Revoke the refresh token server-side before dropping the
+                // session cookie — otherwise "logout" only clears the
+                // browser's session while the refresh token stays valid.
+                await apiFetchClient.post("/api/auth/logout").catch(() => {});
+                await signOut({ redirect: false });
+                window.location.href = "/login";
+              }}
               className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-sidebar-muted transition-colors hover:text-white"
             >
               Sign out

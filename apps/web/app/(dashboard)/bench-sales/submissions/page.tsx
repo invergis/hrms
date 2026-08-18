@@ -84,7 +84,7 @@ export default function SubmissionsPage() {
     const header = ["Submission ID", "Date", "Consultant", "Requirement", "Client", "Vendor", "Prime vendor", "Recruiter", "Submitted rate", "Bill rate", "Status", "Follow-up"];
     const lines = items.map((s) => [
       s.submissionCode, date(s.submissionDate), `${s.consultant.firstName} ${s.consultant.lastName}`,
-      s.requirement?.title ?? "", s.client?.name ?? "", s.vendor?.name ?? "", s.primeVendor?.name ?? "",
+      s.requirement?.title ?? s.requirementTitle ?? "", s.clientName ?? s.client?.name ?? "", s.vendorName ?? s.vendor?.name ?? "", s.primeVendor?.name ?? "",
       s.recruiter?.name ?? "", s.submittedRate ?? "", s.billRate ?? "",
       s.status, date(s.followUpDate),
     ].map((f) => (typeof f === "string" && f.includes(",") ? `"${f}"` : f)).join(","));
@@ -211,9 +211,9 @@ export default function SubmissionsPage() {
                         </Link>
                       </td>
                       <td className="text-[12px]">
-                        <div className="font-semibold">{s.requirement?.title ?? "—"}</div>
+                        <div className="font-semibold">{s.requirement?.title ?? s.requirementTitle ?? "—"}</div>
                         <div className="text-muted">
-                          {s.client?.name ?? "—"}{s.vendor?.name ? ` · ${s.vendor.name}` : ""}
+                          {s.clientName ?? s.client?.name ?? "—"}{(s.vendorName ?? s.vendor?.name) ? ` · ${s.vendorName ?? s.vendor?.name}` : ""}
                         </div>
                         {s.primeVendor && <div className="text-muted">via {s.primeVendor.name}</div>}
                       </td>
@@ -253,9 +253,12 @@ export default function SubmissionsPage() {
             ...active,
             consultantId: active.consultant.id,
             clientId: active.client?.id ?? "",
+            clientName: active.clientName ?? active.client?.name ?? "",
             vendorId: active.vendor?.id ?? "",
+            vendorName: active.vendorName ?? active.vendor?.name ?? "",
             primeVendorId: active.primeVendor?.id ?? "",
             requirementId: active.requirement?.id ?? "",
+            requirementTitle: active.requirementTitle ?? active.requirement?.title ?? "",
             recruiterId: active.recruiter?.id ?? "",
             submissionDate: active.submissionDate?.slice(0, 10) ?? "",
             followUpDate: active.followUpDate?.slice(0, 10) ?? "",

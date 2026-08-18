@@ -71,10 +71,10 @@ export default function SubmissionDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Submission details">
           <div className="px-[18px] pb-[18px]">
-            <Row label="Requirement" value={s.requirement ? `${s.requirement.requirementCode} — ${s.requirement.title}` : null} />
+            <Row label="Requirement" value={s.requirement ? `${s.requirement.requirementCode} — ${s.requirement.title}` : s.requirementTitle} />
             <Row label="Location" value={s.requirement?.location} />
-            <Row label="Client" value={s.client?.name} />
-            <Row label="Vendor" value={s.vendor?.name} />
+            <Row label="Client" value={s.clientName ?? s.client?.name} />
+            <Row label="Vendor" value={s.vendorName ?? s.vendor?.name} />
             <Row label="Prime vendor" value={s.primeVendor?.name} />
             <Row label="Recruiter" value={s.recruiter?.name} />
             <Row label="Submitted to" value={s.submissionEmail} />

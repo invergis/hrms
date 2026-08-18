@@ -118,22 +118,27 @@ export const REQUIREMENT_PAYLOAD = {
 
 export const SUBMISSION_PAYLOAD = {
   fields: [
-    "submissionCode", "submissionDate", "consultantId", "requirementId", "clientId",
-    "vendorId", "primeVendorId", "recruiterId", "submittedRate", "billRate", "payRate",
+    "submissionCode", "submissionDate", "consultantId", "requirementId", "requirementTitle",
+    "clientId", "clientName", "vendorId", "vendorName", "primeVendorId", "recruiterId",
+    "submittedRate", "billRate", "payRate",
     "submissionEmail", "notes", "followUpDate", "status",
   ],
   numbers: ["submittedRate", "billRate", "payRate"],
-  nullable: ["requirementId", "clientId", "vendorId", "primeVendorId", "recruiterId", "followUpDate"],
+  nullable: [
+    "requirementId", "requirementTitle", "clientId", "clientName", "vendorId", "vendorName",
+    "primeVendorId", "recruiterId", "followUpDate",
+  ],
 };
 
 export const INTERVIEW_PAYLOAD = {
   fields: [
-    "interviewCode", "consultantId", "submissionId", "requirementId", "vendorId", "clientId",
+    "interviewCode", "consultantId", "submissionId", "requirementId", "vendorId", "vendorName",
+    "clientId", "clientName",
     "round", "interviewType", "timeZone", "scheduledAt", "durationMins",
     "interviewerName", "meetingLink", "feedback", "result", "recruiterNotes", "nextRoundDate",
   ],
   numbers: ["round", "durationMins"],
-  nullable: ["submissionId", "requirementId", "vendorId", "clientId", "nextRoundDate"],
+  nullable: ["submissionId", "requirementId", "vendorId", "vendorName", "clientId", "clientName", "nextRoundDate"],
 };
 
 export const EXPENSE_PAYLOAD = {
@@ -144,6 +149,12 @@ export const EXPENSE_PAYLOAD = {
   ],
   numbers: ["amount"],
   nullable: ["employeeId"],
+};
+
+export const TIMESHEET_PAYLOAD = {
+  fields: ["employeeId", "vendorId", "workDate", "hours", "source", "notes"],
+  numbers: ["hours"],
+  nullable: ["notes"],
 };
 
 export const PAYROLL_PAYLOAD = {

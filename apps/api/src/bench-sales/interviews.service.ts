@@ -35,6 +35,8 @@ export class InterviewsService {
             { consultant: { firstName: { contains: search, mode: "insensitive" } } },
             { consultant: { lastName: { contains: search, mode: "insensitive" } } },
             { interviewerName: { contains: search, mode: "insensitive" } },
+            { clientName: { contains: search, mode: "insensitive" } },
+            { vendorName: { contains: search, mode: "insensitive" } },
           ] }
         : {}),
     };

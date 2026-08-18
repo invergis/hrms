@@ -5,8 +5,8 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiConsumes, ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
-import { WorkHoursService } from "./work-hours.service";
-import { UpsertWorkHourEntryDto } from "./dto/invoicing.dto";
+import { TimesheetsService } from "./timesheets.service";
+import { UpsertTimesheetEntryDto } from "./dto/timesheet.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
@@ -15,13 +15,13 @@ type AuthedUser = { id: string; companyId: string };
 const ALLOWED_EXTENSIONS = [".csv", ".xlsx", ".xls"];
 const MAX_BYTES = 5 * 1024 * 1024;
 
-@ApiTags("invoicing")
-@Controller("invoicing/work-hours")
-export class WorkHoursController {
-  constructor(private workHours: WorkHoursService) {}
+@ApiTags("employees")
+@Controller("employees/timesheets")
+export class TimesheetsController {
+  constructor(private timesheets: TimesheetsService) {}
 
   @Get()
-  @RequirePermission(AppModule.INVOICING, "view")
+  @RequirePermission(AppModule.EMPLOYEES, "view")
   list(
     @CurrentUser() user: AuthedUser,
     @Query("employeeId") employeeId?: string,
@@ -32,7 +32,7 @@ export class WorkHoursController {
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
-    return this.workHours.list(user.companyId, {
+    return this.timesheets.list(user.companyId, {
       employeeId, vendorId, dateFrom, dateTo, unbilledOnly: unbilledOnly === "true",
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
@@ -40,25 +40,25 @@ export class WorkHoursController {
   }
 
   @Post()
-  @RequirePermission(AppModule.INVOICING, "edit")
-  create(@CurrentUser() user: AuthedUser, @Body() dto: UpsertWorkHourEntryDto) {
-    return this.workHours.create(user.companyId, user.id, dto);
+  @RequirePermission(AppModule.EMPLOYEES, "edit")
+  create(@CurrentUser() user: AuthedUser, @Body() dto: UpsertTimesheetEntryDto) {
+    return this.timesheets.create(user.companyId, user.id, dto);
   }
 
   @Put(":id")
-  @RequirePermission(AppModule.INVOICING, "edit")
-  update(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: Partial<UpsertWorkHourEntryDto>) {
-    return this.workHours.update(user.companyId, user.id, id, dto);
+  @RequirePermission(AppModule.EMPLOYEES, "edit")
+  update(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: Partial<UpsertTimesheetEntryDto>) {
+    return this.timesheets.update(user.companyId, user.id, id, dto);
   }
 
   @Delete(":id")
-  @RequirePermission(AppModule.INVOICING, "delete")
+  @RequirePermission(AppModule.EMPLOYEES, "delete")
   delete(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.workHours.delete(user.companyId, user.id, id);
+    return this.timesheets.delete(user.companyId, user.id, id);
   }
 
   @Post("import")
-  @RequirePermission(AppModule.INVOICING, "edit")
+  @RequirePermission(AppModule.EMPLOYEES, "edit")
   @ApiConsumes("multipart/form-data")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_BYTES } }))
   async importFile(@CurrentUser() user: AuthedUser, @UploadedFile() file: Express.Multer.File) {
@@ -67,6 +67,6 @@ export class WorkHoursController {
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       throw new BadRequestException(`Unsupported file type "${ext}". Use CSV or Excel.`);
     }
-    return this.workHours.importFile(user.companyId, user.id, file.buffer);
+    return this.timesheets.importFile(user.companyId, user.id, file.buffer);
   }
 }

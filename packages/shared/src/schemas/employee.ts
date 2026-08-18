@@ -20,6 +20,7 @@ export const employeeSchema = z.object({
   annualSalary: z.coerce.number().nonnegative("Salary cannot be negative."),
   visa: z.string().optional(),
   emergencyContact: z.string().optional(),
+  hourlyRate: z.coerce.number().nonnegative("Hourly rate cannot be negative.").optional(),
 });
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 

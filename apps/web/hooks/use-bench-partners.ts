@@ -8,6 +8,8 @@ export interface Vendor {
   contactName?: string | null; email?: string | null; phone?: string | null; website?: string | null;
   address?: string | null; city?: string | null; state?: string | null; country?: string | null;
   taxId?: string | null; paymentTerms?: string | null;
+  vendorType?: string | null; agreementStart?: string | null; agreementEnd?: string | null;
+  preferredTechnologies?: string[];
   isPrimeVendor: boolean; status: string; notes?: string | null;
   _count: { submissions: number; requirements: number };
 }
