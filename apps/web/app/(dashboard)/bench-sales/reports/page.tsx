@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Suspense, useState, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useReportCatalog, useRunReport } from "@/hooks/use-bench-analytics";
@@ -8,6 +8,14 @@ import { PageHeader, Panel, EmptyRow } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
 export default function BenchReportsPage() {
+  return (
+    <Suspense fallback={null}>
+      <BenchReportsView />
+    </Suspense>
+  );
+}
+
+function BenchReportsView() {
   const searchParams = useSearchParams();
   const initialType = searchParams.get("type") ?? "bench-aging";
 

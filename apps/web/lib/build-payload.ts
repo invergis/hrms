@@ -157,6 +157,17 @@ export const TIMESHEET_PAYLOAD = {
   nullable: ["notes"],
 };
 
+export const REVENUE_PAYLOAD = {
+  fields: [
+    "revenueCode", "employeeId", "department", "client", "project", "invoiceNumber",
+    "invoiceDate", "dueDate", "hoursWorked", "billingRate", "currency", "paymentStatus",
+    "receivedDate", "amountReceived", "paymentMethod", "taxAmount", "discount",
+    "description", "notes",
+  ],
+  numbers: ["hoursWorked", "billingRate", "amountReceived", "taxAmount", "discount"],
+  nullable: ["project", "dueDate", "receivedDate", "paymentMethod", "description", "notes"],
+};
+
 export const PAYROLL_PAYLOAD = {
   fields: [
     "payrollCode", "employeeId", "department", "periodStart", "periodEnd", "payrollDate",

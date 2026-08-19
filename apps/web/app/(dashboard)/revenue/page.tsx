@@ -7,6 +7,7 @@ import {
   useUpdateRevenue, useDeleteRevenue, type RevenueListItem,
 } from "@/hooks/use-revenue";
 import { RevenueDialog, type RevenueFormValues } from "@/components/revenue-dialog";
+import { buildPayload, REVENUE_PAYLOAD } from "@/lib/build-payload";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser } from "@/components/icons";
 
@@ -207,8 +208,8 @@ export default function RevenuePage() {
           } : undefined}
           onCancel={() => { setDialogMode(null); setActive(null); }}
           onSave={(v: RevenueFormValues) => {
-            if (dialogMode === "edit" && active) updateRevenue.mutate(v, { onSuccess: () => { setDialogMode(null); setActive(null); } });
-            else createRevenue.mutate(v, { onSuccess: () => setDialogMode(null) });
+            if (dialogMode === "edit" && active) updateRevenue.mutate(buildPayload(v, REVENUE_PAYLOAD), { onSuccess: () => { setDialogMode(null); setActive(null); } });
+            else createRevenue.mutate(buildPayload(v, REVENUE_PAYLOAD), { onSuccess: () => setDialogMode(null) });
           }}
           isPending={createRevenue.isPending || updateRevenue.isPending}
           error={(createRevenue.error as Error)?.message || (updateRevenue.error as Error)?.message}

@@ -63,6 +63,35 @@ export interface EmployeeActivity {
   actorName?: string | null; createdAt: string;
 }
 
+export interface EmployeeDetail {
+  id: string;
+  employeeCode: string;
+  name: string;
+  initials: string;
+  title?: string | null;
+  department: string;
+  employment: string;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  workLocation?: string | null;
+  workMode?: string | null;
+  startDate: string;
+  dob?: string | null;
+  gender?: string | null;
+  status: "ACTIVE" | "INACTIVE";
+  annualSalary: number | string;
+  visa?: string | null;
+  emergencyContact?: string | null;
+  hourlyRate?: number | string | null;
+  ssnMasked?: string | null;
+  payrollCost: number;
+  expenseCost: number;
+  revenue: number;
+  profit: number;
+  trends?: { payroll?: number | null; revenue?: number | null; profit?: number | null };
+}
+
 export function useEmployeeDocuments(employeeId: string) {
   const qc = useQueryClient();
   const refresh = () => {
@@ -118,7 +147,7 @@ export function useEmployees(params: EmployeeListParams) {
 export function useEmployee(id: string | undefined) {
   return useQuery({
     queryKey: ["employees", id],
-    queryFn: () => apiFetchClient.get(`/api/employees/${id}`),
+    queryFn: () => apiFetchClient.get<EmployeeDetail>(`/api/employees/${id}`),
     enabled: !!id,
   });
 }
