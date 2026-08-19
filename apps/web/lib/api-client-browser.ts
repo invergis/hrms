@@ -41,7 +41,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message ?? `Request failed: ${res.status}`);
+    // Some endpoints (e.g. duplicate-timesheet 409s) attach extra fields
+    // alongside `message` — preserve them on the thrown Error so callers can
+    // react to more than just the message string.
+    throw Object.assign(new Error(body.message ?? `Request failed: ${res.status}`), body);
   }
 
   const text = await res.text();

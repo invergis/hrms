@@ -1,122 +1,223 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { PeriodsService } from "./periods.service";
-import { UpsertTimesheetEntryDto } from "./dto/timesheet.dto";
+import { CreateTimesheetDto, CreateTimesheetEntryDto, RejectTimesheetDto, UpdateTimesheetDto, UpdateTimesheetEntryDto } from "./dto/timesheet.dto";
 import { parseTimesheetFile } from "./timesheet-parser";
-import { Prisma, TimesheetPeriod, TimesheetSource } from "@prisma/client";
+import { resolveMonthPeriod } from "./timesheet-period.util";
+import { Prisma, Timesheet, TimesheetSource } from "@prisma/client";
 
-const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true };
+const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true };
 const VENDOR_SELECT = { id: true, name: true, vendorCode: true };
-const PERIOD_SELECT = { id: true, label: true, periodStart: true, periodEnd: true, status: true };
+const TIMESHEET_INCLUDE = {
+  employee: { select: EMPLOYEE_SELECT },
+  vendor: { select: VENDOR_SELECT },
+  entries: { orderBy: { workDate: "asc" as const } },
+};
 
-function assertWithinPeriod(workDate: Date, period: TimesheetPeriod) {
-  if (workDate < period.periodStart || workDate > period.periodEnd) {
-    throw new BadRequestException(
-      `Date must fall within the open timesheet period, ${period.label} (${period.periodStart.toISOString().slice(0, 10)} – ${period.periodEnd.toISOString().slice(0, 10)}).`,
-    );
+function assertEditable(timesheet: Pick<Timesheet, "status">) {
+  if (timesheet.status !== "DRAFT") {
+    throw new ForbiddenException(`This timesheet is ${timesheet.status.toLowerCase()} and can no longer be edited.`);
   }
+}
+
+function duplicateConflict(existingId: string) {
+  return new ConflictException({
+    message: "A timesheet for this employee, vendor, and month already exists.",
+    existingTimesheetId: existingId,
+  });
 }
 
 @Injectable()
 export class TimesheetsService {
-  constructor(private prisma: PrismaService, private auditService: AuditService, private periods: PeriodsService) {}
+  constructor(private prisma: PrismaService, private auditService: AuditService) {}
 
   async list(companyId: string, q: {
-    employeeId?: string; vendorId?: string; dateFrom?: string; dateTo?: string;
-    unbilledOnly?: boolean; page?: number; pageSize?: number;
+    employeeId?: string; vendorId?: string; vendorIds?: string[]; status?: string; periodStart?: string;
+    page?: number; pageSize?: number;
   }) {
     const { page = 1, pageSize = 25 } = q;
-    const where: Prisma.TimesheetEntryWhereInput = {
+    const where: Prisma.TimesheetWhereInput = {
       companyId,
       ...(q.employeeId ? { employeeId: q.employeeId } : {}),
       ...(q.vendorId ? { vendorId: q.vendorId } : {}),
-      ...(q.unbilledOnly ? { invoiceLineItemId: null } : {}),
-      ...(q.dateFrom || q.dateTo ? {
-        workDate: {
-          ...(q.dateFrom ? { gte: new Date(q.dateFrom) } : {}),
-          ...(q.dateTo ? { lte: new Date(q.dateTo) } : {}),
-        },
-      } : {}),
+      ...(q.vendorIds ? { vendorId: { in: q.vendorIds } } : {}),
+      ...(q.status ? { status: q.status as any } : {}),
+      ...(q.periodStart ? { periodStart: resolveMonthPeriod(q.periodStart).periodStart } : {}),
     };
 
     const [total, items] = await Promise.all([
-      this.prisma.client.timesheetEntry.count({ where }),
-      this.prisma.client.timesheetEntry.findMany({
+      this.prisma.client.timesheet.count({ where }),
+      this.prisma.client.timesheet.findMany({
         where,
-        orderBy: { workDate: "desc" },
+        orderBy: [{ periodStart: "desc" }, { createdAt: "desc" }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: { employee: { select: EMPLOYEE_SELECT }, vendor: { select: VENDOR_SELECT }, period: { select: PERIOD_SELECT } },
+        include: TIMESHEET_INCLUDE,
       }),
     ]);
     return { items, total, page, pageSize };
   }
 
-  async create(companyId: string, actorId: string, dto: UpsertTimesheetEntryDto) {
-    await this.assertEmployee(companyId, dto.employeeId);
-    await this.assertVendor(companyId, dto.vendorId);
-    const period = await this.periods.getOrCreateOpen(companyId);
-    const workDate = new Date(dto.workDate);
-    assertWithinPeriod(workDate, period);
-
-    const entry = await this.prisma.client.timesheetEntry.create({
-      data: {
-        companyId,
-        periodId: period.id,
-        employeeId: dto.employeeId,
-        vendorId: dto.vendorId,
-        workDate,
-        hours: dto.hours,
-        source: dto.source ?? "MANUAL",
-        notes: dto.notes,
-      },
-      include: { employee: { select: EMPLOYEE_SELECT }, vendor: { select: VENDOR_SELECT }, period: { select: PERIOD_SELECT } },
-    });
-    await this.log(companyId, actorId, "Created", `${entry.hours}h for ${entry.employee.name} @ ${entry.vendor.name}`);
-    return entry;
+  async get(companyId: string, id: string) {
+    return this.assertExists(companyId, id);
   }
 
-  async update(companyId: string, actorId: string, id: string, dto: Partial<UpsertTimesheetEntryDto>) {
+  async create(companyId: string, actorId: string, dto: CreateTimesheetDto, source: TimesheetSource = "MANUAL") {
+    await this.assertEmployee(companyId, dto.employeeId);
+    await this.assertVendor(companyId, dto.vendorId);
+    const { periodStart, periodEnd, label } = resolveMonthPeriod(dto.periodStart);
+
+    const existing = await this.prisma.client.timesheet.findUnique({
+      where: { employeeId_vendorId_periodStart_periodEnd: { employeeId: dto.employeeId, vendorId: dto.vendorId, periodStart, periodEnd } },
+    });
+    if (existing) throw duplicateConflict(existing.id);
+
+    let timesheet: Timesheet;
+    try {
+      timesheet = await this.prisma.client.timesheet.create({
+        data: {
+          companyId, employeeId: dto.employeeId, vendorId: dto.vendorId,
+          periodStart, periodEnd, label, totalHours: dto.totalHours, notes: dto.notes, source,
+        },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const race = await this.prisma.client.timesheet.findUnique({
+          where: { employeeId_vendorId_periodStart_periodEnd: { employeeId: dto.employeeId, vendorId: dto.vendorId, periodStart, periodEnd } },
+        });
+        throw duplicateConflict(race!.id);
+      }
+      throw e;
+    }
+
+    await this.log(companyId, actorId, "Created", `timesheet ${timesheet.label} for ${dto.employeeId} @ ${dto.vendorId}`);
+    return this.assertExists(companyId, timesheet.id);
+  }
+
+  async update(companyId: string, actorId: string, id: string, dto: UpdateTimesheetDto) {
     const existing = await this.assertExists(companyId, id);
-    this.assertEditable(existing);
+    assertEditable(existing);
+    if (dto.totalHours !== undefined && existing.entries.length > 0) {
+      throw new BadRequestException("Total hours are auto-calculated from the daily breakdown — remove the daily entries first to set it manually.");
+    }
 
-    const workDate = dto.workDate ? new Date(dto.workDate) : undefined;
-    if (workDate) assertWithinPeriod(workDate, existing.period);
-
-    const entry = await this.prisma.client.timesheetEntry.update({
+    const timesheet = await this.prisma.client.timesheet.update({
       where: { id },
+      data: {
+        ...(dto.totalHours !== undefined ? { totalHours: dto.totalHours } : {}),
+        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+      },
+      include: TIMESHEET_INCLUDE,
+    });
+    await this.log(companyId, actorId, "Updated", `timesheet ${timesheet.id}`);
+    return timesheet;
+  }
+
+  async remove(companyId: string, actorId: string, id: string) {
+    const existing = await this.assertExists(companyId, id);
+    assertEditable(existing);
+    await this.prisma.client.timesheet.delete({ where: { id } });
+    await this.log(companyId, actorId, "Deleted", `timesheet ${existing.label} for ${existing.employee.name} @ ${existing.vendor.name}`);
+    return { deleted: true };
+  }
+
+  async submit(companyId: string, actorId: string, id: string) {
+    const existing = await this.assertExists(companyId, id);
+    if (existing.status !== "DRAFT") throw new BadRequestException("Only draft timesheets can be submitted.");
+    if (Number(existing.totalHours) <= 0) throw new BadRequestException("Enter total hours before submitting.");
+
+    const timesheet = await this.prisma.client.timesheet.update({
+      where: { id },
+      data: { status: "SUBMITTED", submittedAt: new Date(), submittedById: actorId },
+      include: TIMESHEET_INCLUDE,
+    });
+    await this.log(companyId, actorId, "Submitted", `timesheet ${timesheet.label} for ${timesheet.employee.name} @ ${timesheet.vendor.name}`);
+    return timesheet;
+  }
+
+  async approve(companyId: string, actorId: string, id: string) {
+    const existing = await this.assertExists(companyId, id);
+    if (existing.status !== "SUBMITTED") throw new BadRequestException("Only submitted timesheets can be approved.");
+
+    const timesheet = await this.prisma.client.timesheet.update({
+      where: { id },
+      data: { status: "APPROVED", approvedAt: new Date(), approvedById: actorId },
+      include: TIMESHEET_INCLUDE,
+    });
+    await this.log(companyId, actorId, "Approved", `timesheet ${timesheet.label} for ${timesheet.employee.name} @ ${timesheet.vendor.name}`);
+    return timesheet;
+  }
+
+  async reject(companyId: string, actorId: string, id: string, dto: RejectTimesheetDto) {
+    const existing = await this.assertExists(companyId, id);
+    if (existing.status !== "SUBMITTED" && existing.status !== "APPROVED") {
+      throw new BadRequestException("Only submitted or approved timesheets can be sent back to draft.");
+    }
+
+    const timesheet = await this.prisma.client.timesheet.update({
+      where: { id },
+      data: {
+        status: "DRAFT",
+        submittedAt: null, submittedById: null,
+        approvedAt: null, approvedById: null,
+        ...(dto.reason ? { notes: existing.notes ? `${existing.notes}\n\nReturned to draft: ${dto.reason}` : `Returned to draft: ${dto.reason}` } : {}),
+      },
+      include: TIMESHEET_INCLUDE,
+    });
+    await this.log(companyId, actorId, "Returned to draft", `timesheet ${timesheet.label} for ${timesheet.employee.name} @ ${timesheet.vendor.name}`);
+    return timesheet;
+  }
+
+  async addEntry(companyId: string, actorId: string, timesheetId: string, dto: CreateTimesheetEntryDto) {
+    const timesheet = await this.assertExists(companyId, timesheetId);
+    assertEditable(timesheet);
+    const workDate = new Date(dto.workDate);
+    this.assertWithinPeriod(workDate, timesheet);
+
+    await this.prisma.client.timesheetEntry.create({
+      data: { timesheetId, workDate, hours: dto.hours, notes: dto.notes },
+    });
+    const updated = await this.recomputeTotal(timesheetId);
+    await this.log(companyId, actorId, "Added", `${dto.hours}h entry to timesheet ${timesheet.label}`);
+    return updated;
+  }
+
+  async updateEntry(companyId: string, actorId: string, timesheetId: string, entryId: string, dto: UpdateTimesheetEntryDto) {
+    const timesheet = await this.assertExists(companyId, timesheetId);
+    assertEditable(timesheet);
+    const entry = await this.assertEntryExists(timesheetId, entryId);
+    const workDate = dto.workDate ? new Date(dto.workDate) : undefined;
+    if (workDate) this.assertWithinPeriod(workDate, timesheet);
+
+    await this.prisma.client.timesheetEntry.update({
+      where: { id: entry.id },
       data: {
         ...(workDate ? { workDate } : {}),
         ...(dto.hours !== undefined ? { hours: dto.hours } : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
       },
-      include: { employee: { select: EMPLOYEE_SELECT }, vendor: { select: VENDOR_SELECT }, period: { select: PERIOD_SELECT } },
     });
-    await this.log(companyId, actorId, "Updated", `timesheet entry ${entry.id}`);
-    return entry;
+    const updated = await this.recomputeTotal(timesheetId);
+    await this.log(companyId, actorId, "Updated", `daily entry on timesheet ${timesheet.label}`);
+    return updated;
   }
 
-  async delete(companyId: string, actorId: string, id: string) {
-    const existing = await this.assertExists(companyId, id);
-    this.assertEditable(existing);
-    await this.prisma.client.timesheetEntry.delete({ where: { id } });
-    await this.log(companyId, actorId, "Deleted", `timesheet entry ${existing.id}`);
-    return { deleted: true };
+  async removeEntry(companyId: string, actorId: string, timesheetId: string, entryId: string) {
+    const timesheet = await this.assertExists(companyId, timesheetId);
+    assertEditable(timesheet);
+    await this.assertEntryExists(timesheetId, entryId);
+
+    await this.prisma.client.timesheetEntry.delete({ where: { id: entryId } });
+    const updated = await this.recomputeTotal(timesheetId);
+    await this.log(companyId, actorId, "Removed", `daily entry from timesheet ${timesheet.label}`);
+    return updated;
   }
 
-  private assertEditable(entry: { invoiceLineItemId: string | null; period: TimesheetPeriod }) {
-    if (entry.period.status === "CLOSED") {
-      throw new BadRequestException(`The ${entry.period.label} timesheet period has been closed and approved — it can no longer be edited.`);
-    }
-    if (entry.invoiceLineItemId) {
-      throw new BadRequestException("This entry has already been billed on an invoice and can't be edited.");
-    }
-  }
-
-  /** Parses an uploaded timesheet file and bulk-creates entries. Employee is
-   *  matched by code, email, or exact name; vendor by exact name. Rows that
-   *  can't be matched are reported back rather than silently dropped. */
+  /** Parses an uploaded timesheet file and groups rows into monthly
+   *  timesheets. Employee matched by code, email, or exact name; vendor by
+   *  exact name. Rows for a tuple that already has a non-draft timesheet are
+   *  reported as conflicts rather than silently dropped or erroring the
+   *  whole import. */
   async importFile(companyId: string, actorId: string, buffer: Buffer) {
     const { rows, unmappedHeaders } = parseTimesheetFile(buffer);
     if (unmappedHeaders.length > 0) {
@@ -125,10 +226,9 @@ export class TimesheetsService {
       );
     }
 
-    const [employees, vendors, period] = await Promise.all([
+    const [employees, vendors] = await Promise.all([
       this.prisma.client.employee.findMany({ where: { companyId }, select: { id: true, name: true, employeeCode: true, email: true } }),
       this.prisma.client.vendor.findMany({ where: { companyId }, select: { id: true, name: true } }),
-      this.periods.getOrCreateOpen(companyId),
     ]);
     const findEmployee = (identifier: string) => {
       const needle = identifier.trim().toLowerCase();
@@ -137,8 +237,9 @@ export class TimesheetsService {
     };
     const findVendor = (name: string) => vendors.find((v) => v.name.toLowerCase() === name.trim().toLowerCase());
 
-    const created: string[] = [];
     const errors: { rowNumber: number; message: string }[] = [];
+    type Group = { employeeId: string; vendorId: string; periodStart: Date; periodEnd: Date; label: string; rows: { workDate: Date; hours: number }[] };
+    const groups = new Map<string, Group>();
 
     for (const row of rows) {
       const employee = findEmployee(row.employeeIdentifier);
@@ -147,28 +248,72 @@ export class TimesheetsService {
       if (!vendor) { errors.push({ rowNumber: row.rowNumber, message: `Vendor "${row.vendorName}" not found.` }); continue; }
       if (!row.workDate) { errors.push({ rowNumber: row.rowNumber, message: "Missing or unreadable date." }); continue; }
       if (row.hours === null || row.hours <= 0) { errors.push({ rowNumber: row.rowNumber, message: "Missing or invalid hours." }); continue; }
-      if (row.workDate < period.periodStart || row.workDate > period.periodEnd) {
-        errors.push({ rowNumber: row.rowNumber, message: `Date falls outside the open timesheet period (${period.label}).` });
-        continue;
-      }
 
-      const entry = await this.prisma.client.timesheetEntry.create({
-        data: {
-          companyId, periodId: period.id, employeeId: employee.id, vendorId: vendor.id,
-          workDate: row.workDate, hours: row.hours, source: TimesheetSource.IMPORTED,
-        },
-      });
-      created.push(entry.id);
+      const { periodStart, periodEnd, label } = resolveMonthPeriod(row.workDate);
+      const key = `${employee.id}|${vendor.id}|${periodStart.toISOString()}`;
+      const group = groups.get(key) ?? { employeeId: employee.id, vendorId: vendor.id, periodStart, periodEnd, label, rows: [] };
+      group.rows.push({ workDate: row.workDate, hours: row.hours });
+      groups.set(key, group);
     }
 
-    await this.log(companyId, actorId, "Imported", `${created.length} timesheet entries (${errors.length} row errors)`);
-    return { createdCount: created.length, errors };
+    let createdTimesheets = 0;
+    let updatedTimesheets = 0;
+    const conflicts: string[] = [];
+
+    for (const group of groups.values()) {
+      let timesheet = await this.prisma.client.timesheet.findUnique({
+        where: { employeeId_vendorId_periodStart_periodEnd: { employeeId: group.employeeId, vendorId: group.vendorId, periodStart: group.periodStart, periodEnd: group.periodEnd } },
+      });
+      if (timesheet && timesheet.status !== "DRAFT") {
+        conflicts.push(`${group.label}: a ${timesheet.status.toLowerCase()} timesheet already exists for this employee/vendor — skipped ${group.rows.length} row(s).`);
+        continue;
+      }
+      if (!timesheet) {
+        timesheet = await this.prisma.client.timesheet.create({
+          data: { companyId, employeeId: group.employeeId, vendorId: group.vendorId, periodStart: group.periodStart, periodEnd: group.periodEnd, label: group.label, totalHours: 0, source: "IMPORTED" },
+        });
+        createdTimesheets++;
+      } else {
+        updatedTimesheets++;
+      }
+
+      await this.prisma.client.timesheetEntry.createMany({
+        data: group.rows.map((r) => ({ timesheetId: timesheet!.id, workDate: r.workDate, hours: r.hours })),
+        skipDuplicates: true,
+      });
+      await this.recomputeTotal(timesheet.id);
+    }
+
+    await this.log(companyId, actorId, "Imported", `${createdTimesheets} new, ${updatedTimesheets} updated timesheet(s) (${errors.length} row errors, ${conflicts.length} conflicts)`);
+    return { createdTimesheets, updatedTimesheets, errors, conflicts };
+  }
+
+  private assertWithinPeriod(workDate: Date, timesheet: Pick<Timesheet, "periodStart" | "periodEnd" | "label">) {
+    if (workDate < timesheet.periodStart || workDate > timesheet.periodEnd) {
+      throw new BadRequestException(`Date must fall within ${timesheet.label}.`);
+    }
+  }
+
+  private async recomputeTotal(timesheetId: string) {
+    const entries = await this.prisma.client.timesheetEntry.findMany({ where: { timesheetId }, select: { hours: true } });
+    const totalHours = entries.reduce((s, e) => s + Number(e.hours), 0);
+    return this.prisma.client.timesheet.update({
+      where: { id: timesheetId },
+      data: { totalHours },
+      include: TIMESHEET_INCLUDE,
+    });
   }
 
   private async assertExists(companyId: string, id: string) {
-    const record = await this.prisma.client.timesheetEntry.findFirst({ where: { id, companyId }, include: { period: true } });
-    if (!record) throw new NotFoundException("Timesheet entry not found.");
+    const record = await this.prisma.client.timesheet.findFirst({ where: { id, companyId }, include: TIMESHEET_INCLUDE });
+    if (!record) throw new NotFoundException("Timesheet not found.");
     return record;
+  }
+
+  private async assertEntryExists(timesheetId: string, entryId: string) {
+    const entry = await this.prisma.client.timesheetEntry.findFirst({ where: { id: entryId, timesheetId } });
+    if (!entry) throw new NotFoundException("Timesheet entry not found.");
+    return entry;
   }
 
   private async assertEmployee(companyId: string, employeeId: string) {

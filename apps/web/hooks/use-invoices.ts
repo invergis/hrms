@@ -5,19 +5,25 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 import type { TimesheetEmployee, TimesheetVendor } from "./use-timesheets";
 
 export interface InvoiceLineItem {
-  id: string; employeeId: string; hoursWorked: string | number; rate: string | number; subtotal: string | number;
+  id: string; employeeId: string; timesheetId: string;
+  hoursWorked: string | number; rate: string | number; subtotal: string | number;
   employee: TimesheetEmployee;
 }
 
 export type InvoiceStatus = "DRAFT" | "SENT" | "PAID" | "OVERDUE";
 
 export interface InvoicePeriod {
-  id: string; label: string; periodStart: string; periodEnd: string; status: "OPEN" | "CLOSED";
+  start: string; end: string; label: string;
+}
+
+function toPeriod(periodStart: string, periodEnd: string): InvoicePeriod {
+  const label = new Date(periodStart).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  return { start: periodStart, end: periodEnd, label };
 }
 
 export interface Invoice {
   id: string; vendorId: string; invoiceNumber: string; invoiceDate: string;
-  period: InvoicePeriod;
+  periodStart: string; periodEnd: string;
   totalAmount: string | number; status: InvoiceStatus;
   sentDate?: string | null; paidDate?: string | null; notes?: string | null;
   vendor: TimesheetVendor & { contactName?: string | null; email?: string | null };
@@ -26,7 +32,7 @@ export interface Invoice {
 
 export interface EmployeeInvoiceHistoryRow {
   invoiceId: string; invoiceNumber: string; invoiceDate: string;
-  period: InvoicePeriod;
+  periodStart: string; periodEnd: string;
   status: InvoiceStatus; vendor: TimesheetVendor;
   hoursWorked: string | number; rate: string | number; subtotal: string | number;
 }
@@ -40,7 +46,10 @@ function q(params: Record<string, unknown>) {
   return qs ? `?${qs}` : "";
 }
 
-const invalidate = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ["employees", "invoices"] });
+const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ["employees", "invoices"] });
+  qc.invalidateQueries({ queryKey: ["employees", "timesheets"] });
+};
 
 export function useInvoices(params: Record<string, unknown>) {
   return useQuery({
@@ -65,6 +74,14 @@ export function useInvoiceHistoryByEmployee(employeeId?: string) {
   });
 }
 
+export function useGenerateInvoice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { vendorId: string; periodStart: string }) => apiFetchClient.post<Invoice>("/api/employees/invoices/generate", data),
+    onSuccess: () => invalidate(qc),
+  });
+}
+
 export function useUpdateInvoice(id: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -80,3 +97,5 @@ export function useDeleteInvoice() {
     onSuccess: () => invalidate(qc),
   });
 }
+
+export { toPeriod };

@@ -62,12 +62,11 @@ model Company {
   submissions       Submission[]
   interviews        Interview[]
   expenseRecords    ExpenseRecord[]
-  timesheetPeriods  TimesheetPeriod[]
-  timesheetEntries  TimesheetEntry[]
+  timesheets        Timesheet[]
   invoices          Invoice[]
+  payrollImports    PayrollImport[]
 
   @@map("companies")
-  payrollImports    PayrollImport[]
 }
 
 // ---------------------------------------------------------------------------
@@ -76,41 +75,41 @@ model Company {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                String    @id @default(cuid())
-  companyId         String
-  company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  name              String
-  email             String    @unique
-  passwordHash      String
-  roleId            String
-  role              Role      @relation(fields: [roleId], references: [id])
-  employeeId        String?   @unique
-  employee          Employee? @relation(fields: [employeeId], references: [id])
+  id           String    @id @default(cuid())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name         String
+  email        String    @unique
+  passwordHash String
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  employeeId   String?   @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id])
 
   // MFA
-  mfaEnabled        Boolean   @default(false)
-  mfaSecret         String? // encrypted TOTP secret
+  mfaEnabled Boolean @default(false)
+  mfaSecret  String? // encrypted TOTP secret
 
   // Refresh token rotation
-  refreshTokenHash  String?
+  refreshTokenHash      String?
   refreshTokenExpiresAt DateTime?
 
   // Password reset
-  resetToken        String?
+  resetToken          String?
   resetTokenExpiresAt DateTime?
 
   // Login attempt tracking (backs securitySettings.loginAttempts)
-  failedLoginCount  Int       @default(0)
-  lockedUntil       DateTime?
-  lastLoginAt       DateTime?
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
 
-  isActive          Boolean   @default(true)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  generatedReports  Report[]  @relation("ReportGeneratedBy")
-  auditLogEntries   AuditLog[]
-  sessions          Session[]
+  generatedReports Report[]   @relation("ReportGeneratedBy")
+  auditLogEntries  AuditLog[]
+  sessions         Session[]
 
   // Recruiting assignments live on User, not Employee: a recruiter needs an
   // account and permissions, and splitting the same person across two tables
@@ -126,14 +125,14 @@ model User {
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userAgent    String?
-  ipAddress    String?
-  createdAt    DateTime @default(now())
-  expiresAt    DateTime
-  revokedAt    DateTime?
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
 
   @@index([userId])
   @@map("sessions")
@@ -141,15 +140,15 @@ model Session {
 
 // roles[] in the old app: {id, name, description, users}
 model Role {
-  id          String       @id @default(cuid())
+  id          String           @id @default(cuid())
   companyId   String
-  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   name        String // Administrator, HR Manager, Finance Manager, Payroll Officer, Employee
   description String?
   users       User[]
   permissions RolePermission[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@unique([companyId, name])
   @@map("roles")
@@ -169,13 +168,13 @@ enum AppModule {
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean
 model RolePermission {
-  id       String    @id @default(cuid())
-  roleId   String
-  role     Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  module   AppModule
-  canView  Boolean   @default(false)
-  canEdit  Boolean   @default(false)
-  canDelete Boolean  @default(false)
+  id        String    @id @default(cuid())
+  roleId    String
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module    AppModule
+  canView   Boolean   @default(false)
+  canEdit   Boolean   @default(false)
+  canDelete Boolean   @default(false)
 
   @@unique([roleId, module])
   @@map("role_permissions")
@@ -205,52 +204,52 @@ enum DeletionState {
 }
 
 model Employee {
-  id                String          @id @default(cuid())
-  companyId         String
-  company           Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employeeCode      String // e.g. EMP-1001 (was employeeId string field)
-  name              String
-  initials          String
-  gender            String?
-  dob               DateTime?
-  ssn               String? // MUST be encrypted at the application layer / column-level encryption
-  title             String?
-  department         String
-  employment        EmploymentType  @default(FULL_TIME)
-  email             String?
-  phone             String?
-  address           String?
-  workLocation      String?
-  workMode          WorkModePreference @default(ONSITE)
-  startDate         DateTime?
-  status            EmployeeStatus  @default(ACTIVE)
-  annualSalary      Decimal         @db.Decimal(12, 2)
-  visa              String?
-  emergencyContact  String?
-  photoS3Key        String? // AWS S3 object key for the employee photo
-  hourlyRate        Decimal?        @db.Decimal(10, 2) // for vendor-invoice billing, independent of annualSalary
+  id               String             @id @default(cuid())
+  companyId        String
+  company          Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeCode     String // e.g. EMP-1001 (was employeeId string field)
+  name             String
+  initials         String
+  gender           String?
+  dob              DateTime?
+  ssn              String? // MUST be encrypted at the application layer / column-level encryption
+  title            String?
+  department       String
+  employment       EmploymentType     @default(FULL_TIME)
+  email            String?
+  phone            String?
+  address          String?
+  workLocation     String?
+  workMode         WorkModePreference @default(ONSITE)
+  startDate        DateTime?
+  status           EmployeeStatus     @default(ACTIVE)
+  annualSalary     Decimal            @db.Decimal(12, 2)
+  visa             String?
+  emergencyContact String?
+  photoS3Key       String? // AWS S3 object key for the employee photo
+  hourlyRate       Decimal?           @db.Decimal(10, 2) // for vendor-invoice billing, independent of annualSalary
 
-  deleted           DeletionState   @default(NONE)
-  deletionReason    String?
-  deletedAt         DateTime?
+  deleted        DeletionState @default(NONE)
+  deletionReason String?
+  deletedAt      DateTime?
 
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  userAccount       User?
-  payrollRecords    PayrollRecord[]
-  expenseRecords    ExpenseRecord[]
-  revenueRecords    RevenueRecord[]
-  reports           Report[]
-  managedJobs       JobPosting[]    @relation("JobHiringManager")
-  hiredFromCandidate Candidate?     @relation("CandidateHired")
-  recruiterTasks    RecruiterTask[] @relation("TaskAssignee")
-  consultantProfile    Consultant?  @relation("ConsultantEmployee")
-  payrollImportItems   PayrollImportItem[]
-  documents            EmployeeDocument[]
-  activities           EmployeeActivity[]
-  timesheetEntries     TimesheetEntry[]
-  invoiceLineItems     InvoiceLineItem[]
+  userAccount        User?
+  payrollRecords     PayrollRecord[]
+  expenseRecords     ExpenseRecord[]
+  revenueRecords     RevenueRecord[]
+  reports            Report[]
+  managedJobs        JobPosting[]        @relation("JobHiringManager")
+  hiredFromCandidate Candidate?          @relation("CandidateHired")
+  recruiterTasks     RecruiterTask[]     @relation("TaskAssignee")
+  consultantProfile  Consultant?         @relation("ConsultantEmployee")
+  payrollImportItems PayrollImportItem[]
+  documents          EmployeeDocument[]
+  activities         EmployeeActivity[]
+  timesheets         Timesheet[]
+  invoiceLineItems   InvoiceLineItem[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -279,39 +278,39 @@ enum PayrollStatus {
 }
 
 model PayrollRecord {
-  id                 String        @id @default(cuid())
-  payrollCode        String // e.g. PR-1001
-  employeeId         String
-  employee           Employee      @relation(fields: [employeeId], references: [id])
-  department         String
-  periodStart        DateTime
-  periodEnd          DateTime
-  payrollDate        DateTime
-  hours              Decimal       @db.Decimal(8, 2) @default(0)
-  overtimeHours      Decimal       @db.Decimal(8, 2) @default(0)
-  rate               Decimal       @db.Decimal(10, 2)
-  bonus              Decimal       @db.Decimal(10, 2) @default(0)
-  commission         Decimal       @db.Decimal(10, 2) @default(0)
-  allowance          Decimal       @db.Decimal(10, 2) @default(0)
-  tax                Decimal       @db.Decimal(10, 2) @default(0)
-  insurance          Decimal       @db.Decimal(10, 2) @default(0)
-  retirement         Decimal       @db.Decimal(10, 2) @default(0)
-  otherDeductions    Decimal       @db.Decimal(10, 2) @default(0)
-  employerLiability  Decimal       @db.Decimal(10, 2) @default(0)
+  id                String   @id @default(cuid())
+  payrollCode       String // e.g. PR-1001
+  employeeId        String
+  employee          Employee @relation(fields: [employeeId], references: [id])
+  department        String
+  periodStart       DateTime
+  periodEnd         DateTime
+  payrollDate       DateTime
+  hours             Decimal  @default(0) @db.Decimal(8, 2)
+  overtimeHours     Decimal  @default(0) @db.Decimal(8, 2)
+  rate              Decimal  @db.Decimal(10, 2)
+  bonus             Decimal  @default(0) @db.Decimal(10, 2)
+  commission        Decimal  @default(0) @db.Decimal(10, 2)
+  allowance         Decimal  @default(0) @db.Decimal(10, 2)
+  tax               Decimal  @default(0) @db.Decimal(10, 2)
+  insurance         Decimal  @default(0) @db.Decimal(10, 2)
+  retirement        Decimal  @default(0) @db.Decimal(10, 2)
+  otherDeductions   Decimal  @default(0) @db.Decimal(10, 2)
+  employerLiability Decimal  @default(0) @db.Decimal(10, 2)
 
   // Persisted (not just derived) so history is stable even if calc logic changes later
-  grossPay           Decimal       @db.Decimal(12, 2)
-  netPay             Decimal       @db.Decimal(12, 2)
-  payrollExpense     Decimal       @db.Decimal(12, 2)
+  grossPay       Decimal @db.Decimal(12, 2)
+  netPay         Decimal @db.Decimal(12, 2)
+  payrollExpense Decimal @db.Decimal(12, 2)
 
-  method             PaymentMethod @default(BANK_TRANSFER)
-  checkNumber        String?
-  bankRef            String?
-  status             PayrollStatus @default(DRAFT)
-  notes              String?
+  method      PaymentMethod @default(BANK_TRANSFER)
+  checkNumber String?
+  bankRef     String?
+  status      PayrollStatus @default(DRAFT)
+  notes       String?
 
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([employeeId, payrollCode])
   @@index([employeeId])
@@ -331,22 +330,22 @@ enum ExpenseApprovalStatus {
 }
 
 model ExpenseRecord {
-  id             String                 @id @default(cuid())
+  id             String                @id @default(cuid())
   expenseCode    String // e.g. EX-5001
   companyId      String
-  company        Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
   employeeId     String? // null for company expenses not tied to a person
-  employee       Employee?              @relation(fields: [employeeId], references: [id])
+  employee       Employee?             @relation(fields: [employeeId], references: [id])
   department     String
   category       String // Equipment, Travel, Training, Recruitment, Visa, Insurance, Medical,
-                          // Office Supplies, Software, Hardware, Laptop, Phone, Bonus, Meals,
-                          // Transportation, Accommodation, Certification, Utilities, Miscellaneous
+  // Office Supplies, Software, Hardware, Laptop, Phone, Bonus, Meals,
+  // Transportation, Accommodation, Certification, Utilities, Miscellaneous
   vendor         String
-  amount         Decimal                @db.Decimal(12, 2)
-  currency       String                 @default("USD")
+  amount         Decimal               @db.Decimal(12, 2)
+  currency       String                @default("USD")
   description    String?
   receiptS3Key   String? // AWS S3 object key for the uploaded receipt
-  approvalStatus ExpenseApprovalStatus  @default(PENDING)
+  approvalStatus ExpenseApprovalStatus @default(PENDING)
   approvedById   String?
   paymentMethod  PaymentMethod
   project        String?
@@ -354,8 +353,8 @@ model ExpenseRecord {
   notes          String?
   expenseDate    DateTime
 
-  createdAt      DateTime               @default(now())
-  updatedAt      DateTime               @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([companyId])
   @@index([employeeId])
@@ -376,36 +375,36 @@ enum RevenuePaymentStatus {
 }
 
 model RevenueRecord {
-  id                String                @id @default(cuid())
-  revenueCode       String // e.g. RV-9001
-  employeeId        String
-  employee          Employee              @relation(fields: [employeeId], references: [id])
-  department        String
-  client            String
-  project           String?
-  invoiceNumber     String
-  invoiceDate       DateTime
-  dueDate           DateTime?
-  hoursWorked       Decimal               @db.Decimal(8, 2)
-  billingRate       Decimal               @db.Decimal(10, 2)
-  currency          String                @default("USD")
-  paymentStatus     RevenuePaymentStatus  @default(PENDING)
-  receivedDate      DateTime?
-  amountReceived    Decimal               @db.Decimal(12, 2) @default(0)
-  paymentMethod     PaymentMethod
-  taxAmount         Decimal               @db.Decimal(10, 2) @default(0)
-  discount          Decimal               @db.Decimal(10, 2) @default(0)
+  id             String               @id @default(cuid())
+  revenueCode    String // e.g. RV-9001
+  employeeId     String
+  employee       Employee             @relation(fields: [employeeId], references: [id])
+  department     String
+  client         String
+  project        String?
+  invoiceNumber  String
+  invoiceDate    DateTime
+  dueDate        DateTime?
+  hoursWorked    Decimal              @db.Decimal(8, 2)
+  billingRate    Decimal              @db.Decimal(10, 2)
+  currency       String               @default("USD")
+  paymentStatus  RevenuePaymentStatus @default(PENDING)
+  receivedDate   DateTime?
+  amountReceived Decimal              @default(0) @db.Decimal(12, 2)
+  paymentMethod  PaymentMethod
+  taxAmount      Decimal              @default(0) @db.Decimal(10, 2)
+  discount       Decimal              @default(0) @db.Decimal(10, 2)
 
   // Persisted derived totals (revenueAmount, netRevenue, outstandingAmount in the old app)
-  revenueAmount     Decimal               @db.Decimal(12, 2)
-  netRevenue        Decimal               @db.Decimal(12, 2)
-  outstandingAmount Decimal               @db.Decimal(12, 2)
+  revenueAmount     Decimal @db.Decimal(12, 2)
+  netRevenue        Decimal @db.Decimal(12, 2)
+  outstandingAmount Decimal @db.Decimal(12, 2)
 
-  description       String?
-  notes             String?
+  description String?
+  notes       String?
 
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([employeeId])
   @@index([invoiceDate])
@@ -429,7 +428,7 @@ model Report {
   reportCode      String // e.g. RPT-7001
   name            String
   type            String // Employee/Payroll/Expense/Revenue/Profit/Department/Client/Project/
-                          // Attendance/Leave/Monthly/Quarterly/Yearly/Custom Date Range Report
+  // Attendance/Leave/Monthly/Quarterly/Yearly/Custom Date Range Report
   generatedAt     DateTime     @default(now())
   generatedById   String
   generatedBy     User         @relation("ReportGeneratedBy", fields: [generatedById], references: [id])
@@ -450,8 +449,8 @@ model Report {
   includeDetailed Boolean      @default(true)
   status          ReportStatus @default(GENERATED)
 
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([companyId])
   @@map("reports")
@@ -468,8 +467,8 @@ model PayrollSettings {
   company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   frequency    String  @default("Monthly")
   payDay       Int     @default(1)
-  overtimeRate Decimal @db.Decimal(4, 2) @default(1.5)
-  taxRate      Decimal @db.Decimal(5, 2) @default(22)
+  overtimeRate Decimal @default(1.5) @db.Decimal(4, 2)
+  taxRate      Decimal @default(22) @db.Decimal(5, 2)
   currency     String  @default("USD")
   autoApprove  Boolean @default(false)
 
@@ -477,13 +476,13 @@ model PayrollSettings {
 }
 
 model ExpenseSettings {
-  id         String  @id @default(cuid())
-  companyId  String  @unique
-  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  threshold  Decimal @db.Decimal(12, 2) @default(500)
-  currency   String  @default("USD")
-  receiptRequired Boolean @default(true)
-  categories String[] // Travel, Software, Training, Meals, Office Supplies, Equipment, ...
+  id              String   @id @default(cuid())
+  companyId       String   @unique
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  threshold       Decimal  @default(500) @db.Decimal(12, 2)
+  currency        String   @default("USD")
+  receiptRequired Boolean  @default(true)
+  categories      String[] // Travel, Software, Training, Meals, Office Supplies, Equipment, ...
 
   @@map("expense_settings")
 }
@@ -494,38 +493,38 @@ model RevenueSettings {
   company       Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   invoicePrefix String  @default("INV")
   paymentTerms  String  @default("Net 30")
-  taxRate       Decimal @db.Decimal(5, 2) @default(8.5)
-  lateFeeRate   Decimal @db.Decimal(5, 2) @default(1.5)
+  taxRate       Decimal @default(8.5) @db.Decimal(5, 2)
+  lateFeeRate   Decimal @default(1.5) @db.Decimal(5, 2)
 
   @@map("revenue_settings")
 }
 
 model EmailSettings {
-  id       String  @id @default(cuid())
-  companyId String @unique
-  company  Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  host     String
-  port     Int     @default(587)
-  username String
+  id                String  @id @default(cuid())
+  companyId         String  @unique
+  company           Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  host              String
+  port              Int     @default(587)
+  username          String
   // Never store plaintext SMTP credentials — this holds a reference to a secret
   // in a secrets manager (AWS Secrets Manager / SSM Parameter Store), not the value itself.
   passwordSecretRef String
-  fromAddress String
-  fromName String
-  tls      Boolean @default(true)
+  fromAddress       String
+  fromName          String
+  tls               Boolean @default(true)
 
   @@map("email_settings")
 }
 
 model SmsSettings {
-  id        String  @id @default(cuid())
-  companyId String  @unique
-  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  provider  String  @default("Twilio")
+  id              String  @id @default(cuid())
+  companyId       String  @unique
+  company         Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  provider        String  @default("Twilio")
   // Reference to a secret, never the raw API key
   apiKeySecretRef String
-  senderId  String
-  enabled   Boolean @default(true)
+  senderId        String
+  enabled         Boolean @default(true)
 
   @@map("sms_settings")
 }
@@ -535,7 +534,7 @@ model NotificationSetting {
   companyId   String
   company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   key         String // payrollProcessed, expenseSubmitted, expenseApproved, invoiceReceived,
-                      // invoiceOverdue, newEmployee, weeklySummary, systemAlerts
+  // invoiceOverdue, newEmployee, weeklySummary, systemAlerts
   label       String
   description String?
   enabled     Boolean @default(true)
@@ -545,15 +544,15 @@ model NotificationSetting {
 }
 
 model SecuritySettings {
-  id              String  @id @default(cuid())
-  companyId       String  @unique
-  company         Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  twoFactorRequired Boolean @default(true)
-  minPasswordLength Int    @default(10)
-  passwordExpiryDays Int   @default(90)
-  sessionTimeoutMinutes Int @default(30)
-  maxLoginAttempts Int    @default(5)
-  ipAllowList     String[] @default([])
+  id                    String   @id @default(cuid())
+  companyId             String   @unique
+  company               Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  twoFactorRequired     Boolean  @default(true)
+  minPasswordLength     Int      @default(10)
+  passwordExpiryDays    Int      @default(90)
+  sessionTimeoutMinutes Int      @default(30)
+  maxLoginAttempts      Int      @default(5)
+  ipAllowList           String[] @default([])
 
   @@map("security_settings")
 }
@@ -630,29 +629,29 @@ enum JobStatus {
 }
 
 model JobPosting {
-  id            String         @id @default(cuid())
-  companyId     String
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  jobCode       String // e.g. JOB-1001
-  title         String
-  department    String
-  location      String?
-  employment    EmploymentType @default(FULL_TIME)
-  openings      Int            @default(1)
-  salaryMin     Decimal?       @db.Decimal(12, 2)
-  salaryMax     Decimal?       @db.Decimal(12, 2)
-  description   String?
-  requirements  String?
-  status        JobStatus      @default(OPEN)
-  postedDate    DateTime       @default(now())
-  closingDate   DateTime?
+  id              String         @id @default(cuid())
+  companyId       String
+  company         Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobCode         String // e.g. JOB-1001
+  title           String
+  department      String
+  location        String?
+  employment      EmploymentType @default(FULL_TIME)
+  openings        Int            @default(1)
+  salaryMin       Decimal?       @db.Decimal(12, 2)
+  salaryMax       Decimal?       @db.Decimal(12, 2)
+  description     String?
+  requirements    String?
+  status          JobStatus      @default(OPEN)
+  postedDate      DateTime       @default(now())
+  closingDate     DateTime?
   hiringManagerId String?
-  hiringManager Employee?      @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
+  hiringManager   Employee?      @relation("JobHiringManager", fields: [hiringManagerId], references: [id])
 
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  candidates    Candidate[]
+  candidates Candidate[]
 
   @@unique([companyId, jobCode])
   @@index([companyId, status])
@@ -669,61 +668,61 @@ enum CandidateStage {
 }
 
 model Candidate {
-  id            String         @id @default(cuid())
+  id            String       @id @default(cuid())
   companyId     String
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company       Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   candidateCode String // e.g. CAND-4001
   // jobPostingId is retained for historical data only — the UI now links
   // candidates to Requirement. Kept nullable so nothing is lost.
   jobPostingId  String?
-  jobPosting    JobPosting?    @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  jobPosting    JobPosting?  @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
   requirementId String?
-  requirement   Requirement?   @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  requirement   Requirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
 
-  name          String
-  initials      String
-  email         String?
-  phone         String?
-  location      String?
-  source        String? // Referral, LinkedIn, Job Board, Careers Page, Agency, Other
-  currentTitle  String?
+  name            String
+  initials        String
+  email           String?
+  phone           String?
+  location        String?
+  source          String? // Referral, LinkedIn, Job Board, Careers Page, Agency, Other
+  currentTitle    String?
   currentEmployer String?
-  yearsExperience Decimal?     @db.Decimal(4, 1)
-  expectedSalary  Decimal?     @db.Decimal(12, 2)
-  currentSalary   Decimal?     @db.Decimal(12, 2)
-  noticePeriod  String?
-  resumeS3Key   String? // AWS S3 object key for the uploaded resume
-  resumeFileName String?
-  linkedinUrl   String?
-  portfolioUrl  String?
-  notes         String?
+  yearsExperience Decimal? @db.Decimal(4, 1)
+  expectedSalary  Decimal? @db.Decimal(12, 2)
+  currentSalary   Decimal? @db.Decimal(12, 2)
+  noticePeriod    String?
+  resumeS3Key     String? // AWS S3 object key for the uploaded resume
+  resumeFileName  String?
+  linkedinUrl     String?
+  portfolioUrl    String?
+  notes           String?
 
   // ATS profile fields
-  skills        String[]       @default([])
-  tags          String[]       @default([])
-  visaStatus    String? // e.g. Citizen, Green Card, H-1B, Requires sponsorship
-  workAuthorized Boolean?      // authorized to work without sponsorship
-  recruiterId   String?
-  recruiter     User?          @relation("CandidateRecruiter", fields: [recruiterId], references: [id])
+  skills         String[] @default([])
+  tags           String[] @default([])
+  visaStatus     String? // e.g. Citizen, Green Card, H-1B, Requires sponsorship
+  workAuthorized Boolean? // authorized to work without sponsorship
+  recruiterId    String?
+  recruiter      User?    @relation("CandidateRecruiter", fields: [recruiterId], references: [id])
 
-  stage         CandidateStage @default(APPLIED)
-  rating        Int? // 1-5 quick rating
+  stage          CandidateStage @default(APPLIED)
+  rating         Int? // 1-5 quick rating
   rejectedReason String?
-  appliedDate   DateTime       @default(now())
-  stageUpdatedAt DateTime      @default(now())
+  appliedDate    DateTime       @default(now())
+  stageUpdatedAt DateTime       @default(now())
 
   // Set when the candidate is hired and converted into an employee record.
-  hiredEmployeeId String?      @unique
-  hiredEmployee Employee?      @relation("CandidateHired", fields: [hiredEmployeeId], references: [id])
+  hiredEmployeeId String?   @unique
+  hiredEmployee   Employee? @relation("CandidateHired", fields: [hiredEmployeeId], references: [id])
 
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  stageHistory  CandidateStageEvent[]
-  education     CandidateEducation[]
-  experience    CandidateExperience[]
+  stageHistory   CandidateStageEvent[]
+  education      CandidateEducation[]
+  experience     CandidateExperience[]
   certifications CandidateCertification[]
-  tasks         RecruiterTask[]
+  tasks          RecruiterTask[]
 
   @@unique([companyId, candidateCode])
   @@index([requirementId, stage])
@@ -733,14 +732,14 @@ model Candidate {
 
 /// Audit trail of pipeline movements, so time-in-stage can be reported on.
 model CandidateStageEvent {
-  id          String         @id @default(cuid())
+  id          String          @id @default(cuid())
   candidateId String
-  candidate   Candidate      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidate   Candidate       @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   fromStage   CandidateStage?
   toStage     CandidateStage
   note        String?
   movedById   String?
-  createdAt   DateTime       @default(now())
+  createdAt   DateTime        @default(now())
 
   @@index([candidateId, createdAt])
   @@map("candidate_stage_events")
@@ -782,14 +781,14 @@ model CandidateExperience {
 }
 
 model CandidateCertification {
-  id          String    @id @default(cuid())
-  candidateId String
-  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  name        String
-  issuer      String?
-  issuedDate  DateTime?
-  expiryDate  DateTime?
-  credentialId String?
+  id            String    @id @default(cuid())
+  candidateId   String
+  candidate     Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  name          String
+  issuer        String?
+  issuedDate    DateTime?
+  expiryDate    DateTime?
+  credentialId  String?
   credentialUrl String?
 
   @@index([candidateId])
@@ -822,25 +821,25 @@ enum TaskStatus {
 }
 
 model RecruiterTask {
-  id          String       @id @default(cuid())
-  companyId   String
-  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  title       String
-  type        TaskType     @default(FOLLOW_UP)
-  priority    TaskPriority @default(MEDIUM)
-  status      TaskStatus   @default(OPEN)
-  dueDate     DateTime?
-  notes       String?
+  id        String       @id @default(cuid())
+  companyId String
+  company   Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  type      TaskType     @default(FOLLOW_UP)
+  priority  TaskPriority @default(MEDIUM)
+  status    TaskStatus   @default(OPEN)
+  dueDate   DateTime?
+  notes     String?
 
   candidateId String?
-  candidate   Candidate?   @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
   assigneeId  String?
-  assignee    Employee?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  assignee    Employee?  @relation("TaskAssignee", fields: [assigneeId], references: [id])
 
   completedAt DateTime?
   createdById String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([companyId, status, dueDate])
   @@map("recruiter_tasks")
@@ -869,38 +868,38 @@ enum PartnerStatus {
 }
 
 model Vendor {
-  id            String        @id @default(cuid())
-  companyId     String
-  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  vendorCode    String // e.g. VEN-1001
-  name          String
-  contactName   String?
-  email         String?
-  phone         String?
-  website       String?
-  address       String?
-  city          String?
-  state         String?
-  country       String?       @default("USA")
-  taxId         String?
-  paymentTerms  String?       @default("Net 30")
-  vendorType    String? // Prime / Sub / Implementation Partner / Direct
-  agreementStart DateTime?
-  agreementEnd  DateTime?
-  preferredTechnologies String[] @default([])
-  isPrimeVendor Boolean       @default(false)
-  status        PartnerStatus @default(ACTIVE)
-  notes         String?
+  id                    String        @id @default(cuid())
+  companyId             String
+  company               Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorCode            String // e.g. VEN-1001
+  name                  String
+  contactName           String?
+  email                 String?
+  phone                 String?
+  website               String?
+  address               String?
+  city                  String?
+  state                 String?
+  country               String?       @default("USA")
+  taxId                 String?
+  paymentTerms          String?       @default("Net 30")
+  vendorType            String? // Prime / Sub / Implementation Partner / Direct
+  agreementStart        DateTime?
+  agreementEnd          DateTime?
+  preferredTechnologies String[]      @default([])
+  isPrimeVendor         Boolean       @default(false)
+  status                PartnerStatus @default(ACTIVE)
+  notes                 String?
 
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   requirements       Requirement[]
   submissions        Submission[]  @relation("SubmissionVendor")
   primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
   interviews         Interview[]
   consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
-  timesheetEntries   TimesheetEntry[]
+  timesheets         Timesheet[]
   invoices           Invoice[]
 
   @@unique([companyId, vendorCode])
@@ -911,39 +910,22 @@ model Vendor {
 // ---------------------------------------------------------------------------
 // Employee timesheets & vendor invoicing
 //
-// Employees bill hours to the vendor company they're currently working
-// through, logged into the current open monthly TimesheetPeriod. Closing a
-// period locks its entries and generates one draft Invoice per vendor that
-// has hours in it, then opens the next month. TimesheetEntry.invoiceLineItemId
-// is set once an entry is billed, which is what prevents the same hours
-// from being invoiced twice.
+// A Timesheet is the monthly billing unit: one per Employee + Vendor +
+// billing month, moving Draft -> Submitted -> Approved -> Invoiced. Daily
+// TimesheetEntry rows are an optional breakdown under a Timesheet; when
+// present they're the source of truth for totalHours. Invoices are generated
+// from Approved timesheets only (InvoicesService.generate), which is also
+// the only place an Invoice's periodStart/periodEnd get set — always copied
+// from the source timesheets, so an invoice's period can never diverge from
+// the timesheets billed onto it. InvoiceLineItem.timesheetId is unique,
+// which is what prevents the same timesheet from being billed twice.
 // ---------------------------------------------------------------------------
 
-enum TimesheetPeriodStatus {
-  OPEN
-  CLOSED
-}
-
-model TimesheetPeriod {
-  id          String                @id @default(cuid())
-  companyId   String
-  company     Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  periodStart DateTime
-  periodEnd   DateTime
-  label       String // display-friendly, e.g. "August 2026"
-  status      TimesheetPeriodStatus @default(OPEN)
-  closedAt    DateTime?
-  closedById  String?
-
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
-
-  entries     TimesheetEntry[]
-  invoices    Invoice[]
-
-  @@unique([companyId, periodStart, periodEnd])
-  @@index([companyId, status])
-  @@map("timesheet_periods")
+enum TimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  INVOICED
 }
 
 enum TimesheetSource {
@@ -951,31 +933,53 @@ enum TimesheetSource {
   IMPORTED
 }
 
+model Timesheet {
+  id            String          @id @default(cuid())
+  companyId     String
+  company       Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId    String
+  employee      Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  vendorId      String
+  vendor        Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  periodStart   DateTime        @db.Date
+  periodEnd     DateTime        @db.Date
+  label         String // display-friendly, e.g. "September 2026"
+  totalHours    Decimal         @db.Decimal(6, 2)
+  notes         String?
+  status        TimesheetStatus @default(DRAFT)
+  source        TimesheetSource @default(MANUAL)
+  submittedAt   DateTime?
+  submittedById String?
+  approvedAt    DateTime?
+  approvedById  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entries         TimesheetEntry[]
+  invoiceLineItem InvoiceLineItem?
+
+  @@unique([employeeId, vendorId, periodStart, periodEnd])
+  @@index([companyId, status])
+  @@index([vendorId, periodStart])
+  @@map("timesheets")
+}
+
+// Optional daily breakdown under a Timesheet. Carries no company/employee/
+// vendor scope of its own — always join through `timesheet` for that.
 model TimesheetEntry {
-  id                String           @id @default(cuid())
-  companyId         String
-  company           Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  periodId          String
-  period            TimesheetPeriod  @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  employeeId        String
-  employee          Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  vendorId          String
-  vendor            Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  workDate          DateTime
-  hours             Decimal          @db.Decimal(6, 2)
-  source            TimesheetSource  @default(MANUAL)
-  notes             String?
-  invoiceLineItemId String? // set once billed, to prevent double-billing the same hours
-  invoiceLineItem   InvoiceLineItem? @relation(fields: [invoiceLineItemId], references: [id], onDelete: SetNull)
+  id          String    @id @default(cuid())
+  timesheetId String
+  timesheet   Timesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  workDate    DateTime  @db.Date
+  hours       Decimal   @db.Decimal(6, 2)
+  notes       String?
 
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([companyId])
-  @@index([periodId])
-  @@index([employeeId])
-  @@index([vendorId])
-  @@index([workDate])
+  @@unique([timesheetId, workDate])
+  @@index([timesheetId])
   @@map("timesheet_entries")
 }
 
@@ -987,27 +991,27 @@ enum InvoiceStatus {
 }
 
 model Invoice {
-  id                 String        @id @default(cuid())
-  companyId          String
-  company            Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  vendorId           String
-  vendor             Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  periodId           String
-  period             TimesheetPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  invoiceNumber      String // e.g. INV-1001
-  invoiceDate        DateTime
-  totalAmount        Decimal       @db.Decimal(12, 2)
-  status             InvoiceStatus @default(DRAFT)
-  sentDate           DateTime?
-  paidDate           DateTime?
-  notes              String?
+  id            String        @id @default(cuid())
+  companyId     String
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorId      String
+  vendor        Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  periodStart   DateTime      @db.Date
+  periodEnd     DateTime      @db.Date
+  invoiceNumber String // e.g. INV-1001
+  invoiceDate   DateTime
+  totalAmount   Decimal       @db.Decimal(12, 2)
+  status        InvoiceStatus @default(DRAFT)
+  sentDate      DateTime?
+  paidDate      DateTime?
+  notes         String?
 
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  lineItems          InvoiceLineItem[]
+  lineItems InvoiceLineItem[]
 
-  @@unique([vendorId, periodId])
+  @@unique([vendorId, periodStart, periodEnd])
   @@index([companyId])
   @@index([vendorId])
   @@index([status])
@@ -1015,18 +1019,18 @@ model Invoice {
 }
 
 model InvoiceLineItem {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   invoiceId   String
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   employeeId  String
-  employee    Employee @relation(fields: [employeeId], references: [id])
-  hoursWorked Decimal  @db.Decimal(8, 2)
-  rate        Decimal  @db.Decimal(10, 2)
-  subtotal    Decimal  @db.Decimal(12, 2)
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+  timesheetId String    @unique
+  timesheet   Timesheet @relation(fields: [timesheetId], references: [id])
+  hoursWorked Decimal   @db.Decimal(8, 2)
+  rate        Decimal   @db.Decimal(10, 2)
+  subtotal    Decimal   @db.Decimal(12, 2)
 
-  createdAt   DateTime @default(now())
-
-  timesheetEntries TimesheetEntry[]
+  createdAt DateTime @default(now())
 
   @@index([invoiceId])
   @@index([employeeId])
@@ -1034,28 +1038,28 @@ model InvoiceLineItem {
 }
 
 model Client {
-  id           String        @id @default(cuid())
-  companyId    String
-  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  clientCode   String // e.g. CLI-1001
-  name         String
-  endClient    String? // the client's own end customer
-  hiringManager String?
+  id             String        @id @default(cuid())
+  companyId      String
+  company        Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  clientCode     String // e.g. CLI-1001
+  name           String
+  endClient      String? // the client's own end customer
+  hiringManager  String?
   billingAddress String?
-  industry     String?
-  contactName  String?
-  email        String?
-  phone        String?
-  website      String?
-  address      String?
-  city         String?
-  state        String?
-  country      String?       @default("USA")
-  status       PartnerStatus @default(ACTIVE)
-  notes        String?
+  industry       String?
+  contactName    String?
+  email          String?
+  phone          String?
+  website        String?
+  address        String?
+  city           String?
+  state          String?
+  country        String?       @default("USA")
+  status         PartnerStatus @default(ACTIVE)
+  notes          String?
 
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   requirements       Requirement[]
   submissions        Submission[]
@@ -1086,43 +1090,43 @@ enum RequirementStatus {
 }
 
 model Requirement {
-  id              String            @id @default(cuid())
+  id              String   @id @default(cuid())
   companyId       String
-  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   requirementCode String // e.g. REQ-1001
   title           String
   clientId        String?
-  client          Client?           @relation(fields: [clientId], references: [id])
+  client          Client?  @relation(fields: [clientId], references: [id])
   vendorId        String?
-  vendor          Vendor?           @relation(fields: [vendorId], references: [id])
+  vendor          Vendor?  @relation(fields: [vendorId], references: [id])
   clientName      String?
   location        String?
   workMode        String? // Remote / Hybrid / Onsite
   duration        String?
-  positions       Int               @default(1)
+  positions       Int      @default(1)
   primarySkill    String? // surfaced as "Technology" in the UI
-  skills          String[]          @default([])
+  skills          String[] @default([])
 
   // Added when Requirements moved from Bench Sales into Recruitment.
-  endClient       String? // the client's own client, common in staffing chains
-  employmentType  EmploymentType    @default(FULL_TIME)
-  priority        RequirementPriority @default(MEDIUM)
-  recruiterId     String?
-  recruiter       User?             @relation("RequirementRecruiter", fields: [recruiterId], references: [id])
-  experienceYears Decimal?          @db.Decimal(4, 1)
-  maxBillRate     Decimal?          @db.Decimal(10, 2)
-  visaRestrictions String[]         @default([])
-  description     String?
-  receivedDate    DateTime          @default(now())
-  closingDate     DateTime?
-  status          RequirementStatus @default(OPEN)
+  endClient        String? // the client's own client, common in staffing chains
+  employmentType   EmploymentType      @default(FULL_TIME)
+  priority         RequirementPriority @default(MEDIUM)
+  recruiterId      String?
+  recruiter        User?               @relation("RequirementRecruiter", fields: [recruiterId], references: [id])
+  experienceYears  Decimal?            @db.Decimal(4, 1)
+  maxBillRate      Decimal?            @db.Decimal(10, 2)
+  visaRestrictions String[]            @default([])
+  description      String?
+  receivedDate     DateTime            @default(now())
+  closingDate      DateTime?
+  status           RequirementStatus   @default(OPEN)
 
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  submissions     Submission[]
-  interviews      Interview[]
-  candidates      Candidate[]
+  submissions Submission[]
+  interviews  Interview[]
+  candidates  Candidate[]
 
   @@unique([companyId, requirementCode])
   @@index([companyId, status])
@@ -1156,101 +1160,101 @@ enum WorkModePreference {
 }
 
 model Consultant {
-  id              String    @id @default(cuid())
-  companyId       String
-  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  consultantCode  String // e.g. CON-1001, auto-generated
+  id             String  @id @default(cuid())
+  companyId      String
+  company        Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  consultantCode String // e.g. CON-1001, auto-generated
 
   // --- Basic information ---
-  firstName       String
-  lastName        String
-  initials        String
-  dob             DateTime?
-  gender          String?
-  email           String?
-  mobile          String?
-  alternatePhone  String?
-  linkedinUrl     String?
-  address         String?
-  city            String?
-  state           String?
-  zipCode         String?
+  firstName          String
+  lastName           String
+  initials           String
+  dob                DateTime?
+  gender             String?
+  email              String?
+  mobile             String?
+  alternatePhone     String?
+  linkedinUrl        String?
+  address            String?
+  city               String?
+  state              String?
+  zipCode            String?
   preferredLocations String[]           @default([])
   willingToRelocate  Boolean            @default(false)
   workModePreference WorkModePreference @default(ANY)
 
   // --- Employment information ---
   employmentStatus String?
-  benchSince      DateTime?
-  availableFrom   DateTime?
-  recruiterId     String?
-  recruiter       User?     @relation("ConsultantRecruiter", fields: [recruiterId], references: [id])
+  benchSince       DateTime?
+  availableFrom    DateTime?
+  recruiterId      String?
+  recruiter        User?     @relation("ConsultantRecruiter", fields: [recruiterId], references: [id])
   accountManagerId String?
-  accountManager  User?     @relation("ConsultantAccountManager", fields: [accountManagerId], references: [id])
-  currentEmployer String?
-  currentClientId String?
-  currentClient   Client?   @relation("ConsultantCurrentClient", fields: [currentClientId], references: [id])
-  currentVendorId String?
-  currentVendor   Vendor?   @relation("ConsultantCurrentVendor", fields: [currentVendorId], references: [id])
-  currentProject  String?
-  projectEndDate  DateTime?
-  lastWorkingDate DateTime?
-  employmentNotes String?
+  accountManager   User?     @relation("ConsultantAccountManager", fields: [accountManagerId], references: [id])
+  currentEmployer  String?
+  currentClientId  String?
+  currentClient    Client?   @relation("ConsultantCurrentClient", fields: [currentClientId], references: [id])
+  currentVendorId  String?
+  currentVendor    Vendor?   @relation("ConsultantCurrentVendor", fields: [currentVendorId], references: [id])
+  currentProject   String?
+  projectEndDate   DateTime?
+  lastWorkingDate  DateTime?
+  employmentNotes  String?
 
   // --- Visa & immigration ---
   // Expiry dates drive the Visa Expiry report and dashboard alerts.
-  visaType        String?
-  visaNumber      String?
-  visaExpiry      DateTime?
-  passportNumber  String?
-  passportExpiry  DateTime?
-  i94Expiry       DateTime?
-  eadExpiry       DateTime?
-  optExpiry       DateTime?
-  stemOptExpiry   DateTime?
-  h1bValidity     DateTime?
-  priorityDate    DateTime?
-  workAuthorization String?
-  sponsorshipRequired Boolean @default(false)
+  visaType            String?
+  visaNumber          String?
+  visaExpiry          DateTime?
+  passportNumber      String?
+  passportExpiry      DateTime?
+  i94Expiry           DateTime?
+  eadExpiry           DateTime?
+  optExpiry           DateTime?
+  stemOptExpiry       DateTime?
+  h1bValidity         DateTime?
+  priorityDate        DateTime?
+  workAuthorization   String?
+  sponsorshipRequired Boolean   @default(false)
 
   // --- Technical profile ---
-  primarySkill    String?
-  secondarySkills String[]  @default([])
-  technologyStack String[]  @default([])
-  skillMatrix     Json? // [{ skill, level, years }]
-  totalExperience Decimal?  @db.Decimal(4, 1)
-  usExperience    Decimal?  @db.Decimal(4, 1)
+  primarySkill     String?
+  secondarySkills  String[] @default([])
+  technologyStack  String[] @default([])
+  skillMatrix      Json? // [{ skill, level, years }]
+  totalExperience  Decimal? @db.Decimal(4, 1)
+  usExperience     Decimal? @db.Decimal(4, 1)
   domainExperience String?
-  education       String?
-  preferredRoles  String[]  @default([])
+  education        String?
+  preferredRoles   String[] @default([])
 
   // --- Rate information ---
-  currentRate     Decimal?  @db.Decimal(10, 2)
-  expectedRate    Decimal?  @db.Decimal(10, 2)
-  minimumRate     Decimal?  @db.Decimal(10, 2)
-  payType         PayType?
-  currency        String    @default("USD")
-  billRate        Decimal?  @db.Decimal(10, 2)
-  payRate         Decimal?  @db.Decimal(10, 2)
+  currentRate  Decimal? @db.Decimal(10, 2)
+  expectedRate Decimal? @db.Decimal(10, 2)
+  minimumRate  Decimal? @db.Decimal(10, 2)
+  payType      PayType?
+  currency     String   @default("USD")
+  billRate     Decimal? @db.Decimal(10, 2)
+  payRate      Decimal? @db.Decimal(10, 2)
   // Persisted rather than derived so historical margin survives rate changes.
-  margin          Decimal?  @db.Decimal(10, 2)
+  margin       Decimal? @db.Decimal(10, 2)
 
   // --- Marketing ---
   marketingStatus MarketingStatus @default(ACTIVE)
   resumeUpdatedAt DateTime?
 
   // Links to a staff record if this consultant is converted to an employee.
-  employeeId      String?   @unique
-  employee        Employee? @relation("ConsultantEmployee", fields: [employeeId], references: [id])
+  employeeId String?   @unique
+  employee   Employee? @relation("ConsultantEmployee", fields: [employeeId], references: [id])
 
-  isArchived      Boolean   @default(false)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  documents       ConsultantDocument[]
-  activities      ConsultantActivity[]
-  submissions     Submission[]
-  interviews      Interview[]
+  documents   ConsultantDocument[]
+  activities  ConsultantActivity[]
+  submissions Submission[]
+  interviews  Interview[]
 
   @@unique([companyId, consultantCode])
   @@index([companyId, marketingStatus])
@@ -1308,44 +1312,44 @@ enum SubmissionStatus {
 }
 
 model Submission {
-  id             String           @id @default(cuid())
+  id             String   @id @default(cuid())
   companyId      String
-  company        Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   submissionCode String // e.g. SUB-1001
-  submissionDate DateTime         @default(now())
+  submissionDate DateTime @default(now())
 
-  consultantId   String
-  consultant     Consultant       @relation(fields: [consultantId], references: [id], onDelete: Cascade)
-  requirementId  String?
-  requirement    Requirement?     @relation(fields: [requirementId], references: [id])
+  consultantId     String
+  consultant       Consultant   @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  requirementId    String?
+  requirement      Requirement? @relation(fields: [requirementId], references: [id])
   requirementTitle String?
-  clientId       String?
-  client         Client?          @relation(fields: [clientId], references: [id])
-  vendorId       String?
-  vendor         Vendor?          @relation("SubmissionVendor", fields: [vendorId], references: [id])
-  clientName     String?
-  vendorName     String?
-  primeVendorId  String?
-  primeVendor    Vendor?          @relation("SubmissionPrimeVendor", fields: [primeVendorId], references: [id])
-  recruiterId    String?
-  recruiter      User?            @relation("SubmissionRecruiter", fields: [recruiterId], references: [id])
+  clientId         String?
+  client           Client?      @relation(fields: [clientId], references: [id])
+  vendorId         String?
+  vendor           Vendor?      @relation("SubmissionVendor", fields: [vendorId], references: [id])
+  clientName       String?
+  vendorName       String?
+  primeVendorId    String?
+  primeVendor      Vendor?      @relation("SubmissionPrimeVendor", fields: [primeVendorId], references: [id])
+  recruiterId      String?
+  recruiter        User?        @relation("SubmissionRecruiter", fields: [recruiterId], references: [id])
 
-  submittedRate  Decimal?         @db.Decimal(10, 2)
-  billRate       Decimal?         @db.Decimal(10, 2)
-  payRate        Decimal?         @db.Decimal(10, 2)
-  margin         Decimal?         @db.Decimal(10, 2)
+  submittedRate Decimal? @db.Decimal(10, 2)
+  billRate      Decimal? @db.Decimal(10, 2)
+  payRate       Decimal? @db.Decimal(10, 2)
+  margin        Decimal? @db.Decimal(10, 2)
 
   submissionEmail String?
   notes           String?
   followUpDate    DateTime?
   status          SubmissionStatus @default(DRAFT)
 
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  statusHistory   SubmissionStatusEvent[]
-  attachments     SubmissionAttachment[]
-  interviews      Interview[]
+  statusHistory SubmissionStatusEvent[]
+  attachments   SubmissionAttachment[]
+  interviews    Interview[]
 
   @@unique([companyId, submissionCode])
   @@index([companyId, status])
@@ -1402,32 +1406,32 @@ enum InterviewType {
 }
 
 model Interview {
-  id             String          @id @default(cuid())
-  companyId      String
-  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  interviewCode  String // e.g. INT-1001
+  id            String  @id @default(cuid())
+  companyId     String
+  company       Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  interviewCode String // e.g. INT-1001
 
-  consultantId   String
-  consultant     Consultant      @relation(fields: [consultantId], references: [id], onDelete: Cascade)
-  submissionId   String?
-  submission     Submission?     @relation(fields: [submissionId], references: [id])
-  requirementId  String?
-  requirement    Requirement?    @relation(fields: [requirementId], references: [id])
+  consultantId     String
+  consultant       Consultant   @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  submissionId     String?
+  submission       Submission?  @relation(fields: [submissionId], references: [id])
+  requirementId    String?
+  requirement      Requirement? @relation(fields: [requirementId], references: [id])
   requirementTitle String?
-  vendorId       String?
-  vendor         Vendor?         @relation(fields: [vendorId], references: [id])
-  clientId       String?
-  client         Client?         @relation(fields: [clientId], references: [id])
-  clientName     String?
-  vendorName     String?
+  vendorId         String?
+  vendor           Vendor?      @relation(fields: [vendorId], references: [id])
+  clientId         String?
+  client           Client?      @relation(fields: [clientId], references: [id])
+  clientName       String?
+  vendorName       String?
 
-  round          Int             @default(1)
-  interviewType  InterviewType   @default(VIDEO)
-  timeZone       String          @default("America/Los_Angeles")
-  scheduledAt    DateTime
-  durationMins   Int             @default(60)
+  round           Int           @default(1)
+  interviewType   InterviewType @default(VIDEO)
+  timeZone        String        @default("America/Los_Angeles")
+  scheduledAt     DateTime
+  durationMins    Int           @default(60)
   interviewerName String?
-  meetingLink    String?
+  meetingLink     String?
 
   feedback       String?
   result         InterviewResult @default(PENDING)
@@ -1435,15 +1439,14 @@ model Interview {
   nextRoundDate  DateTime?
   reminderSent   Boolean         @default(false)
 
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([companyId, interviewCode])
   @@index([companyId, scheduledAt])
   @@index([consultantId])
   @@map("interviews")
 }
-
 
 // ---------------------------------------------------------------------------
 // Employee documents & activity
@@ -1489,7 +1492,6 @@ model EmployeeActivity {
   @@map("employee_activities")
 }
 
-
 // ---------------------------------------------------------------------------
 // Payroll import
 //
@@ -1501,70 +1503,70 @@ model EmployeeActivity {
 // ---------------------------------------------------------------------------
 
 enum PayrollImportStatus {
-  PARSING    // file received, being read
-  REVIEW     // parsed and validated, awaiting approval
-  COMMITTED  // payroll records created
-  CANCELLED  // discarded without creating anything
-  FAILED     // could not be parsed
+  PARSING // file received, being read
+  REVIEW // parsed and validated, awaiting approval
+  COMMITTED // payroll records created
+  CANCELLED // discarded without creating anything
+  FAILED // could not be parsed
 }
 
 enum PayrollImportRowStatus {
   VALID
-  WARNING    // importable, but something needs a human eye
-  ERROR      // cannot be imported as-is
-  SKIPPED    // deliberately excluded by the administrator
-  IMPORTED   // committed to a PayrollRecord
+  WARNING // importable, but something needs a human eye
+  ERROR // cannot be imported as-is
+  SKIPPED // deliberately excluded by the administrator
+  IMPORTED // committed to a PayrollRecord
 }
 
 model PayrollImport {
-  id             String              @id @default(cuid())
-  companyId      String
-  company        Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id        String  @id @default(cuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
-  fileName       String
-  fileSizeBytes  Int
-  s3Key          String? // set only when object storage is configured
+  fileName      String
+  fileSizeBytes Int
+  s3Key         String? // set only when object storage is configured
 
-  payFrequency   String // Semimonthly, Monthly, Weekly, Biweekly
-  periodStart    DateTime
-  periodEnd      DateTime
-  checkDate      DateTime
+  payFrequency String // Semimonthly, Monthly, Weekly, Biweekly
+  periodStart  DateTime
+  periodEnd    DateTime
+  checkDate    DateTime
 
-  totalRows      Int                 @default(0)
-  validRows      Int                 @default(0)
-  warningRows    Int                 @default(0)
-  errorRows      Int                 @default(0)
+  totalRows   Int @default(0)
+  validRows   Int @default(0)
+  warningRows Int @default(0)
+  errorRows   Int @default(0)
 
   // Batch totals, stored so the history list doesn't have to re-sum every item.
-  totalGross     Decimal             @db.Decimal(14, 2) @default(0)
-  totalTax       Decimal             @db.Decimal(14, 2) @default(0)
-  totalDeductions Decimal            @db.Decimal(14, 2) @default(0)
-  totalNet       Decimal             @db.Decimal(14, 2) @default(0)
-  totalEmployerLiability Decimal     @db.Decimal(14, 2) @default(0)
-  totalExpense   Decimal             @db.Decimal(14, 2) @default(0)
+  totalGross             Decimal @default(0) @db.Decimal(14, 2)
+  totalTax               Decimal @default(0) @db.Decimal(14, 2)
+  totalDeductions        Decimal @default(0) @db.Decimal(14, 2)
+  totalNet               Decimal @default(0) @db.Decimal(14, 2)
+  totalEmployerLiability Decimal @default(0) @db.Decimal(14, 2)
+  totalExpense           Decimal @default(0) @db.Decimal(14, 2)
 
-  status         PayrollImportStatus @default(REVIEW)
-  failureReason  String?
+  status        PayrollImportStatus @default(REVIEW)
+  failureReason String?
 
   uploadedById   String?
   uploadedByName String?
   committedAt    DateTime?
 
-  items          PayrollImportItem[]
+  items PayrollImportItem[]
 
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([companyId, createdAt])
   @@map("payroll_imports")
 }
 
 model PayrollImportItem {
-  id                String                 @id @default(cuid())
-  importId          String
-  import            PayrollImport          @relation(fields: [importId], references: [id], onDelete: Cascade)
+  id       String        @id @default(cuid())
+  importId String
+  import   PayrollImport @relation(fields: [importId], references: [id], onDelete: Cascade)
 
-  rowNumber         Int // spreadsheet row, so an error can be traced back to the file
+  rowNumber Int // spreadsheet row, so an error can be traced back to the file
 
   // Exactly as it appeared in the file, kept even after an edit so the preview
   // can show "imported value → updated value".
@@ -1572,27 +1574,27 @@ model PayrollImportItem {
   rawDepartment     String?
   rawPaymentDetails String?
 
-  employeeId        String?
-  employee          Employee?              @relation(fields: [employeeId], references: [id], onDelete: SetNull)
-  matchMethod       String? // employeeCode | email | name | manual
-  matchConfidence   String? // exact | strong | fuzzy
+  employeeId      String?
+  employee        Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  matchMethod     String? // employeeCode | email | name | manual
+  matchConfidence String? // exact | strong | fuzzy
 
-  hours             Decimal                @db.Decimal(8, 2) @default(0)
-  grossPay          Decimal                @db.Decimal(12, 2) @default(0)
-  tax               Decimal                @db.Decimal(12, 2) @default(0)
-  deductions        Decimal                @db.Decimal(12, 2) @default(0)
-  netPay            Decimal                @db.Decimal(12, 2) @default(0)
-  employerLiability Decimal                @db.Decimal(12, 2) @default(0)
-  totalExpense      Decimal                @db.Decimal(12, 2) @default(0)
+  hours             Decimal @default(0) @db.Decimal(8, 2)
+  grossPay          Decimal @default(0) @db.Decimal(12, 2)
+  tax               Decimal @default(0) @db.Decimal(12, 2)
+  deductions        Decimal @default(0) @db.Decimal(12, 2)
+  netPay            Decimal @default(0) @db.Decimal(12, 2)
+  employerLiability Decimal @default(0) @db.Decimal(12, 2)
+  totalExpense      Decimal @default(0) @db.Decimal(12, 2)
 
-  status            PayrollImportRowStatus @default(VALID)
-  issues            Json                   @default("[]") // [{ level, field, message }]
-  wasEdited         Boolean                @default(false)
+  status    PayrollImportRowStatus @default(VALID)
+  issues    Json                   @default("[]") // [{ level, field, message }]
+  wasEdited Boolean                @default(false)
 
-  payrollRecordId   String? // set once committed
+  payrollRecordId String? // set once committed
 
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([importId, status])
   @@map("payroll_import_items")

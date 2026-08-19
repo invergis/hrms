@@ -1,14 +1,39 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, Min } from "class-validator";
-import { InvoiceStatus, TimesheetSource } from "@prisma/client";
+import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, Max, Min } from "class-validator";
+import { InvoiceStatus } from "@prisma/client";
 
-export class UpsertTimesheetEntryDto {
+export class CreateTimesheetDto {
   @ApiProperty() @IsString() employeeId!: string;
   @ApiProperty() @IsString() vendorId!: string;
-  @ApiProperty() @IsDateString() workDate!: string;
-  @ApiProperty() @IsNumber() @Min(0) hours!: number;
-  @ApiPropertyOptional({ enum: TimesheetSource }) @IsOptional() @IsEnum(TimesheetSource) source?: TimesheetSource;
+  @ApiProperty({ description: "Any date within the billing month" }) @IsDateString() periodStart!: string;
+  @ApiProperty() @IsNumber() @Min(0) totalHours!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class UpdateTimesheetDto {
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) totalHours?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class RejectTimesheetDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() reason?: string;
+}
+
+export class CreateTimesheetEntryDto {
+  @ApiProperty() @IsDateString() workDate!: string;
+  @ApiProperty() @IsNumber() @Min(0.01) @Max(24) hours!: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class UpdateTimesheetEntryDto {
+  @ApiPropertyOptional() @IsOptional() @IsDateString() workDate?: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0.01) @Max(24) hours?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class GenerateInvoiceDto {
+  @ApiProperty() @IsString() vendorId!: string;
+  @ApiProperty({ description: "Any date within the billing month" }) @IsDateString() periodStart!: string;
 }
 
 export class UpdateInvoiceLineItemDto {

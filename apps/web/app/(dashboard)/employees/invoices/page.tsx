@@ -4,8 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useVendors } from "@/hooks/use-bench-partners";
-import { usePeriods } from "@/hooks/use-timesheet-periods";
-import { useInvoices, useUpdateInvoice, useDeleteInvoice, type Invoice, type InvoiceStatus } from "@/hooks/use-invoices";
+import { useInvoices, useUpdateInvoice, useDeleteInvoice, toPeriod, type Invoice, type InvoiceStatus } from "@/hooks/use-invoices";
 import { PageHeader, Panel, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
 import { IconArrowLeft } from "@/components/icons";
 
@@ -18,12 +17,15 @@ export default function EmployeeInvoicesPage() {
   const searchParams = useSearchParams();
   const [vendorFilter, setVendorFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [periodFilter, setPeriodFilter] = useState(searchParams.get("periodId") ?? "");
+  const [monthFilter, setMonthFilter] = useState(searchParams.get("month") ?? "");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
 
   const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: periods } = usePeriods();
-  const { data, isLoading } = useInvoices({ vendorId: vendorFilter, status: statusFilter, periodId: periodFilter, pageSize: 50 });
+  const { data, isLoading } = useInvoices({
+    vendorId: vendorFilter, status: statusFilter,
+    periodStart: monthFilter ? `${monthFilter}-01` : undefined,
+    pageSize: 50,
+  });
   const deleteInvoice = useDeleteInvoice();
   const items = data?.items ?? [];
 
@@ -31,11 +33,11 @@ export default function EmployeeInvoicesPage() {
     <div>
       <PageHeader
         title="Vendor invoices"
-        subtitle="Invoices are generated automatically when a monthly timesheet period is closed and approved."
+        subtitle="Generate an invoice from a vendor's approved monthly timesheets, then track it through Sent and Paid."
         actions={
           <>
             <Link href="/employees" className="btn-secondary"><IconArrowLeft /> Employees</Link>
-            <Link href="/employees/timesheets" className="btn-primary">Timesheets &amp; periods</Link>
+            <Link href="/employees/timesheets" className="btn-primary">Timesheets</Link>
           </>
         }
       />
@@ -47,11 +49,8 @@ export default function EmployeeInvoicesPage() {
             {vendors?.items.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
         </label>
-        <label className="filter-label">PERIOD
-          <select value={periodFilter} onChange={(e) => setPeriodFilter(e.target.value)} className="input ml-1.5 min-w-[160px]">
-            <option value="">All periods</option>
-            {periods?.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
+        <label className="filter-label">MONTH
+          <input type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} className="input ml-1.5" />
         </label>
         <label className="filter-label">STATUS
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input ml-1.5 min-w-[140px]">
@@ -95,6 +94,7 @@ export default function EmployeeInvoicesPage() {
 
 function InvoiceRow({ invoice, onDelete }: { invoice: Invoice; onDelete: () => void }) {
   const updateInvoice = useUpdateInvoice(invoice.id);
+  const period = toPeriod(invoice.periodStart, invoice.periodEnd);
 
   return (
     <tr>
@@ -104,7 +104,7 @@ function InvoiceRow({ invoice, onDelete }: { invoice: Invoice; onDelete: () => v
         </Link>
       </td>
       <td className="text-[12px]">{invoice.vendor.name}</td>
-      <td className="text-[12px]">{invoice.period.label}</td>
+      <td className="text-[12px]">{period.label}</td>
       <td className="font-bold">{money(Number(invoice.totalAmount))}</td>
       <td><StatusPill status={invoice.status} /></td>
       <td className="text-[12px]">{date(invoice.sentDate)}</td>

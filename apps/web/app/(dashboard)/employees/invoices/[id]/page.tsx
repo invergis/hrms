@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useInvoice, useUpdateInvoice, useDeleteInvoice } from "@/hooks/use-invoices";
+import { useInvoice, useUpdateInvoice, useDeleteInvoice, toPeriod } from "@/hooks/use-invoices";
 import { PageHeader, Panel, StatusPill, ConfirmDialog } from "@/components/ui";
 import { IconArrowLeft } from "@/components/icons";
 
@@ -34,6 +34,7 @@ export default function InvoiceDetailPage() {
   }
 
   const editable = invoice.status === "DRAFT";
+  const period = toPeriod(invoice.periodStart, invoice.periodEnd);
   const total = lines.reduce((s, l) => s + l.hoursWorked * l.rate, 0);
   const dirty = invoice.lineItems.some((li) => {
     const edited = lines.find((l) => l.id === li.id);
@@ -48,7 +49,7 @@ export default function InvoiceDetailPage() {
     <div>
       <PageHeader
         title={invoice.invoiceNumber}
-        subtitle={`${invoice.vendor.name} · ${invoice.period.label}`}
+        subtitle={`${invoice.vendor.name} · ${period.label}`}
         actions={
           <>
             <Link href="/employees/invoices" className="btn-secondary"><IconArrowLeft /> Invoices</Link>
@@ -125,7 +126,12 @@ export default function InvoiceDetailPage() {
                 const line = lines.find((l) => l.id === li.id) ?? { hoursWorked: Number(li.hoursWorked), rate: Number(li.rate) };
                 return (
                   <tr key={li.id}>
-                    <td className="font-bold">{li.employee.name}</td>
+                    <td className="font-bold">
+                      {li.employee.name}
+                      <Link href={`/employees/timesheets/${li.timesheetId}`} className="ml-2 text-[11px] font-normal text-blue hover:underline">
+                        timesheet
+                      </Link>
+                    </td>
                     <td>
                       {editable ? (
                         <input

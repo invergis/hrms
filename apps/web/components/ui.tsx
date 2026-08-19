@@ -112,8 +112,8 @@ export function Avatar({ initials, size = "sm" }: { initials: string; size?: "sm
 export function StatusPill({ status }: { status: string }) {
   const s = status.toUpperCase();
   const cls =
-    ["PAID", "APPROVED", "ACTIVE", "HIRED", "GENERATED", "OPEN"].includes(s) ? "status-positive"
-    : ["PENDING", "PARTIALLY_PAID", "DRAFT", "ON_HOLD", "SCREENING", "INTERVIEW", "OFFER"].includes(s) ? "status-pending"
+    ["PAID", "APPROVED", "ACTIVE", "HIRED", "GENERATED", "OPEN", "INVOICED"].includes(s) ? "status-positive"
+    : ["PENDING", "PARTIALLY_PAID", "DRAFT", "ON_HOLD", "SCREENING", "INTERVIEW", "OFFER", "SUBMITTED"].includes(s) ? "status-pending"
     : ["REJECTED", "OVERDUE", "CANCELLED"].includes(s) ? "status-negative"
     : "status-neutral";
   return <span className={cls}>{formatEnum(status)}</span>;

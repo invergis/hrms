@@ -1,26 +1,26 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { UpdateInvoiceDto } from "./dto/timesheet.dto";
-import { Prisma, TimesheetPeriod } from "@prisma/client";
+import { GenerateInvoiceDto, UpdateInvoiceDto } from "./dto/timesheet.dto";
+import { resolveMonthPeriod } from "./timesheet-period.util";
+import { Prisma } from "@prisma/client";
 
 const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true };
 const VENDOR_SELECT = { id: true, name: true, vendorCode: true, contactName: true, email: true };
-const PERIOD_SELECT = { id: true, label: true, periodStart: true, periodEnd: true, status: true };
 const LINE_ITEM_INCLUDE = { employee: { select: EMPLOYEE_SELECT } };
-const INVOICE_INCLUDE = { vendor: { select: VENDOR_SELECT }, period: { select: PERIOD_SELECT }, lineItems: { include: LINE_ITEM_INCLUDE } };
+const INVOICE_INCLUDE = { vendor: { select: VENDOR_SELECT }, lineItems: { include: LINE_ITEM_INCLUDE } };
 
 @Injectable()
 export class InvoicesService {
   constructor(private prisma: PrismaService, private auditService: AuditService) {}
 
-  async list(companyId: string, q: { vendorId?: string; status?: string; periodId?: string; page?: number; pageSize?: number }) {
+  async list(companyId: string, q: { vendorId?: string; status?: string; periodStart?: string; page?: number; pageSize?: number }) {
     const { page = 1, pageSize = 20 } = q;
     const where: Prisma.InvoiceWhereInput = {
       companyId,
       ...(q.vendorId ? { vendorId: q.vendorId } : {}),
       ...(q.status ? { status: q.status as any } : {}),
-      ...(q.periodId ? { periodId: q.periodId } : {}),
+      ...(q.periodStart ? { periodStart: resolveMonthPeriod(q.periodStart).periodStart } : {}),
     };
     const [total, items] = await Promise.all([
       this.prisma.client.invoice.count({ where }),
@@ -39,60 +39,57 @@ export class InvoicesService {
     return invoice;
   }
 
-  /** Pulls every TimesheetEntry for this vendor within the (now-closed)
-   *  period, groups by employee, and creates a draft invoice with one line
-   *  item per employee. Called only from PeriodsService.close() — a period
-   *  can only be invoiced once per vendor, enforced by the
-   *  [vendorId, periodId] unique constraint. */
-  async generateForPeriod(companyId: string, actorId: string, vendorId: string, period: TimesheetPeriod) {
-    const vendor = await this.assertVendor(companyId, vendorId);
+  /** Pulls every APPROVED Timesheet for this vendor+month, and either creates
+   *  a new draft invoice or — if one already exists in DRAFT for the same
+   *  vendor+month — folds in any timesheets not yet linked to it (later-
+   *  approved stragglers). The invoice's period is always copied from the
+   *  timesheets themselves, which is what keeps invoice and timesheet
+   *  periods from ever diverging. */
+  async generate(companyId: string, actorId: string, dto: GenerateInvoiceDto) {
+    const vendor = await this.assertVendor(companyId, dto.vendorId);
+    const { periodStart, periodEnd, label } = resolveMonthPeriod(dto.periodStart);
 
-    const entries = await this.prisma.client.timesheetEntry.findMany({
-      where: { companyId, vendorId, periodId: period.id, invoiceLineItemId: null },
+    const approved = await this.prisma.client.timesheet.findMany({
+      where: { companyId, vendorId: dto.vendorId, periodStart, periodEnd, status: "APPROVED" },
       include: { employee: { select: EMPLOYEE_SELECT } },
     });
-    if (entries.length === 0) {
-      throw new BadRequestException(`No timesheet hours found for ${vendor.name} in ${period.label}.`);
+    if (approved.length === 0) {
+      throw new BadRequestException(`No approved timesheets found for ${vendor.name} in ${label}.`);
     }
 
-    const byEmployee = new Map<string, { employee: (typeof entries)[number]["employee"]; hours: number; entryIds: string[] }>();
-    for (const e of entries) {
-      const bucket = byEmployee.get(e.employeeId) ?? { employee: e.employee, hours: 0, entryIds: [] };
-      bucket.hours += Number(e.hours);
-      bucket.entryIds.push(e.id);
-      byEmployee.set(e.employeeId, bucket);
-    }
-
-    const invoiceNumber = await this.nextInvoiceNumber(companyId);
-    const lineItemsData = [...byEmployee.values()].map((b) => {
-      const rate = Number(b.employee.hourlyRate ?? 0);
-      return { employeeId: b.employee.id, hoursWorked: b.hours, rate, subtotal: b.hours * rate };
+    const existing = await this.prisma.client.invoice.findUnique({
+      where: { vendorId_periodStart_periodEnd: { vendorId: dto.vendorId, periodStart, periodEnd } },
     });
-    const totalAmount = lineItemsData.reduce((s, li) => s + li.subtotal, 0);
+    if (existing && existing.status !== "DRAFT") {
+      throw new ConflictException(`The ${label} invoice for ${vendor.name} has already been ${existing.status.toLowerCase()} — it can't be extended.`);
+    }
+
+    const lineItemsData = approved.map((ts) => {
+      const rate = Number(ts.employee.hourlyRate ?? 0);
+      const hoursWorked = Number(ts.totalHours);
+      return { employeeId: ts.employeeId, timesheetId: ts.id, hoursWorked, rate, subtotal: hoursWorked * rate };
+    });
+    const addedAmount = lineItemsData.reduce((s, li) => s + li.subtotal, 0);
 
     const invoice = await this.prisma.client.$transaction(async (tx) => {
-      const created = await tx.invoice.create({
-        data: {
-          companyId, vendorId, periodId: period.id, invoiceNumber,
-          invoiceDate: new Date(),
-          totalAmount, status: "DRAFT",
-          lineItems: { create: lineItemsData },
-        },
-        include: INVOICE_INCLUDE,
-      });
+      const inv = existing
+        ? await tx.invoice.update({ where: { id: existing.id }, data: { totalAmount: { increment: addedAmount } } })
+        : await tx.invoice.create({
+            data: {
+              companyId, vendorId: dto.vendorId, periodStart, periodEnd,
+              invoiceNumber: await this.nextInvoiceNumber(companyId),
+              invoiceDate: new Date(), totalAmount: addedAmount, status: "DRAFT",
+            },
+          });
 
-      // Link each source entry to its line item so it can't be double-billed.
-      for (const created_li of created.lineItems) {
-        const bucket = byEmployee.get(created_li.employeeId)!;
-        await tx.timesheetEntry.updateMany({
-          where: { id: { in: bucket.entryIds } },
-          data: { invoiceLineItemId: created_li.id },
-        });
-      }
-      return created;
+      await tx.invoiceLineItem.createMany({ data: lineItemsData.map((li) => ({ ...li, invoiceId: inv.id })) });
+      await tx.timesheet.updateMany({ where: { id: { in: approved.map((ts) => ts.id) } }, data: { status: "INVOICED" } });
+
+      return tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: INVOICE_INCLUDE });
     });
 
-    await this.log(companyId, actorId, "Generated", `draft invoice ${invoice.invoiceNumber} for ${vendor.name} (${period.label})`);
+    await this.log(companyId, actorId, existing ? "Extended" : "Generated",
+      `${existing ? "extended" : "generated"} ${existing ? "" : "draft "}invoice ${invoice.invoiceNumber} for ${vendor.name} (${label}, ${approved.length} timesheet(s))`);
     return invoice;
   }
 
@@ -134,16 +131,17 @@ export class InvoicesService {
   }
 
   /** Only draft invoices can be deleted — sent/paid ones are financial
-   *  history. Deleting frees up the underlying hours to be re-billed. */
+   *  history. Deleting reverts its timesheets back to Approved so the hours
+   *  become billable again. */
   async delete(companyId: string, actorId: string, id: string) {
     const existing = await this.assertExists(companyId, id);
     if (existing.status !== "DRAFT") {
       throw new BadRequestException("Only draft invoices can be deleted. Sent or paid invoices are kept as history.");
     }
     await this.prisma.client.$transaction([
-      this.prisma.client.timesheetEntry.updateMany({
-        where: { invoiceLineItem: { invoiceId: id } },
-        data: { invoiceLineItemId: null },
+      this.prisma.client.timesheet.updateMany({
+        where: { invoiceLineItem: { is: { invoiceId: id } } },
+        data: { status: "APPROVED" },
       }),
       this.prisma.client.invoice.delete({ where: { id } }),
     ]);
@@ -154,12 +152,13 @@ export class InvoicesService {
   async historyByEmployee(companyId: string, employeeId: string) {
     const lineItems = await this.prisma.client.invoiceLineItem.findMany({
       where: { employeeId, invoice: { companyId } },
-      include: { invoice: { include: { vendor: { select: VENDOR_SELECT }, period: { select: PERIOD_SELECT } } } },
+      include: { invoice: { include: { vendor: { select: VENDOR_SELECT } } } },
       orderBy: { invoice: { invoiceDate: "desc" } },
     });
     return lineItems.map((li) => ({
       invoiceId: li.invoice.id, invoiceNumber: li.invoice.invoiceNumber, invoiceDate: li.invoice.invoiceDate,
-      period: li.invoice.period, status: li.invoice.status, vendor: li.invoice.vendor,
+      periodStart: li.invoice.periodStart, periodEnd: li.invoice.periodEnd,
+      status: li.invoice.status, vendor: li.invoice.vendor,
       hoursWorked: li.hoursWorked, rate: li.rate, subtotal: li.subtotal,
     }));
   }

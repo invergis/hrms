@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { InvoicesService } from "./invoices.service";
-import { UpdateInvoiceDto } from "./dto/timesheet.dto";
+import { GenerateInvoiceDto, UpdateInvoiceDto } from "./dto/timesheet.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
@@ -19,12 +19,12 @@ export class InvoicesController {
     @CurrentUser() user: AuthedUser,
     @Query("vendorId") vendorId?: string,
     @Query("status") status?: string,
-    @Query("periodId") periodId?: string,
+    @Query("periodStart") periodStart?: string,
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
     return this.invoices.list(user.companyId, {
-      vendorId, status, periodId,
+      vendorId, status, periodStart,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
@@ -46,6 +46,12 @@ export class InvoicesController {
   @RequirePermission(AppModule.EMPLOYEES, "view")
   findOne(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
     return this.invoices.findOne(user.companyId, id);
+  }
+
+  @Post("generate")
+  @RequirePermission(AppModule.EMPLOYEES, "edit")
+  generate(@CurrentUser() user: AuthedUser, @Body() dto: GenerateInvoiceDto) {
+    return this.invoices.generate(user.companyId, user.id, dto);
   }
 
   @Put(":id")
