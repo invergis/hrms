@@ -332,8 +332,7 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
   const createTimesheet = useCreateTimesheet();
   const items = data?.items ?? [];
 
-  const hoursByVendor = new Map<string, number>();
-  for (const t of items) hoursByVendor.set(t.vendor.name, (hoursByVendor.get(t.vendor.name) ?? 0) + Number(t.totalHours));
+  const timesheetsBilled = items.filter((t) => t.status === "INVOICED").length;
   const totalHours = items.reduce((s, t) => s + Number(t.totalHours), 0);
   const totalInvoiced = (invoiceHistory ?? []).reduce((s, r) => s + Number(r.subtotal), 0);
   const totalPaid = (invoiceHistory ?? []).filter((r) => r.status === "PAID").reduce((s, r) => s + Number(r.subtotal), 0);
@@ -344,7 +343,7 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
         <SectionTitle icon={<IconDollar size={17} />}>Vendor billing summary</SectionTitle>
         <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
           <Row label="Hourly rate" value={employee.hourlyRate ? money(Number(employee.hourlyRate)) : "Not set"} />
-          <Row label="Vendors billed" value={String(hoursByVendor.size)} />
+          <Row label="Timesheets billed" value={String(timesheetsBilled)} />
           <Row label="Total hours logged" value={totalHours.toFixed(2)} />
           <Row label="Total invoiced" value={money(totalInvoiced)} />
           <Row label="Paid to date" value={money(totalPaid)} />
