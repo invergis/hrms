@@ -24,7 +24,7 @@ export interface CurrentUser {
  * Resolved server-side per request, so a role change takes effect without
  * re-login. Cached briefly to avoid refetching on every navigation.
  */
-export function useCurrentUser() {
+function useCurrentUser() {
   return useQuery({
     queryKey: ["auth", "me"],
     queryFn: () => apiFetchClient.get<CurrentUser>("/api/auth/me"),

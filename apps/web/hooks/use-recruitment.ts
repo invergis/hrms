@@ -129,13 +129,6 @@ export function useDeleteCandidate() {
 }
 
 // ---- Candidate profile sub-records ----
-export function useFacets() {
-  return useQuery({
-    queryKey: ["recruitment", "facets"],
-    queryFn: () => apiFetchClient.get<{ skills: string[]; tags: string[] }>("/api/recruitment/facets"),
-  });
-}
-
 export function useCandidate(id: string | undefined) {
   return useQuery({
     queryKey: ["recruitment", "candidate", id],

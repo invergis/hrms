@@ -71,14 +71,6 @@ export function usePayrollSummary() {
   });
 }
 
-export function usePayrollRecord(id: string | undefined) {
-  return useQuery({
-    queryKey: ["payroll", id],
-    queryFn: () => apiFetchClient.get(`/api/payroll/${id}`),
-    enabled: !!id,
-  });
-}
-
 export function useCreatePayroll() {
   const qc = useQueryClient();
   return useMutation({

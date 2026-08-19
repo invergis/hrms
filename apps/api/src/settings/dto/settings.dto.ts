@@ -63,11 +63,6 @@ export class SecuritySettingsDto {
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) ipAllowList?: string[];
 }
 
-export class NotificationToggleDto {
-  @ApiProperty() @IsString() key!: string;
-  @ApiProperty() @IsBoolean() enabled!: boolean;
-}
-
 export class RolePermissionDto {
   @ApiProperty() @IsString() module!: string;
   @ApiProperty() @IsBoolean() canView!: boolean;

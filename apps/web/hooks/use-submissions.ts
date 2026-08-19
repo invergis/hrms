@@ -61,14 +61,6 @@ export function useSubmissionSummary() {
   });
 }
 
-export function useSubmissionStatuses() {
-  return useQuery({
-    queryKey: ["submissions", "statuses"],
-    queryFn: () => apiFetchClient.get<SubmissionStatus[]>("/api/bench-sales/submissions/statuses"),
-    staleTime: Infinity,
-  });
-}
-
 export function useSubmission(id: string | undefined) {
   return useQuery({
     queryKey: ["submissions", id],
