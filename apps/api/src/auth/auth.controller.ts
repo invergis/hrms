@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags, ApiOperation } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
 import { Request } from "express";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
@@ -25,6 +26,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(LocalAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post("login")
   @ApiOperation({ summary: "Log in with email + password. Returns tokens, or an mfaToken if MFA is enabled." })
   async login(@Req() req: Request, @Body() _dto: LoginDto) {
@@ -32,6 +34,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post("mfa/verify")
   @ApiOperation({ summary: "Complete login by verifying a TOTP code from an authenticator app." })
   async verifyMfa(@Body() dto: MfaVerifyDto) {
@@ -40,6 +43,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(JwtRefreshGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post("refresh")
   @ApiOperation({ summary: "Exchange a valid refresh token for a new access + refresh token pair." })
   async refresh(@Req() req: Request, @Body() _dto: RefreshDto) {
@@ -68,6 +72,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post("forgot-password")
   @ApiOperation({ summary: "Request a password reset email." })
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -77,6 +82,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post("reset-password")
   @ApiOperation({ summary: "Set a new password using a reset token." })
   async resetPassword(@Body() dto: ResetPasswordDto) {

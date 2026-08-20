@@ -88,7 +88,7 @@ model User {
 
   // MFA
   mfaEnabled Boolean @default(false)
-  mfaSecret  String? // encrypted TOTP secret
+  mfaSecret  String? // TOTP secret — encrypt via EncryptionService before writing; no enrollment endpoint sets this yet
 
   // Refresh token rotation
   refreshTokenHash      String?

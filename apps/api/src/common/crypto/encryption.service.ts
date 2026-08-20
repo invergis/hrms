@@ -25,8 +25,17 @@ export class EncryptionService {
   constructor() {
     const raw = process.env.ENCRYPTION_KEY;
     if (!raw) {
-      // Deliberately not fatal: existing installs without a key keep working
-      // on plaintext until one is configured. Encryption is opt-in per deploy.
+      if (process.env.NODE_ENV === "production") {
+        // Fatal in production: silently accepting SSNs/visa/passport numbers
+        // as plaintext because someone forgot an env var is worse than a
+        // container that refuses to start.
+        throw new InternalServerErrorException(
+          "ENCRYPTION_KEY is required in production — without it, SSNs, visa numbers, and " +
+          "passport numbers would be stored in plaintext. Generate one with: openssl rand -base64 32",
+        );
+      }
+      // Non-production: not fatal, so local/dev setups keep working on
+      // plaintext until a key is configured. Encryption is opt-in there.
       this.logger.warn(
         "ENCRYPTION_KEY is not set — PII fields will be stored in plaintext. " +
         "Generate one with: openssl rand -base64 32",

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
-import { ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { PrismaModule } from "./prisma/prisma.module";
 import { CryptoModule } from "./common/crypto/crypto.module";
 import { MailModule } from "./common/mail/mail.module";
@@ -51,8 +51,11 @@ import { RolesGuard } from "./auth/guards/roles.guard";
   ],
   controllers: [StorageController],
   providers: [
-    // Applied globally: every route requires a valid JWT unless marked @Public(),
-    // and every route enforcing @Roles(...)/@RequirePermission(...) gets checked.
+    // Applied globally, in order: the throttler counts every request first
+    // (including @Public() ones like login — that's the whole point), then
+    // every route requires a valid JWT unless marked @Public(), and every
+    // route enforcing @Roles(...)/@RequirePermission(...) gets checked.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

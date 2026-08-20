@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Post, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { StorageService, type UploadKind } from "./storage.service";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
@@ -32,7 +32,13 @@ export class StorageController {
   }
 
   @Get("presign-download")
-  presignDownload(@Query("key") key: string, @Query("fileName") fileName?: string) {
+  presignDownload(@CurrentUser() user: AuthedUser, @Query("key") key: string, @Query("fileName") fileName?: string) {
+    // Every key this API ever hands out is namespaced "<companyId>/...".
+    // Refusing anything else stops one tenant from presigning a download for
+    // a key it never owned, even if it somehow learns the key exists.
+    if (!key || !key.startsWith(`${user.companyId}/`)) {
+      throw new ForbiddenException("You do not have access to this file.");
+    }
     return this.storage.presignDownload(key, fileName);
   }
 }

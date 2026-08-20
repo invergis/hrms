@@ -9,6 +9,7 @@ import { AuditService } from "../audit/audit.service";
 import { JwtPayload } from "./strategies/jwt.strategy";
 import { MailService } from "../common/mail/mail.service";
 import { passwordResetEmail } from "../common/mail/templates";
+import { EncryptionService } from "../common/crypto/encryption.service";
 
 @Injectable()
 export class AuthService {
@@ -18,6 +19,7 @@ export class AuthService {
     private jwtService: JwtService,
     private auditService: AuditService,
     private mailService: MailService,
+    private encryption: EncryptionService,
   ) {}
 
   async validateCredentials(email: string, password: string) {
@@ -58,7 +60,9 @@ export class AuthService {
     if (payload.stage !== "mfa") throw new UnauthorizedException("Invalid MFA session.");
 
     const user = await this.usersService.findById(payload.sub);
-    const isValid = authenticator.check(code, user.mfaSecret ?? "");
+    // decrypt() passes through a legacy plaintext secret unchanged, so this
+    // is safe regardless of whether ENCRYPTION_KEY was set when it was written.
+    const isValid = authenticator.check(code, this.encryption.decrypt(user.mfaSecret) ?? "");
     if (!isValid) throw new UnauthorizedException("Invalid authentication code.");
 
     return this.issueTokens(user);

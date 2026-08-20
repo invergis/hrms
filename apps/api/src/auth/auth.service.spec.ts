@@ -7,6 +7,7 @@ import { UsersService } from "../users/users.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { MailService } from "../common/mail/mail.service";
+import { EncryptionService } from "../common/crypto/encryption.service";
 
 // AuthService touches the DB via PrismaService for things like refresh-token
 // storage and security-settings lookups — everything here is mocked so these
@@ -56,6 +57,9 @@ describe("AuthService", () => {
         { provide: AuditService, useValue: { log: jest.fn() } },
         // Mail is stubbed — delivery itself is covered by MailService's own tests.
         { provide: MailService, useValue: { send: jest.fn().mockResolvedValue({ sent: true }) } },
+        // Encryption is stubbed as a passthrough — its own behavior is covered
+        // by EncryptionService's own tests.
+        { provide: EncryptionService, useValue: { decrypt: jest.fn((v) => v), encrypt: jest.fn((v) => v) } },
       ],
     }).compile();
 
