@@ -14,7 +14,7 @@ export interface Vendor {
   _count: { submissions: number; requirements: number };
 }
 
-export interface Client {
+interface Client {
   id: string; clientCode: string; name: string; industry?: string | null;
   contactName?: string | null; email?: string | null; phone?: string | null; website?: string | null;
   address?: string | null; city?: string | null; state?: string | null; country?: string | null;
@@ -73,6 +73,3 @@ export const useUpdateVendor = vendorsApi.useUpdate;
 export const useDeleteVendor = vendorsApi.useDelete;
 
 export const useClients = clientsApi.useList;
-export const useCreateClient = clientsApi.useCreate;
-export const useUpdateClient = clientsApi.useUpdate;
-export const useDeleteClient = clientsApi.useDelete;

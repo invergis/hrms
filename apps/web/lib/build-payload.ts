@@ -95,16 +95,6 @@ export const VENDOR_PAYLOAD = {
   nullable: [],
 };
 
-export const CLIENT_PAYLOAD = {
-  fields: [
-    "clientCode", "name", "endClient", "hiringManager", "billingAddress", "industry",
-    "contactName", "email", "phone", "website", "address", "city", "state", "country",
-    "status", "notes",
-  ],
-  numbers: [],
-  nullable: [],
-};
-
 export const REQUIREMENT_PAYLOAD = {
   fields: [
     "requirementCode", "title", "vendorId", "location", "workMode", "duration",
