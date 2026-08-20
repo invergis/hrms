@@ -41,12 +41,14 @@ export interface PayrollListParams {
   employeeId?: string;
   status?: string;
   method?: string;
+  periodStart?: string;
+  periodEnd?: string;
   sort?: "newest" | "oldest" | "grossHigh" | "netHigh";
   page?: number;
   pageSize?: number;
 }
 
-function buildQuery(params: Record<string, unknown>) {
+function buildQuery(params: PayrollListParams) {
   const q = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined && v !== "") q.set(k, String(v));

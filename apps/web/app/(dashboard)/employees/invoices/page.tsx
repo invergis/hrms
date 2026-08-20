@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useVendors } from "@/hooks/use-bench-partners";
@@ -14,6 +14,14 @@ const STATUSES: InvoiceStatus[] = ["DRAFT", "SENT", "PAID", "OVERDUE"];
 const date = (v?: string | null) => (v ? new Date(v).toLocaleDateString() : "—");
 
 export default function EmployeeInvoicesPage() {
+  return (
+    <Suspense fallback={null}>
+      <EmployeeInvoicesView />
+    </Suspense>
+  );
+}
+
+function EmployeeInvoicesView() {
   const searchParams = useSearchParams();
   const [vendorFilter, setVendorFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
