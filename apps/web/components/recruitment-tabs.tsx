@@ -8,7 +8,7 @@ const TABS = [
   { href: "/recruitment/requirements", label: "Requirements" },
   { href: "/recruitment/candidates", label: "Candidates" },
   { href: "/recruitment/pipeline", label: "Pipeline" },
-  { href: "/recruitment/partners", label: "Vendors" },
+  { href: "/recruitment/partners", label: "Vendors & Clients" },
   { href: "/recruitment/tasks", label: "Tasks" },
 ];
 

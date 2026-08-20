@@ -8,7 +8,6 @@ const TABS = [
   { href: "/bench-sales/consultants", label: "Consultants" },
   { href: "/bench-sales/submissions", label: "Submissions" },
   { href: "/bench-sales/interviews", label: "Interviews" },
-  { href: "/bench-sales/partners", label: "Partners" },
   { href: "/bench-sales/reports", label: "Reports" },
 ];
 
