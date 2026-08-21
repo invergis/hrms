@@ -179,8 +179,13 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
                 // session cookie — otherwise "logout" only clears the
                 // browser's session while the refresh token stays valid.
                 await apiFetchClient.post("/api/auth/logout").catch(() => {});
-                await signOut({ redirect: false });
-                window.location.href = "/login";
+                // redirect: true is deliberate — next-auth's redirect:false path
+                // awaits an internal session refetch first, which re-renders the
+                // still-authenticated current page and races our own navigation,
+                // leaving the user looking logged in on /dashboard after clicking
+                // Sign out. redirect:true does `window.location.href` directly,
+                // with no intervening refetch.
+                await signOut({ redirect: true, callbackUrl: "/login" });
               }}
               className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-sidebar-muted transition-colors hover:text-white"
             >
