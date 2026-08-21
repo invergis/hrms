@@ -7,6 +7,9 @@ import {
   CompanySettingsDto, PayrollSettingsDto, ExpenseSettingsDto, RevenueSettingsDto,
   EmailSettingsDto, SmsSettingsDto, SecuritySettingsDto, UpsertRoleDto, UpdateRolePermissionsDto,
 } from "./dto/settings.dto";
+import {
+  CreateUserAccountDto, ChangeUserRoleDto, SetUserActiveDto, ResetUserPasswordDto, LinkUserEmployeeDto,
+} from "./dto/user-account.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
@@ -137,6 +140,57 @@ export class SettingsController {
   @RequirePermission(AppModule.SETTINGS, "edit")
   updatePermissions(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: UpdateRolePermissionsDto) {
     return this.settingsService.updateRolePermissions(user.companyId, user.id, id, dto.permissions);
+  }
+
+  // ---- User accounts ----
+  // Gated on "edit" (not "view") for the whole section, including the list:
+  // account emails and last-login are more sensitive than ordinary settings,
+  // and onboarding logins is a bundle only a SETTINGS-edit admin should see.
+  @Get("users")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  listUsers(
+    @CurrentUser() user: AuthedUser,
+    @Query("search") search?: string,
+    @Query("roleId") roleId?: string,
+    @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    return this.settingsService.listUsers(user.companyId, {
+      search, roleId, status,
+      page: page ? Number(page) : undefined,
+      pageSize: pageSize ? Number(pageSize) : undefined,
+    });
+  }
+
+  @Post("users")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  createUser(@CurrentUser() user: AuthedUser, @Body() dto: CreateUserAccountDto) {
+    return this.settingsService.createUser(user.companyId, user.id, dto);
+  }
+
+  @Put("users/:id/role")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  changeUserRole(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: ChangeUserRoleDto) {
+    return this.settingsService.changeUserRole(user.companyId, user.id, id, dto.roleId);
+  }
+
+  @Post("users/:id/status")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  setUserActive(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: SetUserActiveDto) {
+    return this.settingsService.setUserActive(user.companyId, user.id, id, dto.isActive);
+  }
+
+  @Post("users/:id/reset-password")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  resetUserPassword(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: ResetUserPasswordDto) {
+    return this.settingsService.resetUserPassword(user.companyId, user.id, id, dto.password);
+  }
+
+  @Put("users/:id/employee-link")
+  @RequirePermission(AppModule.SETTINGS, "edit")
+  linkUserEmployee(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: LinkUserEmployeeDto) {
+    return this.settingsService.linkUserEmployee(user.companyId, user.id, id, dto.employeeId);
   }
 
   // ---- Security ----

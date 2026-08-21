@@ -18,10 +18,15 @@ import {
   useRoles, useCreateRole, useDeleteRole, useUpdateRolePermissions,
   useBackups, useCreateBackup,
   useSystemLogs, useAuditLogs,
+  useUserAccounts, useCreateUserAccount, useChangeUserRole, useSetUserActive, useResetUserPassword,
+  type UserAccount,
 } from "@/hooks/use-settings";
 import { Panel, SaveBar, useSettingsForm, inputClass, labelClass } from "@/components/settings-tabs";
+import { TableFoot, EmptyRow } from "@/components/ui";
+import { CreateUserDialog, ResetPasswordDialog } from "@/components/user-account-dialogs";
+import { useCan } from "@/hooks/use-permissions";
 
-const TABS = ["Company", "Payroll", "Expenses", "Revenue", "Email & SMS", "Notifications", "Roles", "Security", "Backups", "Logs"];
+const TABS = ["Company", "Payroll", "Expenses", "Revenue", "Email & SMS", "Notifications", "Users", "Roles", "Security", "Backups", "Logs"];
 // Fallback only — the live list comes from the API so new modules appear
 // automatically. BENCH_SALES was invisible for weeks because this was hardcoded.
 const FALLBACK_MODULES = [
@@ -62,6 +67,7 @@ export default function SettingsPage() {
       {tab === "Revenue" && <RevenueTab />}
       {tab === "Email & SMS" && <EmailSmsTab />}
       {tab === "Notifications" && <NotificationsTab />}
+      {tab === "Users" && <UsersTab />}
       {tab === "Roles" && <RolesTab />}
       {tab === "Security" && <SecurityTab />}
       {tab === "Backups" && <BackupsTab />}
@@ -232,6 +238,150 @@ function NotificationsTab() {
         ))}
       </div>
     </Panel>
+  );
+}
+
+const PAGE_SIZE = 15;
+
+function UsersTab() {
+  const { can, user: me } = useCan();
+  const canEdit = can("SETTINGS", "edit");
+
+  const [search, setSearch] = useState("");
+  const [roleId, setRoleId] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [showCreate, setShowCreate] = useState(false);
+  const [resetTarget, setResetTarget] = useState<UserAccount | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: roles } = useRoles();
+  const { data, isLoading } = useUserAccounts({ search, roleId, status, page, pageSize: PAGE_SIZE });
+  const createUser = useCreateUserAccount();
+  const changeRole = useChangeUserRole();
+  const setActive = useSetUserActive();
+  const resetPassword = useResetUserPassword();
+
+  const items = data?.items ?? [];
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+
+  return (
+    <div className="space-y-3">
+      <section className="filters">
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name or email" className="input min-w-[240px] flex-1" />
+        <label className="filter-label">ROLE
+          <select value={roleId} onChange={(e) => { setRoleId(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[160px]">
+            <option value="">All roles</option>
+            {roles?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>
+        <label className="filter-label">STATUS
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[140px]">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <span className="flex-1" />
+        {canEdit && (
+          <button onClick={() => setShowCreate(true)} className="btn-primary">Add user</button>
+        )}
+      </section>
+
+      {error && <div className="rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
+      {!canEdit && (
+        <div className="rounded-lg bg-warn-bg px-3 py-2.5 text-[13px] font-semibold text-warn">
+          You have view-only access — ask an administrator for Settings edit permission to manage accounts.
+        </div>
+      )}
+
+      <Panel title="Users" description={data ? `${data.total} total` : "Loading…"}>
+        <div className="overflow-auto">
+          <table className="data-table min-w-[900px]">
+            <thead>
+              <tr>
+                {["Name", "Email", "Role", "Employee", "Status", "Last login", "Actions"].map((h) => <th key={h}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? <EmptyRow colSpan={7} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={7} message="No users yet — add your first one." />
+                : items.map((u) => {
+                  const isSelf = u.id === me?.id;
+                  return (
+                    <tr key={u.id}>
+                      <td className="font-bold">{u.name}</td>
+                      <td className="text-[12px]">{u.email}</td>
+                      <td>
+                        <select
+                          className="input py-1 text-[12px]"
+                          value={u.role.id}
+                          disabled={!canEdit || isSelf || changeRole.isPending}
+                          title={isSelf ? "You can't change your own role." : undefined}
+                          onChange={(e) => {
+                            setError(null);
+                            changeRole.mutate({ id: u.id, roleId: e.target.value }, { onError: (err: any) => setError(err.message) });
+                          }}
+                        >
+                          {roles?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                        </select>
+                      </td>
+                      <td className="text-[12px]">{u.employee?.name ?? "—"}</td>
+                      <td>
+                        <span className={u.isActive ? "status-positive" : "status-negative"}>{u.isActive ? "Active" : "Inactive"}</span>
+                      </td>
+                      <td className="text-[12px]">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never"}</td>
+                      <td>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => { setError(null); setResetTarget(u); }}
+                            disabled={!canEdit}
+                            className="icon-btn disabled:opacity-40"
+                          >
+                            Reset password
+                          </button>
+                          <button
+                            onClick={() => {
+                              setError(null);
+                              setActive.mutate({ id: u.id, isActive: !u.isActive }, { onError: (err: any) => setError(err.message) });
+                            }}
+                            disabled={!canEdit || (isSelf && u.isActive)}
+                            title={isSelf && u.isActive ? "You can't deactivate your own account." : undefined}
+                            className={u.isActive ? "icon-btn-danger disabled:opacity-40" : "icon-btn disabled:opacity-40"}
+                          >
+                            {u.isActive ? "Deactivate" : "Reactivate"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+        <TableFoot showing={items.length} total={data?.total ?? 0} page={page} totalPages={totalPages}
+          label="users" onPrev={() => setPage((p) => p - 1)} onNext={() => setPage((p) => p + 1)} />
+      </Panel>
+
+      {showCreate && (
+        <CreateUserDialog
+          onCancel={() => setShowCreate(false)}
+          onSave={(v) => createUser.mutate(v, { onSuccess: () => setShowCreate(false) })}
+          isPending={createUser.isPending}
+          error={(createUser.error as Error)?.message}
+        />
+      )}
+
+      {resetTarget && (
+        <ResetPasswordDialog
+          userName={resetTarget.name}
+          onCancel={() => { setResetTarget(null); resetPassword.reset(); }}
+          onSave={(password) => resetPassword.mutate({ id: resetTarget.id, password }, { onSuccess: () => setResetTarget(null) })}
+          isPending={resetPassword.isPending}
+          error={(resetPassword.error as Error)?.message}
+        />
+      )}
+    </div>
   );
 }
 

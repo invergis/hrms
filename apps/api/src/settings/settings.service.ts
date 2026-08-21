@@ -1,11 +1,24 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
+import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { AppModule as AppModuleEnum } from "@prisma/client";
+import { AppModule as AppModuleEnum, Prisma } from "@prisma/client";
 import {
   CompanySettingsDto, PayrollSettingsDto, ExpenseSettingsDto, RevenueSettingsDto,
   EmailSettingsDto, SmsSettingsDto, SecuritySettingsDto, UpsertRoleDto, RolePermissionDto,
 } from "./dto/settings.dto";
+import { CreateUserAccountDto } from "./dto/user-account.dto";
+
+const USER_ACCOUNT_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  role: { select: { id: true, name: true } },
+  employee: { select: { id: true, name: true } },
+} satisfies Prisma.UserSelect;
 
 @Injectable()
 export class SettingsService {
@@ -162,6 +175,128 @@ export class SettingsService {
     );
     await this.log(companyId, actorId, `Updated permissions for role ${role.name}`);
     return this.prisma.client.rolePermission.findMany({ where: { roleId } });
+  }
+
+  // ---- User accounts ----
+  async listUsers(
+    companyId: string,
+    query: { search?: string; roleId?: string; status?: string; page?: number; pageSize?: number },
+  ) {
+    const { search, roleId, status, page = 1, pageSize = 20 } = query;
+    const where: Prisma.UserWhereInput = {
+      companyId,
+      ...(roleId ? { roleId } : {}),
+      ...(status === "active" ? { isActive: true } : status === "inactive" ? { isActive: false } : {}),
+      ...(search
+        ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { email: { contains: search, mode: "insensitive" } }] }
+        : {}),
+    };
+
+    const [total, items] = await Promise.all([
+      this.prisma.client.user.count({ where }),
+      this.prisma.client.user.findMany({
+        where,
+        select: USER_ACCOUNT_SELECT,
+        orderBy: { name: "asc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    return { items, total, page, pageSize };
+  }
+
+  async createUser(companyId: string, actorId: string, dto: CreateUserAccountDto) {
+    const existing = await this.prisma.client.user.findUnique({ where: { email: dto.email } });
+    if (existing) throw new ConflictException("A user with this email already exists.");
+
+    const role = await this.assertRole(companyId, dto.roleId);
+    if (dto.employeeId) await this.assertEmployeeAvailable(companyId, dto.employeeId);
+    await this.assertPasswordMeetsPolicy(companyId, dto.password);
+
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const user = await this.prisma.client.user.create({
+      data: { companyId, name: dto.name, email: dto.email, passwordHash, roleId: role.id, employeeId: dto.employeeId ?? null },
+      select: USER_ACCOUNT_SELECT,
+    });
+    await this.log(companyId, actorId, `Created user account for ${user.email}`);
+    return user;
+  }
+
+  async changeUserRole(companyId: string, actorId: string, userId: string, roleId: string) {
+    if (userId === actorId) throw new ForbiddenException("You can't change your own role.");
+    const target = await this.assertUser(companyId, userId);
+    const role = await this.assertRole(companyId, roleId);
+
+    const user = await this.prisma.client.user.update({ where: { id: target.id }, data: { roleId: role.id }, select: USER_ACCOUNT_SELECT });
+    await this.log(companyId, actorId, `Changed role for ${user.email} to ${role.name}`);
+    return user;
+  }
+
+  async setUserActive(companyId: string, actorId: string, userId: string, isActive: boolean) {
+    if (userId === actorId && !isActive) throw new ForbiddenException("You can't deactivate your own account.");
+    const target = await this.assertUser(companyId, userId);
+
+    const user = await this.prisma.client.user.update({
+      where: { id: target.id },
+      data: {
+        isActive,
+        // Deactivating should end any live session immediately, not just block new logins.
+        ...(isActive ? {} : { refreshTokenHash: null, refreshTokenExpiresAt: null }),
+      },
+      select: USER_ACCOUNT_SELECT,
+    });
+    await this.log(companyId, actorId, `${isActive ? "Reactivated" : "Deactivated"} user account for ${user.email}`);
+    return user;
+  }
+
+  async resetUserPassword(companyId: string, actorId: string, userId: string, password: string) {
+    const target = await this.assertUser(companyId, userId);
+    await this.assertPasswordMeetsPolicy(companyId, password);
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    await this.prisma.client.user.update({
+      where: { id: target.id },
+      data: { passwordHash, failedLoginCount: 0, lockedUntil: null, refreshTokenHash: null, refreshTokenExpiresAt: null },
+    });
+    await this.log(companyId, actorId, `Reset password for ${target.email}`);
+    return { success: true };
+  }
+
+  async linkUserEmployee(companyId: string, actorId: string, userId: string, employeeId: string | null | undefined) {
+    const target = await this.assertUser(companyId, userId);
+    if (employeeId) await this.assertEmployeeAvailable(companyId, employeeId, target.id);
+
+    const user = await this.prisma.client.user.update({
+      where: { id: target.id },
+      data: { employeeId: employeeId ?? null },
+      select: USER_ACCOUNT_SELECT,
+    });
+    await this.log(companyId, actorId, `${employeeId ? "Linked" : "Unlinked"} employee record for ${user.email}`);
+    return user;
+  }
+
+  private async assertUser(companyId: string, userId: string) {
+    const user = await this.prisma.client.user.findFirst({ where: { id: userId, companyId } });
+    if (!user) throw new NotFoundException("User not found.");
+    return user;
+  }
+
+  /** Employee must belong to the company and not already have a different login. */
+  private async assertEmployeeAvailable(companyId: string, employeeId: string, excludeUserId?: string) {
+    const employee = await this.prisma.client.employee.findFirst({ where: { id: employeeId, companyId } });
+    if (!employee) throw new NotFoundException("Employee not found.");
+    const linkedUser = await this.prisma.client.user.findUnique({ where: { employeeId } });
+    if (linkedUser && linkedUser.id !== excludeUserId) {
+      throw new ConflictException("This employee is already linked to another user account.");
+    }
+  }
+
+  private async assertPasswordMeetsPolicy(companyId: string, password: string) {
+    const security = await this.prisma.client.securitySettings.findUnique({ where: { companyId } });
+    const minLength = security?.minPasswordLength ?? 8;
+    if (password.length < minLength) {
+      throw new BadRequestException(`Password must be at least ${minLength} characters.`);
+    }
   }
 
   // ---- Security ----

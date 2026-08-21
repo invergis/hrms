@@ -102,6 +102,88 @@ export function useUpdateRolePermissions() {
   });
 }
 
+// ---- User accounts ----
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  lastLoginAt?: string | null;
+  createdAt: string;
+  role: { id: string; name: string };
+  employee?: { id: string; name: string } | null;
+}
+
+export interface UserAccountListParams {
+  search?: string;
+  roleId?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+function buildUserQuery(params: UserAccountListParams) {
+  const q = new URLSearchParams();
+  if (params.search) q.set("search", params.search);
+  if (params.roleId) q.set("roleId", params.roleId);
+  if (params.status) q.set("status", params.status);
+  q.set("page", String(params.page ?? 1));
+  q.set("pageSize", String(params.pageSize ?? 20));
+  return q.toString();
+}
+
+export function useUserAccounts(params: UserAccountListParams) {
+  return useQuery({
+    queryKey: ["settings", "users", params],
+    queryFn: () => apiFetchClient.get<{ items: UserAccount[]; total: number; page: number; pageSize: number }>(
+      `/api/settings/users?${buildUserQuery(params)}`,
+    ),
+  });
+}
+
+export function useCreateUserAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { name: string; email: string; password: string; roleId: string; employeeId?: string }) =>
+      apiFetchClient.post("/api/settings/users", data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "users"] }),
+  });
+}
+
+export function useChangeUserRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, roleId }: { id: string; roleId: string }) =>
+      apiFetchClient.put(`/api/settings/users/${id}/role`, { roleId }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "users"] }),
+  });
+}
+
+export function useSetUserActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiFetchClient.post(`/api/settings/users/${id}/status`, { isActive }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "users"] }),
+  });
+}
+
+export function useResetUserPassword() {
+  return useMutation({
+    mutationFn: ({ id, password }: { id: string; password: string }) =>
+      apiFetchClient.post(`/api/settings/users/${id}/reset-password`, { password }),
+  });
+}
+
+export function useLinkUserEmployee() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, employeeId }: { id: string; employeeId: string | null }) =>
+      apiFetchClient.put(`/api/settings/users/${id}/employee-link`, { employeeId }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings", "users"] }),
+  });
+}
+
 // ---- Backups ----
 export function useBackups() {
   return useQuery({
