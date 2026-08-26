@@ -21,31 +21,24 @@ const money = (n: number) =>
 const fmtDate = (v: string, opts: Intl.DateTimeFormatOptions = {}) =>
   new Date(v).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 
-const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["DRAFT", "PENDING", "PAID", "CANCELLED"];
-const METHODS = [
-  { value: "CASH", label: "Cash" },
-  { value: "CHECK", label: "Check" },
-  { value: "BANK_TRANSFER", label: "Bank Transfer" },
-];
 const PAGE_SIZE = 10;
 
 export default function PayrollPage() {
   const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("");
   const [status, setStatus] = useState("");
-  const [method, setMethod] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest" | "grossHigh" | "netHigh">("newest");
   const [page, setPage] = useState(1);
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
   const [active, setActive] = useState<PayrollListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PayrollListItem | null>(null);
   const [period, setPeriod] = useState("");
+  const [checkDate, setCheckDate] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [approveOpen, setApproveOpen] = useState(false);
   const [viewRecord, setViewRecord] = useState<PayrollListItem | null>(null);
 
-  const { data, isLoading } = usePayrollList({ search, department, status, method, sort, page,
+  const { data, isLoading } = usePayrollList({ search, status, sort, page, checkDate,
     periodStart: period ? period.split("_")[0] : undefined,
     periodEnd: period ? period.split("_")[1] : undefined, pageSize: PAGE_SIZE });
   const { data: payPeriods } = usePayPeriods();
@@ -117,22 +110,10 @@ export default function PayrollPage() {
             className="input w-full pl-9"
           />
         </span>
-        <label className="filter-label">DEPARTMENT
-          <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
-            <option value="">All departments</option>
-            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
         <label className="filter-label">STATUS
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[130px]">
             <option value="">All statuses</option>
             {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
-          </select>
-        </label>
-        <label className="filter-label">METHOD
-          <select value={method} onChange={(e) => { setMethod(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
-            <option value="">All methods</option>
-            {METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         </label>
         <label className="filter-label">SORT
@@ -162,8 +143,17 @@ export default function PayrollPage() {
             ))}
           </select>
         </label>
+        <label className="filter-label flex items-center gap-2">
+          PAYCHECK DATE
+          <input
+            type="date"
+            value={checkDate}
+            onChange={(e) => { setCheckDate(e.target.value); setPage(1); }}
+            className="input"
+          />
+        </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setDepartment(""); setStatus(""); setMethod(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
+        <button onClick={() => { setSearch(""); setStatus(""); setSort("newest"); setPeriod(""); setCheckDate(""); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Payroll records" subtitle="All pay periods">

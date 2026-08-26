@@ -24,12 +24,13 @@ export class PayrollController {
     @Query("method") method?: string,
     @Query("periodStart") periodStart?: string,
     @Query("periodEnd") periodEnd?: string,
+    @Query("checkDate") checkDate?: string,
     @Query("sort") sort?: "newest" | "oldest" | "grossHigh" | "netHigh",
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
     return this.payrollService.list(user.companyId, {
-      search, department, employeeId, status, method, periodStart, periodEnd, sort,
+      search, department, employeeId, status, method, periodStart, periodEnd, checkDate, sort,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });

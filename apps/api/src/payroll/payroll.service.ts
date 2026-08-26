@@ -32,6 +32,7 @@ export interface ListPayrollQuery {
   method?: string;
   periodStart?: string;
   periodEnd?: string;
+  checkDate?: string;
   sort?: "newest" | "oldest" | "grossHigh" | "netHigh";
   page?: number;
   pageSize?: number;
@@ -43,7 +44,7 @@ export class PayrollService {
   constructor(private prisma: PrismaService, private auditService: AuditService) {}
 
   async list(companyId: string, query: ListPayrollQuery) {
-    const { search, department, employeeId, status, method, periodStart, periodEnd, sort = "newest", page = 1, pageSize = 10 } = query;
+    const { search, department, employeeId, status, method, periodStart, periodEnd, checkDate, sort = "newest", page = 1, pageSize = 10 } = query;
 
     const where: Prisma.PayrollRecordWhereInput = {
       employee: { companyId },
@@ -59,6 +60,9 @@ export class PayrollService {
             periodStart: { gte: new Date(`${periodStart}T00:00:00.000Z`) },
             periodEnd: { lte: new Date(`${periodEnd}T23:59:59.999Z`) },
           }
+        : {}),
+      ...(checkDate
+        ? { payrollDate: { gte: new Date(`${checkDate}T00:00:00.000Z`), lte: new Date(`${checkDate}T23:59:59.999Z`) } }
         : {}),
       ...(search
         ? { OR: [{ payrollCode: { contains: search, mode: "insensitive" } }, { employee: { name: { contains: search, mode: "insensitive" } } }] }

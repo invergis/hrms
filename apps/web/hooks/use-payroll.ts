@@ -43,6 +43,7 @@ export interface PayrollListParams {
   method?: string;
   periodStart?: string;
   periodEnd?: string;
+  checkDate?: string;
   sort?: "newest" | "oldest" | "grossHigh" | "netHigh";
   page?: number;
   pageSize?: number;
