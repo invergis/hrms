@@ -282,8 +282,17 @@ export function parsePayrollWorkbook(buffer: Buffer, fileName: string): ParseRes
     return sorted.length ? sorted[0].value : null;
   };
 
-  const payFrequency = mode(rows.map((r) => r.payFrequency).filter(Boolean) as string[]);
   const checkDate = mode(rows.map((r) => r.checkDate?.toISOString() ?? null).filter(Boolean) as string[]);
+
+  // Frequency comes from the rows sharing the winning check date, not an
+  // independent mode over all rows — otherwise a file split across dates and
+  // frequencies (e.g. a majority "Monthly" on one date, a majority "Biweekly"
+  // on another) could pair a frequency with a check date no row actually has,
+  // silently mis-deriving the fallback period below.
+  const rowsOnCheckDate = checkDate ? rows.filter((r) => r.checkDate?.toISOString() === checkDate) : rows;
+  const payFrequency =
+    mode(rowsOnCheckDate.map((r) => r.payFrequency).filter(Boolean) as string[]) ??
+    mode(rows.map((r) => r.payFrequency).filter(Boolean) as string[]);
 
   // Start and end must come from the same row's range — taking the most
   // common start and the most common end independently can stitch together
