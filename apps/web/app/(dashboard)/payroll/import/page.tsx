@@ -16,7 +16,12 @@ import {
 const money = (n: unknown) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })
     .format(Number(n ?? 0));
+// checkDate/periodStart/periodEnd are calendar dates stored as UTC midnight;
+// format them in UTC so they don't shift a day back in timezones behind UTC.
 const date = (v?: string | null) =>
+  v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "—";
+// committedAt is a real point-in-time timestamp, not a calendar date — show it in the viewer's local time.
+const dateLocal = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
@@ -174,7 +179,7 @@ export default function PayrollImportPage() {
 
             {current.status === "COMMITTED" && (
               <div className="mt-4 rounded-lg bg-good-bg px-4 py-3 text-[13px] font-semibold text-good">
-                Imported {date(current.committedAt)} — payroll records were created with status Pending
+                Imported {dateLocal(current.committedAt)} — payroll records were created with status Pending
                 and still need approval.
               </div>
             )}

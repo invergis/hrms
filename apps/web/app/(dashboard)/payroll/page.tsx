@@ -16,6 +16,11 @@ import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrend
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
+// periodStart/periodEnd/payrollDate are calendar dates stored as UTC midnight;
+// format them in UTC so they don't shift a day back in timezones behind UTC.
+const fmtDate = (v: string, opts: Intl.DateTimeFormatOptions = {}) =>
+  new Date(v).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["DRAFT", "PENDING", "PAID", "CANCELLED"];
 const METHODS = [
@@ -64,7 +69,7 @@ export default function PayrollPage() {
 
   function exportCsv() {
     const header = ["Payroll ID", "Employee", "Department", "Gross", "Net", "Expense", "Method", "Status", "Date"];
-    const lines = items.map((p) => [p.payrollCode, p.employee.name, p.department, p.gross, p.net, p.expense, p.method, p.status, new Date(p.payrollDate).toLocaleDateString()].join(","));
+    const lines = items.map((p) => [p.payrollCode, p.employee.name, p.department, p.gross, p.net, p.expense, p.method, p.status, fmtDate(p.payrollDate)].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -149,9 +154,9 @@ export default function PayrollPage() {
             <option value="">All pay periods</option>
             {payPeriods?.map((p) => (
               <option key={p.key} value={p.key}>
-                {new Date(p.periodStart).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {fmtDate(p.periodStart, { month: "short", day: "numeric" })}
                 {" – "}
-                {new Date(p.periodEnd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                {fmtDate(p.periodEnd, { month: "short", day: "numeric", year: "numeric" })}
                 {" ("}{p.count}{p.pending > 0 ? `, ${p.pending} pending` : ""}{")"}
               </option>
             ))}
@@ -184,14 +189,14 @@ export default function PayrollPage() {
                     </td>
                     <td>{p.department}</td>
                     <td className="text-[12px] text-muted">
-                      {new Date(p.periodStart).toLocaleDateString()} – {new Date(p.periodEnd).toLocaleDateString()}
+                      {fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}
                     </td>
                     <td>{money(p.gross)}</td>
                     <td className="font-bold">{money(p.net)}</td>
                     <td>{money(p.expense)}</td>
                     <td>{formatEnum(p.method)}</td>
                     <td><StatusPill status={p.status} /></td>
-                    <td>{new Date(p.payrollDate).toLocaleDateString()}</td>
+                    <td>{fmtDate(p.payrollDate)}</td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
                         <button onClick={() => setViewRecord(p)} className="icon-btn">View</button>
@@ -237,13 +242,13 @@ export default function PayrollPage() {
             {[
               ["Employee", viewRecord.employee.name],
               ["Department", viewRecord.department],
-              ["Pay period", `${new Date(viewRecord.periodStart).toLocaleDateString()} – ${new Date(viewRecord.periodEnd).toLocaleDateString()}`],
+              ["Pay period", `${fmtDate(viewRecord.periodStart)} – ${fmtDate(viewRecord.periodEnd)}`],
               ["Gross pay", money(viewRecord.gross)],
               ["Net pay", money(viewRecord.net)],
               ["Payroll expense", money(viewRecord.expense)],
               ["Payment method", viewRecord.method.replace(/_/g, " ")],
               ["Status", viewRecord.status],
-              ["Payroll date", new Date(viewRecord.payrollDate).toLocaleDateString()],
+              ["Payroll date", fmtDate(viewRecord.payrollDate)],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4 border-b border-[#edf0f4] pb-2 last:border-0">
                 <span className="text-muted">{label}</span>

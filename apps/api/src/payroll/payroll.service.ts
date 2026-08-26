@@ -207,11 +207,13 @@ export class PayrollService {
   }
 
   async create(companyId: string, actorId: string, dto: UpsertPayrollDto) {
-    await this.assertEmployeeInCompany(companyId, dto.employeeId);
+    const employee = await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const calcVals = calc(normalizeNumbers(dto));
+    const payrollCode = dto.payrollCode ||
+      await this.generatePayrollCode(dto.employeeId, employee.employeeCode, new Date(dto.payrollDate));
     const record = await this.prisma.client.payrollRecord.create({
       data: {
-        payrollCode: dto.payrollCode || `PR-${Date.now().toString().slice(-6)}`,
+        payrollCode,
         employeeId: dto.employeeId,
         department: dto.department,
         periodStart: new Date(dto.periodStart),
@@ -281,9 +283,11 @@ export class PayrollService {
 
   async duplicate(companyId: string, actorId: string, id: string) {
     const original = await this.assertExists(companyId, id);
+    const employee = await this.assertEmployeeInCompany(companyId, original.employeeId);
+    const payrollCode = await this.generatePayrollCode(original.employeeId, employee.employeeCode, original.payrollDate);
     const copy = await this.prisma.client.payrollRecord.create({
       data: {
-        payrollCode: `PR-${Date.now().toString().slice(-6)}`,
+        payrollCode,
         employeeId: original.employeeId,
         department: original.department,
         periodStart: original.periodStart,
@@ -329,6 +333,33 @@ export class PayrollService {
     const employee = await this.prisma.client.employee.findFirst({ where: { id: employeeId, companyId } });
     if (!employee) throw new NotFoundException("Employee not found.");
     return employee;
+  }
+
+  /**
+   * Payroll IDs encode the pay month and the employee so they're recognisable
+   * at a glance, e.g. PR-0826-EMP-1001. Month/year come from UTC getters since
+   * payrollDate is stored as UTC midnight — local getters would roll the
+   * month back a day early in timezones ahead of UTC.
+   */
+  private async generatePayrollCode(employeeId: string, employeeCode: string, payrollDate: Date) {
+    const mm = String(payrollDate.getUTCMonth() + 1).padStart(2, "0");
+    const yy = String(payrollDate.getUTCFullYear()).slice(-2);
+    const base = `PR-${mm}${yy}-${employeeCode}`;
+
+    const existing = await this.prisma.client.payrollRecord.findMany({
+      where: { employeeId, payrollCode: { startsWith: base } },
+      select: { payrollCode: true },
+    });
+    if (existing.length === 0) return base;
+
+    // A second run for the same employee in the same month (e.g. a correction
+    // or a duplicated record) gets a -2, -3, ... suffix instead of colliding.
+    const highest = existing.reduce((max, r) => {
+      const suffix = r.payrollCode.slice(base.length);
+      const n = suffix === "" ? 1 : /^-(\d+)$/.test(suffix) ? Number(suffix.slice(1)) : 1;
+      return Math.max(max, n);
+    }, 0);
+    return `${base}-${highest + 1}`;
   }
 }
 

@@ -47,6 +47,28 @@ const empty: PayrollFormValues = {
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
 
+const NUMERIC_FIELDS = [
+  "hours", "overtimeHours", "rate", "bonus", "commission", "allowance",
+  "tax", "insurance", "retirement", "otherDeductions", "employerLiability",
+] as const;
+
+/**
+ * Editing seeds `initial` from the API record, whose Decimal columns
+ * (hours, rate, tax, ...) arrive as JSON strings, e.g. "40.00". calcPayroll's
+ * `+` string-concatenates instead of adding once it hits one of those, so the
+ * live Net/Expense preview came out garbled (or NaN) until every field had
+ * been touched. Coerce them to numbers up front so the preview is correct
+ * from the moment the dialog opens.
+ */
+function normalizeInitial(initial?: Partial<PayrollFormValues>): Partial<PayrollFormValues> {
+  if (!initial) return {};
+  const out: Partial<PayrollFormValues> = { ...initial };
+  for (const key of NUMERIC_FIELDS) {
+    if (key in out) out[key] = Number(out[key]) || 0;
+  }
+  return out;
+}
+
 interface Props {
   title: string;
   initial?: Partial<PayrollFormValues>;
@@ -57,7 +79,7 @@ interface Props {
 }
 
 export function PayrollDialog({ title, initial, onCancel, onSave, isPending, error }: Props) {
-  const [values, setValues] = useState<PayrollFormValues>({ ...empty, ...initial });
+  const [values, setValues] = useState<PayrollFormValues>({ ...empty, ...normalizeInitial(initial) });
   const { data: employeesData } = useEmployees({ pageSize: 200 });
 
   const set = (k: keyof PayrollFormValues) =>

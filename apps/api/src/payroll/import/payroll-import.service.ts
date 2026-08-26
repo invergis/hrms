@@ -483,14 +483,11 @@ export class PayrollImportService {
       );
     }
 
-    // Codes are allocated up front so the transaction doesn't have to query
-    // for the next number per row.
-    const lastCode = await this.prisma.client.payrollRecord.findFirst({
-      where: { employee: { companyId } },
-      orderBy: { payrollCode: "desc" },
-      select: { payrollCode: true },
-    });
-    let nextNumber = lastCode ? (parseInt(lastCode.payrollCode.replace(/\D/g, ""), 10) || 1000) + 1 : 1001;
+    // Month/year come from UTC getters since checkDate is stored as UTC
+    // midnight — local getters would roll the month back a day early in
+    // timezones ahead of UTC.
+    const mm = String(record.checkDate.getUTCMonth() + 1).padStart(2, "0");
+    const yy = String(record.checkDate.getUTCFullYear()).slice(-2);
 
     // One transaction: a failure part-way leaves no payroll behind at all.
     const created = await this.prisma.client.$transaction(async (tx) => {
@@ -507,9 +504,27 @@ export class PayrollImportService {
         // is consistent with manually entered payroll.
         const rate = hours > 0 ? Math.round((gross / hours) * 100) / 100 : gross;
 
+        // Payroll IDs encode the pay month and the employee, e.g.
+        // PR-0826-EMP-1001. A second row for the same employee in the same
+        // month (a correction, or a duplicate the file itself repeats) gets
+        // a -2, -3, ... suffix instead of colliding — checked against rows
+        // already committed earlier in this same transaction, since the DB
+        // query sees this transaction's own prior inserts.
+        const codeBase = `PR-${mm}${yy}-${item.employee.employeeCode}`;
+        const existingCodes = await tx.payrollRecord.findMany({
+          where: { employeeId: item.employeeId, payrollCode: { startsWith: codeBase } },
+          select: { payrollCode: true },
+        });
+        const highestSuffix = existingCodes.reduce((max, r) => {
+          const suffix = r.payrollCode.slice(codeBase.length);
+          const n = suffix === "" ? 1 : /^-(\d+)$/.test(suffix) ? Number(suffix.slice(1)) : 1;
+          return Math.max(max, n);
+        }, 0);
+        const payrollCode = highestSuffix === 0 ? codeBase : `${codeBase}-${highestSuffix + 1}`;
+
         const payroll = await tx.payrollRecord.create({
           data: {
-            payrollCode: `PR-${nextNumber++}`,
+            payrollCode,
             employeeId: item.employeeId,
             department: item.rawDepartment || item.employee.department,
             periodStart: record.periodStart,
