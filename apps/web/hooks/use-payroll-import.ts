@@ -19,6 +19,9 @@ export interface ImportItem {
   employee?: { id: string; name: string; employeeCode: string; department: string; status: string } | null;
   matchMethod: string | null;
   matchConfidence: string | null;
+  checkDate: string;
+  periodStart: string;
+  periodEnd: string;
   hours: string | number;
   grossPay: string | number;
   tax: string | number;

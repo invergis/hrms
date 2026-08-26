@@ -137,10 +137,11 @@ export default function PayrollImportPage() {
                   <div className="text-[15px] font-semibold">{current.fileName}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted">
                     {kb(current.fileSizeBytes)} · {current.totalRows} row(s) · {current.payFrequency}
-                    {" · check date "}{date(current.checkDate)}
+                    {" · most common check date "}{date(current.checkDate)}
                   </div>
                   <div className="mt-0.5 text-[12.5px] text-muted">
-                    Period {date(current.periodStart)} – {date(current.periodEnd)}
+                    Most common period {date(current.periodStart)} – {date(current.periodEnd)}
+                    {" — each row below can have its own check date and period."}
                   </div>
                 </div>
               </div>
@@ -240,12 +241,14 @@ export default function PayrollImportPage() {
             }
           >
             <div className="overflow-x-auto">
-              <table className="data-table min-w-[1100px]">
+              <table className="data-table min-w-[1350px]">
                 <thead>
                   <tr>
                     <th className="w-12">Row</th>
                     <th>Name in file</th>
                     <th>Matched employee</th>
+                    <th>Check date</th>
+                    <th>Period</th>
                     <th className="text-right">Hours</th>
                     <th className="text-right">Gross</th>
                     <th className="text-right">Tax</th>
@@ -258,7 +261,7 @@ export default function PayrollImportPage() {
                 </thead>
                 <tbody>
                   {visible.length === 0 ? (
-                    <EmptyRow colSpan={11} message="No rows match this filter." />
+                    <EmptyRow colSpan={13} message="No rows match this filter." />
                   ) : visible.map((item) => (
                     <tr key={item.id} className={item.status === "ERROR" ? "bg-[#fffafa]" : undefined}>
                       <td className="text-[12px] text-muted">{item.rowNumber}</td>
@@ -279,6 +282,10 @@ export default function PayrollImportPage() {
                         ) : (
                           <span className="text-[13px] font-semibold text-bad">Not matched</span>
                         )}
+                      </td>
+                      <td className="text-[12px] whitespace-nowrap">{date(item.checkDate)}</td>
+                      <td className="text-[12px] whitespace-nowrap">
+                        {date(item.periodStart)} – {date(item.periodEnd)}
                       </td>
                       <td className="text-right">{Number(item.hours)}</td>
                       <td className="text-right">{money(item.grossPay)}</td>
@@ -420,6 +427,9 @@ function EditRowDialog({ item, onCancel, onSave, isPending }: {
   isPending?: boolean;
 }) {
   const { data: employees } = useMatchableEmployees();
+  // <input type="date"> wants YYYY-MM-DD; the API stores these as UTC
+  // midnight, same as the date() display helper, so a plain slice is safe.
+  const toDateInput = (iso: string) => iso.slice(0, 10);
   const [v, setV] = useState({
     employeeId: item.employeeId ?? "",
     hours: Number(item.hours),
@@ -428,12 +438,17 @@ function EditRowDialog({ item, onCancel, onSave, isPending }: {
     deductions: Number(item.deductions),
     netPay: Number(item.netPay),
     employerLiability: Number(item.employerLiability),
+    checkDate: toDateInput(item.checkDate),
+    periodStart: toDateInput(item.periodStart),
+    periodEnd: toDateInput(item.periodEnd),
   });
 
   const inputClass = "mt-1 w-full rounded-[9px] border border-[#dde4ee] bg-white px-[11px] py-[9px] text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
   const num = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setV({ ...v, [k]: Number(e.target.value) });
+  const str = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setV({ ...v, [k]: e.target.value });
 
   // Shown live so a correction can be checked before saving.
   const expectedNet = v.grossPay - v.tax - v.deductions;
@@ -464,6 +479,18 @@ function EditRowDialog({ item, onCancel, onSave, isPending }: {
           ))}
         </select>
       </label>
+
+      <div className="mt-4 grid grid-cols-3 gap-4">
+        <label className={labelClass}>CHECK DATE
+          <input type="date" className={inputClass} value={v.checkDate} onChange={str("checkDate")} />
+        </label>
+        <label className={labelClass}>PERIOD START
+          <input type="date" className={inputClass} value={v.periodStart} onChange={str("periodStart")} />
+        </label>
+        <label className={labelClass}>PERIOD END
+          <input type="date" className={inputClass} value={v.periodEnd} onChange={str("periodEnd")} />
+        </label>
+      </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
         <label className={labelClass}>HOURS

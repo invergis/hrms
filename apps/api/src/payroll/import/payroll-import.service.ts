@@ -68,18 +68,38 @@ export class PayrollImportService {
       select: { id: true, name: true, employeeCode: true, email: true, department: true, status: true },
     });
 
-    // Existing payroll for this period, to catch duplicates before they're created.
+    // Each row keeps its own check date and period rather than inheriting
+    // the batch's — a file can legitimately mix more than one pay run.
+    // Precedence per row: the upload-form period (applies to the whole
+    // batch) > this row's own Pay Period cell > derived from this row's own
+    // frequency and check date.
+    const rowsWithPeriod = parsed.rows.map((row) => {
+      const rowCheckDate = row.checkDate ?? checkDate;
+      const rowFrequency = row.payFrequency ?? payFrequency;
+      const rowPeriod = this.resolvePeriod(
+        rowCheckDate, rowFrequency,
+        options.periodStart ?? row.periodStart?.toISOString(),
+        options.periodEnd ?? row.periodEnd?.toISOString(),
+      );
+      return { row, checkDate: rowCheckDate, ...rowPeriod };
+    });
+
+    // Existing payroll to catch duplicates before they're created, spanning
+    // the full range of check dates these rows actually carry.
+    const rowDates = rowsWithPeriod.map((r) => r.checkDate.getTime());
     const existing = await this.prisma.client.payrollRecord.findMany({
       where: {
         employee: { companyId },
-        payrollDate: { gte: startOfDay(checkDate), lte: endOfDay(checkDate) },
+        payrollDate: { gte: startOfDay(new Date(Math.min(...rowDates))), lte: endOfDay(new Date(Math.max(...rowDates))) },
       },
-      select: { id: true, employeeId: true, payrollCode: true },
+      select: { id: true, employeeId: true, payrollCode: true, payrollDate: true },
     });
-    const existingByEmployee = new Map(existing.map((r) => [r.employeeId, r]));
+    const existingByEmployeeDate = new Map(
+      existing.map((r) => [`${r.employeeId}|${r.payrollDate.toDateString()}`, r]),
+    );
 
-    const items = parsed.rows.map((row) =>
-      this.buildItem(row, employees, existingByEmployee, parsed.rows),
+    const items = rowsWithPeriod.map((r) =>
+      this.buildItem(r.row, employees, existingByEmployeeDate, parsed.rows, r.checkDate, r.periodStart, r.periodEnd),
     );
 
     const totals = items.reduce(
@@ -125,6 +145,9 @@ export class PayrollImportService {
             employeeId: i.employeeId,
             matchMethod: i.matchMethod,
             matchConfidence: i.matchConfidence,
+            checkDate: i.checkDate,
+            periodStart: i.periodStart,
+            periodEnd: i.periodEnd,
             hours: i.hours,
             grossPay: i.grossPay,
             tax: i.tax,
@@ -151,8 +174,11 @@ export class PayrollImportService {
   private buildItem(
     row: ParsedPayrollRow,
     employees: MatchableEmployee[],
-    existingByEmployee: Map<string, { id: string; payrollCode: string }>,
+    existingByEmployeeDate: Map<string, { id: string; payrollCode: string }>,
     allRows: ParsedPayrollRow[],
+    effectiveCheckDate: Date,
+    effectivePeriodStart: Date,
+    effectivePeriodEnd: Date,
   ) {
     const issues: RowIssue[] = [];
     const match = matchEmployee({ name: row.name }, employees);
@@ -182,11 +208,12 @@ export class PayrollImportService {
         });
       }
 
-      if (existingByEmployee.has(match.employee.id)) {
+      const duplicateKey = `${match.employee.id}|${effectiveCheckDate.toDateString()}`;
+      if (existingByEmployeeDate.has(duplicateKey)) {
         issues.push({
           level: "error", field: "duplicate",
           message: `Payroll already exists for ${match.employee.name} on this check date ` +
-                   `(${existingByEmployee.get(match.employee.id)!.payrollCode}).`,
+                   `(${existingByEmployeeDate.get(duplicateKey)!.payrollCode}).`,
         });
       }
     }
@@ -214,7 +241,11 @@ export class PayrollImportService {
       issues.push({ level: "error", field: "tax", message: "Tax and deductions cannot be negative." });
     }
     if (!row.checkDate) {
-      issues.push({ level: "warning", field: "checkDate", message: "No check date on this row; the batch date will be used." });
+      issues.push({
+        level: "warning", field: "checkDate",
+        message: `No check date on this row; the file's overall check date will be used ` +
+                 `(${effectiveCheckDate.toDateString()}).`,
+      });
     }
 
     // --- The arithmetic the file claims ---
@@ -249,6 +280,9 @@ export class PayrollImportService {
       employeeId: match.employee?.id ?? null,
       matchMethod: match.method,
       matchConfidence: match.confidence,
+      checkDate: effectiveCheckDate,
+      periodStart: effectivePeriodStart,
+      periodEnd: effectivePeriodEnd,
       hours: row.hours,
       grossPay: row.grossPay,
       tax: row.tax,
@@ -374,6 +408,7 @@ export class PayrollImportService {
     patch: Partial<{
       employeeId: string; hours: number; grossPay: number; tax: number;
       deductions: number; netPay: number; employerLiability: number; skip: boolean;
+      checkDate: string; periodStart: string; periodEnd: string;
     }>,
   ) {
     const parent = await this.prisma.client.payrollImport.findFirst({ where: { id: importId, companyId } });
@@ -402,6 +437,9 @@ export class PayrollImportService {
       deductions: patch.deductions ?? Number(item.deductions),
       netPay: patch.netPay ?? Number(item.netPay),
       employerLiability: patch.employerLiability ?? Number(item.employerLiability),
+      checkDate: patch.checkDate ? new Date(patch.checkDate) : item.checkDate,
+      periodStart: patch.periodStart ? new Date(patch.periodStart) : item.periodStart,
+      periodEnd: patch.periodEnd ? new Date(patch.periodEnd) : item.periodEnd,
     };
 
     // Re-validate the corrected figures rather than trusting the edit.
@@ -418,6 +456,9 @@ export class PayrollImportService {
         level: "warning", field: "netPay",
         message: `Net pay is ${fmt(merged.netPay)} but gross minus tax and deductions is ${fmt(expectedNet)}.`,
       });
+    }
+    if (merged.periodStart && merged.periodEnd && merged.periodStart > merged.periodEnd) {
+      issues.push({ level: "error", field: "period", message: "Period start is after period end." });
     }
 
     const status = issues.some((i) => i.level === "error") ? "ERROR" : issues.length ? "WARNING" : "VALID";
@@ -488,12 +529,6 @@ export class PayrollImportService {
       );
     }
 
-    // Month/year come from UTC getters since checkDate is stored as UTC
-    // midnight — local getters would roll the month back a day early in
-    // timezones ahead of UTC.
-    const mm = String(record.checkDate.getUTCMonth() + 1).padStart(2, "0");
-    const yy = String(record.checkDate.getUTCFullYear()).slice(-2);
-
     // One transaction: a failure part-way leaves no payroll behind at all.
     const created = await this.prisma.client.$transaction(async (tx) => {
       const ids: string[] = [];
@@ -508,6 +543,14 @@ export class PayrollImportService {
         // The file gives totals, not an hourly rate; derive one so the record
         // is consistent with manually entered payroll.
         const rate = hours > 0 ? Math.round((gross / hours) * 100) / 100 : gross;
+
+        // Rows can carry their own check date, so the pay month comes from
+        // this item's date, not the batch's. Month/year use UTC getters
+        // since the date is stored as UTC midnight — local getters would
+        // roll the month back a day early in timezones ahead of UTC.
+        const itemCheckDate = item.checkDate ?? record.checkDate;
+        const mm = String(itemCheckDate.getUTCMonth() + 1).padStart(2, "0");
+        const yy = String(itemCheckDate.getUTCFullYear()).slice(-2);
 
         // Payroll IDs encode the pay month, e.g. PR-0826. A second row for
         // the same employee in the same month (a correction, or a duplicate
@@ -532,9 +575,9 @@ export class PayrollImportService {
             payrollCode,
             employeeId: item.employeeId,
             department: item.rawDepartment || item.employee.department,
-            periodStart: record.periodStart,
-            periodEnd: record.periodEnd,
-            payrollDate: record.checkDate,
+            periodStart: item.periodStart ?? record.periodStart,
+            periodEnd: item.periodEnd ?? record.periodEnd,
+            payrollDate: itemCheckDate,
             hours,
             overtimeHours: 0,
             rate,

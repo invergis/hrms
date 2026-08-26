@@ -1579,6 +1579,14 @@ model PayrollImportItem {
   matchMethod     String? // employeeCode | email | name | manual
   matchConfidence String? // exact | strong | fuzzy
 
+  // This row's own check date / pay period — a file can legitimately mix
+  // more than one pay run, so these are per-row rather than inherited
+  // wholesale from the parent import. Nullable so an import staged before
+  // this column existed still reads (falls back to the parent's values).
+  checkDate   DateTime?
+  periodStart DateTime?
+  periodEnd   DateTime?
+
   hours             Decimal @default(0) @db.Decimal(8, 2)
   grossPay          Decimal @default(0) @db.Decimal(12, 2)
   tax               Decimal @default(0) @db.Decimal(12, 2)
