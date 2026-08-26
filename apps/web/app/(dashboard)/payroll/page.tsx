@@ -14,7 +14,7 @@ import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, Dia
 import { IconDollar, IconWallet, IconReceipt, IconUsers, IconCalendar, IconTrendingUp, IconArrowLeft, IconDownload, IconUpload, IconPlus, IconSearch, IconRefresh } from "@/components/icons";
 
 const money = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 
 // periodStart/periodEnd/payrollDate are calendar dates stored as UTC midnight;
 // format them in UTC so they don't shift a day back in timezones behind UTC.
