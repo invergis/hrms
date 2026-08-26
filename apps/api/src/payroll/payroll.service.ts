@@ -207,10 +207,10 @@ export class PayrollService {
   }
 
   async create(companyId: string, actorId: string, dto: UpsertPayrollDto) {
-    const employee = await this.assertEmployeeInCompany(companyId, dto.employeeId);
+    await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const calcVals = calc(normalizeNumbers(dto));
     const payrollCode = dto.payrollCode ||
-      await this.generatePayrollCode(dto.employeeId, employee.employeeCode, new Date(dto.payrollDate));
+      await this.generatePayrollCode(dto.employeeId, new Date(dto.payrollDate));
     const record = await this.prisma.client.payrollRecord.create({
       data: {
         payrollCode,
@@ -283,8 +283,8 @@ export class PayrollService {
 
   async duplicate(companyId: string, actorId: string, id: string) {
     const original = await this.assertExists(companyId, id);
-    const employee = await this.assertEmployeeInCompany(companyId, original.employeeId);
-    const payrollCode = await this.generatePayrollCode(original.employeeId, employee.employeeCode, original.payrollDate);
+    await this.assertEmployeeInCompany(companyId, original.employeeId);
+    const payrollCode = await this.generatePayrollCode(original.employeeId, original.payrollDate);
     const copy = await this.prisma.client.payrollRecord.create({
       data: {
         payrollCode,
@@ -336,15 +336,14 @@ export class PayrollService {
   }
 
   /**
-   * Payroll IDs encode the pay month and the employee so they're recognisable
-   * at a glance, e.g. PR-0826-EMP-1001. Month/year come from UTC getters since
-   * payrollDate is stored as UTC midnight — local getters would roll the
-   * month back a day early in timezones ahead of UTC.
+   * Payroll IDs encode the pay month, e.g. PR-0826. Month/year come from UTC
+   * getters since payrollDate is stored as UTC midnight — local getters would
+   * roll the month back a day early in timezones ahead of UTC.
    */
-  private async generatePayrollCode(employeeId: string, employeeCode: string, payrollDate: Date) {
+  private async generatePayrollCode(employeeId: string, payrollDate: Date) {
     const mm = String(payrollDate.getUTCMonth() + 1).padStart(2, "0");
     const yy = String(payrollDate.getUTCFullYear()).slice(-2);
-    const base = `PR-${mm}${yy}-${employeeCode}`;
+    const base = `PR-${mm}${yy}`;
 
     const existing = await this.prisma.client.payrollRecord.findMany({
       where: { employeeId, payrollCode: { startsWith: base } },

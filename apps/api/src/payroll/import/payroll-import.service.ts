@@ -54,10 +54,13 @@ export class PayrollImportService {
     const checkDate = parsed.checkDate ?? new Date();
     const payFrequency = parsed.payFrequency ?? "Semimonthly";
 
-    // The file carries a check date but rarely the period it covers, so derive
-    // one from the frequency unless the administrator supplied it.
+    // Precedence: an explicit period from the upload form, then a Pay Period
+    // column in the file itself, then one derived from the frequency and
+    // check date as a last resort.
     const { periodStart, periodEnd } = this.resolvePeriod(
-      checkDate, payFrequency, options.periodStart, options.periodEnd,
+      checkDate, payFrequency,
+      options.periodStart ?? parsed.periodStart?.toISOString(),
+      options.periodEnd ?? parsed.periodEnd?.toISOString(),
     );
 
     const employees = await this.prisma.client.employee.findMany({
@@ -259,7 +262,7 @@ export class PayrollImportService {
     };
   }
 
-  /** Derives the pay period from the check date when the file doesn't say. */
+  /** Derives the pay period from the check date when neither the upload form nor a Pay Period column says. */
   private resolvePeriod(checkDate: Date, frequency: string, start?: string, end?: string) {
     if (start && end) return { periodStart: new Date(start), periodEnd: new Date(end) };
 
@@ -295,13 +298,13 @@ export class PayrollImportService {
    */
   buildTemplateCsv(): string {
     const headers = [
-      "Employee ID", "Name", "Pay Frequency", "Department", "Check Date", "Hours",
+      "Employee ID", "Name", "Pay Frequency", "Pay Period", "Department", "Check Date", "Hours",
       "Total Paid", "Tax Withheld", "Deductions", "Net Pay",
       "Payment Details/Check No", "Employer Liability", "Total Expenses",
     ];
 
     const example = [
-      "INV-101", "Khan, Hina", "Semimonthly", "Engineering", "08/15/2026", "80",
+      "INV-101", "Khan, Hina", "Semimonthly", "08/01/2026 - 08/15/2026", "Engineering", "08/15/2026", "80",
       "3740.00", "710.24", "0", "3029.76", "DD", "286.11", "4026.11",
     ];
 
@@ -311,6 +314,8 @@ export class PayrollImportService {
       "# Name may be \"Last, First\" or \"First Last\" — both are matched.",
       "# Employee ID is optional but gives the most reliable match.",
       "# Check Date format: MM/DD/YYYY",
+      "# Pay Period is optional: \"MM/DD/YYYY - MM/DD/YYYY\" (or \"to\"). If left blank, " +
+        "the period is derived from Pay Frequency and Check Date.",
       "# Amounts: numbers only, no currency symbols. Blank is treated as zero.",
       "# Net Pay should equal Total Paid minus Tax Withheld minus Deductions.",
       "# Payment Details: DD for direct deposit, or a cheque number.",
@@ -504,13 +509,13 @@ export class PayrollImportService {
         // is consistent with manually entered payroll.
         const rate = hours > 0 ? Math.round((gross / hours) * 100) / 100 : gross;
 
-        // Payroll IDs encode the pay month and the employee, e.g.
-        // PR-0826-EMP-1001. A second row for the same employee in the same
-        // month (a correction, or a duplicate the file itself repeats) gets
-        // a -2, -3, ... suffix instead of colliding — checked against rows
-        // already committed earlier in this same transaction, since the DB
-        // query sees this transaction's own prior inserts.
-        const codeBase = `PR-${mm}${yy}-${item.employee.employeeCode}`;
+        // Payroll IDs encode the pay month, e.g. PR-0826. A second row for
+        // the same employee in the same month (a correction, or a duplicate
+        // the file itself repeats) gets a -2, -3, ... suffix instead of
+        // colliding — checked against rows already committed earlier in this
+        // same transaction, since the DB query sees this transaction's own
+        // prior inserts.
+        const codeBase = `PR-${mm}${yy}`;
         const existingCodes = await tx.payrollRecord.findMany({
           where: { employeeId: item.employeeId, payrollCode: { startsWith: codeBase } },
           select: { payrollCode: true },

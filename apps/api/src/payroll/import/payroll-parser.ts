@@ -18,6 +18,8 @@ export interface ParsedPayrollRow {
   department: string | null;
   payFrequency: string | null;
   checkDate: Date | null;
+  periodStart: Date | null;
+  periodEnd: Date | null;
   hours: number;
   grossPay: number;
   tax: number;
@@ -32,6 +34,8 @@ export interface ParseResult {
   rows: ParsedPayrollRow[];
   payFrequency: string | null;
   checkDate: Date | null;
+  periodStart: Date | null;
+  periodEnd: Date | null;
   headerRowNumber: number;
   detectedColumns: Record<string, number>;
   unmappedHeaders: string[];
@@ -44,6 +48,7 @@ export interface ParseResult {
  */
 const COLUMN_ALIASES: Record<string, string[]> = {
   payFrequency: ["pay frequency", "frequency", "payroll frequency", "pay period type"],
+  payPeriod: ["pay period", "period", "pay period covered", "period covered", "pay period dates"],
   department: ["department", "dept", "cost center", "division"],
   checkDate: ["check date", "pay date", "payment date", "check dt", "paid date"],
   name: ["name", "employee", "employee name", "worker name", "employee full name"],
@@ -107,6 +112,22 @@ function toDate(value: unknown): Date | null {
 
   const parsed = new Date(text);
   return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Splits a "MM/DD/YYYY - MM/DD/YYYY" style cell into its two dates. The
+ * separator must be padded with whitespace ("to", "-", en/em dash) so it
+ * isn't confused with the dash some vendors use inside the dates themselves
+ * (e.g. "08-01-2026").
+ */
+function toDateRange(value: unknown): { start: Date | null; end: Date | null } {
+  if (!value) return { start: null, end: null };
+  const text = String(value).trim();
+  if (!text) return { start: null, end: null };
+
+  const parts = text.split(/\s+(?:to|through|-|–|—)\s+/i);
+  if (parts.length !== 2) return { start: null, end: null };
+  return { start: toDate(parts[0]), end: toDate(parts[1]) };
 }
 
 /**
@@ -217,12 +238,16 @@ export function parsePayrollWorkbook(buffer: Buffer, fileName: string): ParseRes
     const name = String(col("name", row) ?? "").trim();
     if (!name) continue; // a stray row with numbers but no employee
 
+    const period = toDateRange(col("payPeriod", row));
+
     rows.push({
       rowNumber: r + 1, // 1-based, to match what the user sees in Excel
       name,
       department: (String(col("department", row) ?? "").trim() || null),
       payFrequency: (String(col("payFrequency", row) ?? "").trim() || null),
       checkDate: toDate(col("checkDate", row)),
+      periodStart: period.start,
+      periodEnd: period.end,
       hours: toNumber(col("hours", row)),
       grossPay: toNumber(col("grossPay", row)),
       tax: toNumber(col("tax", row)),
@@ -259,6 +284,8 @@ export function parsePayrollWorkbook(buffer: Buffer, fileName: string): ParseRes
 
   const payFrequency = mode(rows.map((r) => r.payFrequency).filter(Boolean) as string[]);
   const checkDate = mode(rows.map((r) => r.checkDate?.toISOString() ?? null).filter(Boolean) as string[]);
+  const periodStart = mode(rows.map((r) => r.periodStart?.toISOString() ?? null).filter(Boolean) as string[]);
+  const periodEnd = mode(rows.map((r) => r.periodEnd?.toISOString() ?? null).filter(Boolean) as string[]);
 
   const distinctDates = new Set(rows.map((r) => r.checkDate?.toDateString()).filter(Boolean));
   if (distinctDates.size > 1) {
@@ -269,6 +296,8 @@ export function parsePayrollWorkbook(buffer: Buffer, fileName: string): ParseRes
     rows,
     payFrequency,
     checkDate: checkDate ? new Date(checkDate) : null,
+    periodStart: periodStart ? new Date(periodStart) : null,
+    periodEnd: periodEnd ? new Date(periodEnd) : null,
     headerRowNumber: header.index + 1,
     detectedColumns: header.columns,
     unmappedHeaders: header.unmapped,
