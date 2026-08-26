@@ -284,12 +284,26 @@ export function parsePayrollWorkbook(buffer: Buffer, fileName: string): ParseRes
 
   const payFrequency = mode(rows.map((r) => r.payFrequency).filter(Boolean) as string[]);
   const checkDate = mode(rows.map((r) => r.checkDate?.toISOString() ?? null).filter(Boolean) as string[]);
-  const periodStart = mode(rows.map((r) => r.periodStart?.toISOString() ?? null).filter(Boolean) as string[]);
-  const periodEnd = mode(rows.map((r) => r.periodEnd?.toISOString() ?? null).filter(Boolean) as string[]);
+
+  // Start and end must come from the same row's range — taking the most
+  // common start and the most common end independently can stitch together
+  // a period that never actually appeared together (e.g. rows split across
+  // two different half-months).
+  const periodPairs = rows
+    .filter((r) => r.periodStart && r.periodEnd)
+    .map((r) => `${r.periodStart!.toISOString()}|${r.periodEnd!.toISOString()}`);
+  const periodPair = mode(periodPairs);
+  const [periodStart, periodEnd] = periodPair ? periodPair.split("|") : [null, null];
 
   const distinctDates = new Set(rows.map((r) => r.checkDate?.toDateString()).filter(Boolean));
   if (distinctDates.size > 1) {
     warnings.push(`The file contains ${distinctDates.size} different check dates.`);
+  }
+  const distinctPeriods = new Set(periodPairs);
+  if (distinctPeriods.size > 1) {
+    warnings.push(
+      `The file contains ${distinctPeriods.size} different Pay Period ranges; the most common one was used.`,
+    );
   }
 
   return {
