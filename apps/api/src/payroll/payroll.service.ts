@@ -245,9 +245,27 @@ export class PayrollService {
   }
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertPayrollDto) {
-    await this.assertExists(companyId, id);
+    const existing = await this.assertExists(companyId, id);
     await this.assertEmployeeInCompany(companyId, dto.employeeId);
-    const calcVals = calc(normalizeNumbers(dto));
+    const nums = normalizeNumbers(dto);
+    const calcVals = calc(nums);
+
+    // gross = hours*rate is exact only when the record's gross actually came
+    // from that multiplication. An imported record's rate is itself derived
+    // (and rounded) from its exact uploaded gross, so re-deriving gross from
+    // that rate on every save would silently round it — e.g. $81.02 -> $80.80
+    // — even when the edit never touched hours or rate. Only re-derive gross
+    // when one of its real inputs changed; otherwise keep the persisted
+    // amount and shift net/expense by the same (zero, in the common case)
+    // delta so they stay consistent with it.
+    const EPS = 1e-6;
+    const earningsUnchanged =
+      Math.abs(nums.hours - Number(existing.hours)) < EPS &&
+      Math.abs(nums.overtimeHours - Number(existing.overtimeHours)) < EPS &&
+      Math.abs(nums.rate - Number(existing.rate)) < EPS;
+    const gross = earningsUnchanged ? Number(existing.grossPay) : calcVals.gross;
+    const grossDelta = gross - calcVals.gross;
+
     const record = await this.prisma.client.payrollRecord.update({
       where: { id },
       data: {
@@ -267,9 +285,9 @@ export class PayrollService {
         retirement: dto.retirement ?? 0,
         otherDeductions: dto.otherDeductions ?? 0,
         employerLiability: dto.employerLiability ?? 0,
-        grossPay: calcVals.gross,
-        netPay: calcVals.net,
-        payrollExpense: calcVals.expense,
+        grossPay: gross,
+        netPay: calcVals.net + grossDelta,
+        payrollExpense: calcVals.expense + grossDelta,
         method: dto.method,
         status: dto.status,
         checkNumber: dto.checkNumber,
