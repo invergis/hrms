@@ -16,6 +16,7 @@ export class UpsertReportDto {
   @ApiPropertyOptional() @IsOptional() @IsString() payPeriod?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() expenseCategory?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() revenueStatus?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() c2cPaymentStatus?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() groupBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() sortBy?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() includeCharts?: boolean;

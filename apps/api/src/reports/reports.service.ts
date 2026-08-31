@@ -69,7 +69,7 @@ export class ReportsService {
     const dateRange = (field: string) =>
       dateFrom || dateTo ? { [field]: { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) } } : {};
 
-    const [employees, payroll, expenses, revenue] = await Promise.all([
+    const [employees, payroll, expenses, revenue, c2cPayments] = await Promise.all([
       this.prisma.client.employee.findMany({ where: employeeWhere, select: { id: true, name: true, department: true, status: true, annualSalary: true } }),
       this.prisma.client.payrollRecord.findMany({
         where: { employee: employeeWhere, ...dateRange("payrollDate") },
@@ -95,6 +95,18 @@ export class ReportsService {
         },
         include: { employee: { select: { name: true } } },
       }),
+      // C2C payments are a separate domain (consultants, not Employee), so
+      // they're reported alongside the W2 totals rather than folded into
+      // totalCost/totalProfit — there's no corresponding C2C revenue in
+      // this query to net them against.
+      this.prisma.client.c2CPayment.findMany({
+        where: {
+          companyId,
+          ...(filters.c2cPaymentStatus ? { status: filters.c2cPaymentStatus as any } : {}),
+          ...dateRange("paymentDate"),
+        },
+        orderBy: { paymentDate: "desc" },
+      }),
     ]);
 
     const payrollCost = payroll.reduce((s, p) => s + Number(p.payrollExpense), 0);
@@ -102,6 +114,7 @@ export class ReportsService {
     const totalRevenue = revenue.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const totalCost = payrollCost + expenseCost;
     const totalProfit = totalRevenue - totalCost;
+    const c2cPaymentTotal = c2cPayments.reduce((s, p) => s + Number(p.totalAmount), 0);
 
     return {
       totals: {
@@ -115,6 +128,8 @@ export class ReportsService {
         payrollCount: payroll.length,
         expenseCount: expenses.length,
         revenueCount: revenue.length,
+        c2cPaymentCount: c2cPayments.length,
+        c2cPaymentTotal,
       },
       grouped: this.groupResults(filters.groupBy, { payroll, expenses, revenue }),
       records: {
@@ -122,6 +137,7 @@ export class ReportsService {
         payroll: payroll.slice(0, 100),
         expenses: expenses.slice(0, 100),
         revenue: revenue.slice(0, 100),
+        c2cPayments: c2cPayments.slice(0, 100),
       },
     };
   }
@@ -185,6 +201,7 @@ export class ReportsService {
         payPeriod: dto.payPeriod,
         expenseCategory: dto.expenseCategory,
         revenueStatus: dto.revenueStatus,
+        c2cPaymentStatus: dto.c2cPaymentStatus,
         groupBy: dto.groupBy,
         sortBy: dto.sortBy,
         includeCharts: dto.includeCharts ?? true,
@@ -217,6 +234,7 @@ export class ReportsService {
       project: report.project ?? undefined,
       expenseCategory: report.expenseCategory ?? undefined,
       revenueStatus: report.revenueStatus ?? undefined,
+      c2cPaymentStatus: report.c2cPaymentStatus ?? undefined,
       groupBy: report.groupBy ?? undefined,
     });
 
@@ -230,6 +248,8 @@ export class ReportsService {
     lines.push(`Total cost,${result.totals.totalCost}`);
     lines.push(`Total profit,${result.totals.totalProfit}`);
     lines.push(`Margin %,${result.totals.margin.toFixed(2)}`);
+    lines.push(`C2C payment count,${result.totals.c2cPaymentCount}`);
+    lines.push(`C2C payment total,${result.totals.c2cPaymentTotal}`);
 
     if (result.grouped.length) {
       lines.push("");

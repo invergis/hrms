@@ -427,32 +427,33 @@ enum ReportStatus {
 }
 
 model Report {
-  id              String       @id @default(cuid())
-  companyId       String
-  company         Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  reportCode      String // e.g. RPT-7001
-  name            String
-  type            String // Employee/Payroll/Expense/Revenue/Profit/Department/Client/Project/
+  id               String       @id @default(cuid())
+  companyId        String
+  company          Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reportCode       String // e.g. RPT-7001
+  name             String
+  type             String // Employee/Payroll/Expense/Revenue/Profit/Department/Client/Project/
   // Attendance/Leave/Monthly/Quarterly/Yearly/Custom Date Range Report
-  generatedAt     DateTime     @default(now())
-  generatedById   String
-  generatedBy     User         @relation("ReportGeneratedBy", fields: [generatedById], references: [id])
-  dateFrom        DateTime?
-  dateTo          DateTime?
-  department      String?
-  employeeId      String?
-  employee        Employee?    @relation(fields: [employeeId], references: [id])
-  client          String?
-  project         String?
-  payPeriod       String?
-  expenseCategory String?
-  revenueStatus   String?
-  groupBy         String?
-  sortBy          String?
-  includeCharts   Boolean      @default(true)
-  includeSummary  Boolean      @default(true)
-  includeDetailed Boolean      @default(true)
-  status          ReportStatus @default(GENERATED)
+  generatedAt      DateTime     @default(now())
+  generatedById    String
+  generatedBy      User         @relation("ReportGeneratedBy", fields: [generatedById], references: [id])
+  dateFrom         DateTime?
+  dateTo           DateTime?
+  department       String?
+  employeeId       String?
+  employee         Employee?    @relation(fields: [employeeId], references: [id])
+  client           String?
+  project          String?
+  payPeriod        String?
+  expenseCategory  String?
+  revenueStatus    String?
+  c2cPaymentStatus String?
+  groupBy          String?
+  sortBy           String?
+  includeCharts    Boolean      @default(true)
+  includeSummary   Boolean      @default(true)
+  includeDetailed  Boolean      @default(true)
+  status           ReportStatus @default(GENERATED)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

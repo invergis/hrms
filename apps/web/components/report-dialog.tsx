@@ -8,6 +8,7 @@ import { EXPENSE_CATEGORIES } from "@invergis/shared";
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const REVENUE_STATUSES = ["PENDING", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"];
+const C2C_PAYMENT_STATUSES = ["DRAFT", "SENT", "PAID"];
 const GROUP_BY = ["None", "Department", "Employee", "Client", "Project", "Month"];
 const SORT_BY = ["Newest", "Oldest", "Alphabetical"];
 const STATUSES = ["GENERATED", "DRAFT", "SCHEDULED"];
@@ -24,6 +25,7 @@ export interface ReportFormValues {
   project?: string;
   expenseCategory?: string;
   revenueStatus?: string;
+  c2cPaymentStatus?: string;
   groupBy: string;
   sortBy: string;
   includeCharts: boolean;
@@ -33,7 +35,7 @@ export interface ReportFormValues {
 
 const empty: ReportFormValues = {
   name: "", type: "", status: "GENERATED", dateFrom: "", dateTo: "", department: "", employeeId: "",
-  client: "", project: "", expenseCategory: "", revenueStatus: "", groupBy: "None", sortBy: "Newest",
+  client: "", project: "", expenseCategory: "", revenueStatus: "", c2cPaymentStatus: "", groupBy: "None", sortBy: "Newest",
   includeCharts: true, includeSummary: true, includeDetailed: true,
 };
 
@@ -60,7 +62,7 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
     const t = setTimeout(() => preview.mutate(values as any), 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values.type, values.dateFrom, values.dateTo, values.department, values.employeeId, values.client, values.project, values.expenseCategory, values.revenueStatus, values.groupBy]);
+  }, [values.type, values.dateFrom, values.dateTo, values.department, values.employeeId, values.client, values.project, values.expenseCategory, values.revenueStatus, values.c2cPaymentStatus, values.groupBy]);
 
   const set = (k: keyof ReportFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const v = e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value;
@@ -134,6 +136,12 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
               {REVENUE_STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
             </select>
           </label>
+          <label className={labelClass}>C2C PAYMENT STATUS
+            <select className={inputClass} value={values.c2cPaymentStatus} onChange={set("c2cPaymentStatus")}>
+              <option value="">All statuses</option>
+              {C2C_PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
+            </select>
+          </label>
           <label className={labelClass}>GROUP BY
             <select className={inputClass} value={values.groupBy} onChange={set("groupBy")}>
               {GROUP_BY.map((g) => <option key={g} value={g}>{g}</option>)}
@@ -170,6 +178,11 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
                 <div className="mt-2 text-[12px] text-muted">
                   {totals.employeeCount} employees · {totals.payrollCount} payroll · {totals.expenseCount} expenses · {totals.revenueCount} invoices · {totals.margin.toFixed(1)}% margin
                 </div>
+                {totals.c2cPaymentCount > 0 && (
+                  <div className="mt-1 text-[12px] text-muted">
+                    {totals.c2cPaymentCount} C2C payment{totals.c2cPaymentCount === 1 ? "" : "s"} · {money(totals.c2cPaymentTotal)} total (separate from W2 cost above)
+                  </div>
+                )}
                 {preview.data!.grouped.length > 0 && (
                   <div className="mt-3 border-t border-line pt-2">
                     <div className="mb-1 text-[11px] font-bold uppercase text-muted">Grouped by {values.groupBy}</div>

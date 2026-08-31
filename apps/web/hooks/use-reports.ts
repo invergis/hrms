@@ -29,9 +29,11 @@ export interface ReportPreview {
     payrollCount: number;
     expenseCount: number;
     revenueCount: number;
+    c2cPaymentCount: number;
+    c2cPaymentTotal: number;
   };
   grouped: { key: string; revenue: number; cost: number; profit: number }[];
-  records: { employees: any[]; payroll: any[]; expenses: any[]; revenue: any[] };
+  records: { employees: any[]; payroll: any[]; expenses: any[]; revenue: any[]; c2cPayments: any[] };
 }
 
 function buildQuery(params: Record<string, unknown>) {
