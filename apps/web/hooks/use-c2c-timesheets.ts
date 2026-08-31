@@ -10,7 +10,7 @@ export interface C2CTimesheetConsultant {
   billingRate?: string | number | null; payRate?: string | number | null;
 }
 export interface C2CTimesheetClient {
-  id: string; name: string; clientCode: string;
+  id: string; name: string; vendorCode: string;
 }
 
 export interface C2CTimesheetEntry {

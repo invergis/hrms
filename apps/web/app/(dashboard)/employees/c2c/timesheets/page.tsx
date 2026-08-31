@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useClients } from "@/hooks/use-bench-partners";
+import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 import { useCreateC2CTimesheet, useC2CTimesheets, type C2CTimesheetStatus } from "@/hooks/use-c2c-timesheets";
 import { useGenerateC2CInvoice } from "@/hooks/use-c2c-invoices";
 import { EmployeesTabs } from "@/components/employees-tabs";
@@ -19,7 +19,7 @@ export default function C2CTimesheetsPage() {
   const [monthFilter, setMonthFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
+  const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
   const { data, isLoading } = useC2CTimesheets({
     clientId: clientFilter, status: statusFilter,
     periodStart: monthFilter ? `${monthFilter}-01` : undefined,
@@ -103,7 +103,7 @@ export default function C2CTimesheetsPage() {
 }
 
 function GenerateInvoicePanel() {
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
+  const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
   const [clientId, setClientId] = useState("");
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const generateInvoice = useGenerateC2CInvoice();

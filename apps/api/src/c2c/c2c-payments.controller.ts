@@ -17,14 +17,14 @@ export class C2CPaymentsController {
   @RequirePermission(AppModule.EMPLOYEES, "view")
   list(
     @CurrentUser() user: AuthedUser,
-    @Query("vendorId") vendorId?: string,
+    @Query("employerName") employerName?: string,
     @Query("status") status?: string,
     @Query("periodStart") periodStart?: string,
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
     return this.payments.list(user.companyId, {
-      vendorId, status, periodStart,
+      employerName, status, periodStart,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });
@@ -36,10 +36,10 @@ export class C2CPaymentsController {
     return this.payments.historyByConsultant(user.companyId, consultantId);
   }
 
-  @Get("vendor/:vendorId")
+  @Get("employer/:employerName")
   @RequirePermission(AppModule.EMPLOYEES, "view")
-  historyByVendor(@CurrentUser() user: AuthedUser, @Param("vendorId") vendorId: string) {
-    return this.payments.historyByVendor(user.companyId, vendorId);
+  historyByEmployer(@CurrentUser() user: AuthedUser, @Param("employerName") employerName: string) {
+    return this.payments.historyByEmployer(user.companyId, employerName);
   }
 
   @Get(":id")

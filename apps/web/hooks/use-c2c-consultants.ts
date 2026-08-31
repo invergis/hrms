@@ -18,8 +18,7 @@ export interface C2CConsultantListItem {
   initials: string;
   email?: string | null;
   phone?: string | null;
-  employerVendorId: string;
-  employerVendor: C2CPartnerRef;
+  employerName: string;
   clientId: string;
   client: C2CPartnerRef;
   project?: string | null;
@@ -46,7 +45,7 @@ export interface C2CConsultantListResult {
 
 export interface C2CConsultantListParams {
   search?: string;
-  employerVendorId?: string;
+  employerName?: string;
   clientId?: string;
   project?: string;
   status?: string;
@@ -83,7 +82,7 @@ export function useC2CConsultant(id: string | undefined) {
 export function useC2CConsultantFacets() {
   return useQuery({
     queryKey: ["c2c", "consultants", "facets"],
-    queryFn: () => apiFetchClient.get<{ projects: string[] }>("/api/c2c/consultants/facets"),
+    queryFn: () => apiFetchClient.get<{ employerNames: string[]; projects: string[] }>("/api/c2c/consultants/facets"),
   });
 }
 

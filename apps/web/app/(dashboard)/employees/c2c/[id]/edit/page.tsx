@@ -30,7 +30,7 @@ export default function EditC2CConsultantPage() {
     name: consultant.name,
     email: consultant.email ?? "",
     phone: consultant.phone ?? "",
-    employerVendorId: consultant.employerVendorId,
+    employerName: consultant.employerName,
     clientId: consultant.clientId,
     project: consultant.project ?? "",
     startDate: consultant.startDate.slice(0, 10),

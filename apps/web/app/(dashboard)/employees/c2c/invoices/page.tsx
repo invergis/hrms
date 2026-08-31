@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useClients } from "@/hooks/use-bench-partners";
+import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 import { useC2CInvoices, useUpdateC2CInvoice, useDeleteC2CInvoice, toPeriod, type C2CInvoice, type C2CInvoiceStatus } from "@/hooks/use-c2c-invoices";
 import { EmployeesTabs } from "@/components/employees-tabs";
 import { PageHeader, Panel, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
@@ -29,7 +29,7 @@ function C2CInvoicesView() {
   const [monthFilter, setMonthFilter] = useState(searchParams.get("month") ?? "");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
 
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
+  const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
   const { data, isLoading } = useC2CInvoices({
     clientId: clientFilter, status: statusFilter,
     periodStart: monthFilter ? `${monthFilter}-01` : undefined,

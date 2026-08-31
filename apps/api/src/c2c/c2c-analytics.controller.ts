@@ -17,12 +17,12 @@ export class C2CAnalyticsController {
   dashboard(
     @CurrentUser() user: AuthedUser,
     @Query("clientId") clientId?: string,
-    @Query("employerVendorId") employerVendorId?: string,
+    @Query("employerName") employerName?: string,
     @Query("project") project?: string,
     @Query("status") status?: string,
     @Query("dateFrom") dateFrom?: string,
     @Query("dateTo") dateTo?: string,
   ) {
-    return this.analytics.dashboard(user.companyId, { clientId, employerVendorId, project, status, dateFrom, dateTo });
+    return this.analytics.dashboard(user.companyId, { clientId, employerName, project, status, dateFrom, dateTo });
   }
 }

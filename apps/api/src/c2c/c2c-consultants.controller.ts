@@ -18,7 +18,7 @@ export class C2CConsultantsController {
   list(
     @CurrentUser() user: AuthedUser,
     @Query("search") search?: string,
-    @Query("employerVendorId") employerVendorId?: string,
+    @Query("employerName") employerName?: string,
     @Query("clientId") clientId?: string,
     @Query("project") project?: string,
     @Query("status") status?: string,
@@ -28,7 +28,7 @@ export class C2CConsultantsController {
     @Query("pageSize") pageSize?: string,
   ) {
     return this.consultants.list(user.companyId, {
-      search, employerVendorId, clientId, project, status, sortBy, sortDir,
+      search, employerName, clientId, project, status, sortBy, sortDir,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });

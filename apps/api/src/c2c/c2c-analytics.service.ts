@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 
 export interface C2CDashboardFilters {
   clientId?: string;
-  employerVendorId?: string;
+  employerName?: string;
   project?: string;
   status?: string;
   dateFrom?: string;
@@ -26,7 +26,7 @@ export class C2CAnalyticsService {
     const consultantWhere: Prisma.C2CConsultantWhereInput = {
       companyId,
       ...(filters.clientId ? { clientId: filters.clientId } : {}),
-      ...(filters.employerVendorId ? { employerVendorId: filters.employerVendorId } : {}),
+      ...(filters.employerName ? { employerName: filters.employerName } : {}),
       ...(filters.project ? { project: filters.project } : {}),
       ...(filters.status ? { status: filters.status as any } : {}),
     };

@@ -52,7 +52,7 @@ export default function C2CPaymentDetailPage() {
       <EmployeesTabs />
       <PageHeader
         title={payment.paymentNumber}
-        subtitle={`${payment.vendor.name} · ${period.label}`}
+        subtitle={`${payment.employerName} · ${period.label}`}
         actions={
           <>
             <Link href="/employees/c2c/payments" className="btn-secondary"><IconArrowLeft /> Payments</Link>
@@ -101,9 +101,8 @@ export default function C2CPaymentDetailPage() {
         }
       >
         <div className="px-[18px] pb-[18px] text-[13px]">
-          <div className="font-bold">{payment.vendor.name}</div>
-          {payment.vendor.contactName && <div className="text-muted">{payment.vendor.contactName}</div>}
-          {payment.vendor.email && <div className="text-muted">{payment.vendor.email}</div>}
+          <div className="font-bold">{payment.employerName}</div>
+          <div className="mt-0.5 text-muted">Free-text entry — not a managed record.</div>
         </div>
       </Panel>
 

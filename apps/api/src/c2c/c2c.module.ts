@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { C2CVendorsService } from "./c2c-vendors.service";
+import { C2CVendorsController } from "./c2c-vendors.controller";
 import { C2CConsultantsService } from "./c2c-consultants.service";
 import { C2CConsultantsController } from "./c2c-consultants.controller";
 import { C2CTimesheetsService } from "./c2c-timesheets.service";
@@ -14,7 +16,7 @@ import { AuditModule } from "../audit/audit.module";
 @Module({
   imports: [AuditModule],
   providers: [
-    C2CConsultantsService, C2CTimesheetsService, C2CInvoicesService, C2CPaymentsService, C2CAnalyticsService,
+    C2CVendorsService, C2CConsultantsService, C2CTimesheetsService, C2CInvoicesService, C2CPaymentsService, C2CAnalyticsService,
   ],
   // C2CConsultantsController's `GET /c2c/consultants/:id` only collides with
   // its own `GET /c2c/consultants/facets`, handled by declaring `facets`
@@ -23,7 +25,7 @@ import { AuditModule } from "../audit/audit.module";
   // them the way it does for EmployeesModule's timesheets/invoices vs.
   // EmployeesController's `GET /:id`.
   controllers: [
-    C2CConsultantsController, C2CTimesheetsController, C2CInvoicesController, C2CPaymentsController, C2CAnalyticsController,
+    C2CVendorsController, C2CConsultantsController, C2CTimesheetsController, C2CInvoicesController, C2CPaymentsController, C2CAnalyticsController,
   ],
 })
 export class C2CModule {}

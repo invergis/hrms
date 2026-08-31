@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { c2cConsultantSchema, type C2CConsultantInput } from "@invergis/shared";
-import { useVendors, useClients } from "@/hooks/use-bench-partners";
+import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 
 interface Props {
   defaultValues?: Partial<C2CConsultantInput>;
@@ -18,8 +19,7 @@ export function C2CConsultantForm({ defaultValues, onSubmit, isPending, submitLa
     defaultValues: { status: "ACTIVE", paymentTerms: "Net 30", ...defaultValues },
   });
 
-  const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
+  const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
 
   const err = (field: keyof C2CConsultantInput) => form.formState.errors[field]?.message as string | undefined;
   const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
@@ -44,11 +44,8 @@ export function C2CConsultantForm({ defaultValues, onSubmit, isPending, submitLa
       </label>
 
       <label className={labelClass}>EMPLOYER / W2 COMPANY
-        <select className={inputClass} {...form.register("employerVendorId")}>
-          <option value="">Select…</option>
-          {vendors?.items.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
-        {err("employerVendorId") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("employerVendorId")}</p>}
+        <input className={inputClass} placeholder="Name of the company that employs and pays this consultant" {...form.register("employerName")} />
+        {err("employerName") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("employerName")}</p>}
       </label>
       <label className={labelClass}>CLIENT
         <select className={inputClass} {...form.register("clientId")}>
@@ -56,6 +53,9 @@ export function C2CConsultantForm({ defaultValues, onSubmit, isPending, submitLa
           {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         {err("clientId") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("clientId")}</p>}
+        <Link href="/employees/c2c/vendors" className="mt-1 block text-[11px] font-normal text-blue hover:underline">
+          Manage C2C clients
+        </Link>
       </label>
       <label className={`${labelClass} md:col-span-2`}>PROJECT
         <input className={inputClass} {...form.register("project")} />

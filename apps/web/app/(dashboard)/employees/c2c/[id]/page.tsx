@@ -82,7 +82,7 @@ export default function C2CConsultantProfilePage() {
                 {c.project || "—"} <span className="mx-1">•</span> {c.consultantCode}
               </p>
               <div className="mt-3 flex flex-wrap gap-4 text-[13px] text-muted">
-                <span className="inline-flex items-center gap-1.5"><IconBriefcase size={15} /> {c.employerVendor.name}</span>
+                <span className="inline-flex items-center gap-1.5"><IconBriefcase size={15} /> {c.employerName}</span>
                 <span className="inline-flex items-center gap-1.5"><IconUser size={15} /> {c.client.name}</span>
                 <span className="inline-flex items-center gap-1.5"><IconCalendar size={15} /> Started {date(c.startDate)}</span>
               </div>
@@ -190,7 +190,7 @@ function OverviewTab({ c }: { c: any }) {
 
       <div className="panel p-5">
         <SectionTitle icon={<IconBriefcase size={17} />}>Engagement</SectionTitle>
-        <Row label="Employer / W2 company" value={c.employerVendor.name} />
+        <Row label="Employer / W2 company" value={c.employerName} />
         <Row label="Client" value={c.client.name} />
         <Row label="Project" value={c.project} />
         <Row label="Start date" value={date(c.startDate)} />
@@ -311,7 +311,7 @@ function PaymentsTab({ consultantId }: { consultantId: string }) {
       <div className="overflow-x-auto">
         <table className="data-table min-w-[680px]">
           <thead>
-            <tr>{["Payment", "Employer / vendor", "Period", "Hours", "Subtotal", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr>{["Payment", "Employer / W2 company", "Period", "Hours", "Subtotal", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {rows.length === 0
@@ -323,7 +323,7 @@ function PaymentsTab({ consultantId }: { consultantId: string }) {
                       {r.paymentNumber}
                     </Link>
                   </td>
-                  <td>{r.vendor.name}</td>
+                  <td>{r.employerName}</td>
                   <td className="text-[12px] text-muted">{toPaymentPeriod(r.periodStart, r.periodEnd).label}</td>
                   <td>{Number(r.hoursWorked).toFixed(2)}</td>
                   <td className="font-semibold">{money(Number(r.subtotal))}</td>

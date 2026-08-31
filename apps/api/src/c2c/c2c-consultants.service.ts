@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 
 export interface ListC2CConsultantsQuery {
   search?: string;
-  employerVendorId?: string;
+  employerName?: string;
   clientId?: string;
   project?: string;
   status?: string;
@@ -17,7 +17,6 @@ export interface ListC2CConsultantsQuery {
 }
 
 const CONSULTANT_INCLUDE = {
-  employerVendor: { select: { id: true, name: true } },
   client: { select: { id: true, name: true } },
   timesheets: { select: { totalHours: true } },
   invoiceLineItems: { select: { subtotal: true } },
@@ -25,7 +24,7 @@ const CONSULTANT_INCLUDE = {
 };
 
 /** A consultant's revenue is what we've billed clients for their hours
- *  (C2CInvoiceLineItem), cost is what we've paid the employer/W2 vendor
+ *  (C2CInvoiceLineItem), cost is what we've paid the employer/W2 company
  *  (C2CPaymentLineItem) — both derived from the same underlying timesheets,
  *  so profit can never drift from actual invoiced/paid hours. */
 function withFinancials<T extends { timesheets: { totalHours: Prisma.Decimal }[]; invoiceLineItems: { subtotal: Prisma.Decimal }[]; paymentLineItems: { subtotal: Prisma.Decimal }[] }>(c: T) {
@@ -43,11 +42,11 @@ export class C2CConsultantsService {
   constructor(private prisma: PrismaService, private auditService: AuditService) {}
 
   async list(companyId: string, query: ListC2CConsultantsQuery) {
-    const { search, employerVendorId, clientId, project, status, sortBy = "name", sortDir = "asc", page = 1, pageSize = 20 } = query;
+    const { search, employerName, clientId, project, status, sortBy = "name", sortDir = "asc", page = 1, pageSize = 20 } = query;
 
     const where: Prisma.C2CConsultantWhereInput = {
       companyId,
-      ...(employerVendorId ? { employerVendorId } : {}),
+      ...(employerName ? { employerName } : {}),
       ...(clientId ? { clientId } : {}),
       ...(project ? { project } : {}),
       ...(status ? { status: status as any } : {}),
@@ -57,6 +56,7 @@ export class C2CConsultantsService {
               { name: { contains: search, mode: "insensitive" } },
               { consultantCode: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
+              { employerName: { contains: search, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -95,19 +95,20 @@ export class C2CConsultantsService {
     return withFinancials(consultant);
   }
 
-  /** Distinct project names already in use, for the C2C directory's Project
-   *  filter dropdown. */
+  /** Distinct employer names and project names already in use, for the C2C
+   *  directory's filter dropdowns. */
   async facets(companyId: string) {
-    const rows = await this.prisma.client.c2CConsultant.findMany({
-      where: { companyId, project: { not: null } },
-      select: { project: true },
-      distinct: ["project"],
-    });
-    return { projects: rows.map((r) => r.project).filter((p): p is string => !!p).sort() };
+    const [employerRows, projectRows] = await Promise.all([
+      this.prisma.client.c2CConsultant.findMany({ where: { companyId }, select: { employerName: true }, distinct: ["employerName"] }),
+      this.prisma.client.c2CConsultant.findMany({ where: { companyId, project: { not: null } }, select: { project: true }, distinct: ["project"] }),
+    ]);
+    return {
+      employerNames: employerRows.map((r) => r.employerName).filter((n): n is string => !!n).sort(),
+      projects: projectRows.map((r) => r.project).filter((p): p is string => !!p).sort(),
+    };
   }
 
   async create(companyId: string, actorId: string, dto: UpsertC2CConsultantDto) {
-    await this.assertVendor(companyId, dto.employerVendorId);
     await this.assertClient(companyId, dto.clientId);
     const consultant = await this.prisma.client.c2CConsultant.create({
       data: {
@@ -117,7 +118,7 @@ export class C2CConsultantsService {
         initials: initialsOf(dto.name),
         email: dto.email,
         phone: dto.phone,
-        employerVendorId: dto.employerVendorId,
+        employerName: dto.employerName,
         clientId: dto.clientId,
         project: dto.project,
         startDate: new Date(dto.startDate),
@@ -135,7 +136,6 @@ export class C2CConsultantsService {
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertC2CConsultantDto) {
     await this.assertExists(companyId, id);
-    await this.assertVendor(companyId, dto.employerVendorId);
     await this.assertClient(companyId, dto.clientId);
     const consultant = await this.prisma.client.c2CConsultant.update({
       where: { id },
@@ -145,7 +145,7 @@ export class C2CConsultantsService {
         initials: initialsOf(dto.name),
         email: dto.email,
         phone: dto.phone,
-        employerVendorId: dto.employerVendorId,
+        employerName: dto.employerName,
         clientId: dto.clientId,
         project: dto.project,
         startDate: new Date(dto.startDate),
@@ -186,14 +186,8 @@ export class C2CConsultantsService {
     return consultant;
   }
 
-  private async assertVendor(companyId: string, vendorId: string) {
-    const vendor = await this.prisma.client.vendor.findFirst({ where: { id: vendorId, companyId } });
-    if (!vendor) throw new NotFoundException("Employer / W2 company (vendor) not found.");
-    return vendor;
-  }
-
   private async assertClient(companyId: string, clientId: string) {
-    const client = await this.prisma.client.client.findFirst({ where: { id: clientId, companyId } });
+    const client = await this.prisma.client.c2CVendor.findFirst({ where: { id: clientId, companyId } });
     if (!client) throw new NotFoundException("Client not found.");
     return client;
   }

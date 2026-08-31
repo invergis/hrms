@@ -65,6 +65,7 @@ model Company {
   timesheets        Timesheet[]
   invoices          Invoice[]
   payrollImports    PayrollImport[]
+  c2cVendors        C2CVendor[]
   c2cConsultants    C2CConsultant[]
   c2cTimesheets     C2CTimesheet[]
   c2cInvoices       C2CInvoice[]
@@ -899,14 +900,12 @@ model Vendor {
   updatedAt DateTime @updatedAt
 
   requirements       Requirement[]
-  submissions        Submission[]    @relation("SubmissionVendor")
-  primeSubmissions   Submission[]    @relation("SubmissionPrimeVendor")
+  submissions        Submission[]  @relation("SubmissionVendor")
+  primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
   interviews         Interview[]
-  consultantsCurrent Consultant[]    @relation("ConsultantCurrentVendor")
+  consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
   timesheets         Timesheet[]
   invoices           Invoice[]
-  c2cConsultants     C2CConsultant[] @relation("C2CConsultantEmployer")
-  c2cPayments        C2CPayment[]
 
   @@unique([companyId, vendorCode])
   @@index([companyId, status])
@@ -1070,10 +1069,7 @@ model Client {
   requirements       Requirement[]
   submissions        Submission[]
   interviews         Interview[]
-  consultantsCurrent Consultant[]    @relation("ConsultantCurrentClient")
-  c2cConsultants     C2CConsultant[] @relation("C2CConsultantClient")
-  c2cTimesheets      C2CTimesheet[]
-  c2cInvoices        C2CInvoice[]
+  consultantsCurrent Consultant[]  @relation("ConsultantCurrentClient")
 
   @@unique([companyId, clientCode])
   @@index([companyId, status])
@@ -1091,6 +1087,12 @@ model Client {
 // derived from whether a C2CPaymentLineItem references it — there is no
 // separate status for that, mirroring how "invoiced" is the terminal
 // C2CTimesheetStatus.
+//
+// C2C has its own Client directory (C2CVendor) — a lightweight partner list
+// scoped to this module, deliberately separate from Bench Sales/Recruitment's
+// Vendor/Client tables. The Employer/W2 Company is plain text (not a
+// relation): we don't manage those companies as records, just note who pays
+// the consultant, so C2CPayment groups by that same text rather than an FK.
 // ---------------------------------------------------------------------------
 
 enum C2CStatus {
@@ -1099,27 +1101,54 @@ enum C2CStatus {
   COMPLETED
 }
 
+model C2CVendor {
+  id          String        @id @default(cuid())
+  companyId   String
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorCode  String // e.g. C2CV-1001
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  city        String?
+  state       String?
+  country     String?       @default("USA")
+  status      PartnerStatus @default(ACTIVE)
+  notes       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  consultants C2CConsultant[]
+  timesheets  C2CTimesheet[]
+  invoices    C2CInvoice[]
+
+  @@unique([companyId, vendorCode])
+  @@index([companyId, status])
+  @@map("c2c_vendors")
+}
+
 model C2CConsultant {
-  id               String    @id @default(cuid())
-  companyId        String
-  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  consultantCode   String // e.g. C2C-1001
-  name             String
-  initials         String
-  email            String?
-  phone            String?
-  employerVendorId String
-  employerVendor   Vendor    @relation("C2CConsultantEmployer", fields: [employerVendorId], references: [id])
-  clientId         String
-  client           Client    @relation("C2CConsultantClient", fields: [clientId], references: [id])
-  project          String?
-  startDate        DateTime
-  endDate          DateTime?
-  billingRate      Decimal   @db.Decimal(10, 2) // rate billed to the client
-  payRate          Decimal   @db.Decimal(10, 2) // rate paid to the employer/W2 company
-  paymentTerms     String?   @default("Net 30")
-  status           C2CStatus @default(ACTIVE)
-  notes            String?
+  id             String    @id @default(cuid())
+  companyId      String
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  consultantCode String // e.g. C2C-1001
+  name           String
+  initials       String
+  email          String?
+  phone          String?
+  employerName   String // manual entry — the Employer/W2 Company, not a managed record
+  clientId       String
+  client         C2CVendor @relation(fields: [clientId], references: [id])
+  project        String?
+  startDate      DateTime
+  endDate        DateTime?
+  billingRate    Decimal   @db.Decimal(10, 2) // rate billed to the client
+  payRate        Decimal   @db.Decimal(10, 2) // rate paid to the employer/W2 company
+  paymentTerms   String?   @default("Net 30")
+  status         C2CStatus @default(ACTIVE)
+  notes          String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1147,7 +1176,7 @@ model C2CTimesheet {
   consultantId  String
   consultant    C2CConsultant      @relation(fields: [consultantId], references: [id], onDelete: Cascade)
   clientId      String
-  client        Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client        C2CVendor          @relation(fields: [clientId], references: [id], onDelete: Cascade)
   periodStart   DateTime           @db.Date
   periodEnd     DateTime           @db.Date
   label         String
@@ -1200,7 +1229,7 @@ model C2CInvoice {
   companyId     String
   company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   clientId      String
-  client        Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client        C2CVendor        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   periodStart   DateTime         @db.Date
   periodEnd     DateTime         @db.Date
   invoiceNumber String // e.g. C2C-INV-1001
@@ -1252,8 +1281,7 @@ model C2CPayment {
   id            String           @id @default(cuid())
   companyId     String
   company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  vendorId      String
-  vendor        Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employerName  String // manual entry — matches C2CConsultant.employerName; payments group by this text, not an FK
   periodStart   DateTime         @db.Date
   periodEnd     DateTime         @db.Date
   paymentNumber String // e.g. PMT-1001
@@ -1269,9 +1297,9 @@ model C2CPayment {
 
   lineItems C2CPaymentLineItem[]
 
-  @@unique([vendorId, periodStart, periodEnd])
+  @@unique([companyId, employerName, periodStart, periodEnd])
   @@index([companyId])
-  @@index([vendorId])
+  @@index([employerName])
   @@index([status])
   @@map("c2c_payments")
 }

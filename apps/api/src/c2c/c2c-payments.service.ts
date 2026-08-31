@@ -6,26 +6,29 @@ import { resolveMonthPeriod } from "../employees/timesheet-period.util";
 import { Prisma } from "@prisma/client";
 
 const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode: true, payRate: true };
-const VENDOR_SELECT = { id: true, name: true, vendorCode: true, contactName: true, email: true };
 const LINE_ITEM_INCLUDE = { consultant: { select: CONSULTANT_SELECT } };
-const PAYMENT_INCLUDE = { vendor: { select: VENDOR_SELECT }, lineItems: { include: LINE_ITEM_INCLUDE } };
+const PAYMENT_INCLUDE = { lineItems: { include: LINE_ITEM_INCLUDE } };
 
-/** The third pipeline stage: pays the employer/W2 vendor for consultants'
+/** The third pipeline stage: pays the employer/W2 company for consultants'
  *  hours already billed to the client. Structurally identical to
  *  C2CInvoicesService.generate, but pulls from INVOICED (not APPROVED)
  *  timesheets that don't yet have a payment line item — a consultant's
  *  hours must be invoiced to the client before we pay their employer, and
  *  a timesheet's "already paid" state is simply whether a
- *  C2CPaymentLineItem references it (no extra status needed). */
+ *  C2CPaymentLineItem references it (no extra status needed).
+ *
+ *  The employer isn't a managed record (C2CConsultant.employerName is free
+ *  text), so payments group by matching that exact text — not an FK —
+ *  which is also why the unique period constraint is scoped per company. */
 @Injectable()
 export class C2CPaymentsService {
   constructor(private prisma: PrismaService, private auditService: AuditService) {}
 
-  async list(companyId: string, q: { vendorId?: string; status?: string; periodStart?: string; page?: number; pageSize?: number }) {
+  async list(companyId: string, q: { employerName?: string; status?: string; periodStart?: string; page?: number; pageSize?: number }) {
     const { page = 1, pageSize = 20 } = q;
     const where: Prisma.C2CPaymentWhereInput = {
       companyId,
-      ...(q.vendorId ? { vendorId: q.vendorId } : {}),
+      ...(q.employerName ? { employerName: q.employerName } : {}),
       ...(q.status ? { status: q.status as any } : {}),
       ...(q.periodStart ? { periodStart: resolveMonthPeriod(q.periodStart).periodStart } : {}),
     };
@@ -47,26 +50,25 @@ export class C2CPaymentsService {
   }
 
   async generate(companyId: string, actorId: string, dto: GenerateC2CPaymentDto) {
-    const vendor = await this.assertVendor(companyId, dto.vendorId);
     const { periodStart, periodEnd, label } = resolveMonthPeriod(dto.periodStart);
 
     const payable = await this.prisma.client.c2CTimesheet.findMany({
       where: {
         companyId, periodStart, periodEnd, status: "INVOICED",
-        consultant: { employerVendorId: dto.vendorId },
+        consultant: { employerName: dto.employerName },
         paymentLineItem: null,
       },
       include: { consultant: { select: CONSULTANT_SELECT } },
     });
     if (payable.length === 0) {
-      throw new BadRequestException(`No invoiced-but-unpaid timesheets found for ${vendor.name} in ${label}.`);
+      throw new BadRequestException(`No invoiced-but-unpaid timesheets found for ${dto.employerName} in ${label}.`);
     }
 
     const existing = await this.prisma.client.c2CPayment.findUnique({
-      where: { vendorId_periodStart_periodEnd: { vendorId: dto.vendorId, periodStart, periodEnd } },
+      where: { companyId_employerName_periodStart_periodEnd: { companyId, employerName: dto.employerName, periodStart, periodEnd } },
     });
     if (existing && existing.status !== "DRAFT") {
-      throw new ConflictException(`The ${label} payment for ${vendor.name} has already been ${existing.status.toLowerCase()} — it can't be extended.`);
+      throw new ConflictException(`The ${label} payment for ${dto.employerName} has already been ${existing.status.toLowerCase()} — it can't be extended.`);
     }
 
     const lineItemsData = payable.map((ts) => {
@@ -81,7 +83,7 @@ export class C2CPaymentsService {
         ? await tx.c2CPayment.update({ where: { id: existing.id }, data: { totalAmount: { increment: addedAmount } } })
         : await tx.c2CPayment.create({
             data: {
-              companyId, vendorId: dto.vendorId, periodStart, periodEnd,
+              companyId, employerName: dto.employerName, periodStart, periodEnd,
               paymentNumber: await this.nextPaymentNumber(companyId),
               paymentDate: new Date(), totalAmount: addedAmount, status: "DRAFT",
             },
@@ -93,7 +95,7 @@ export class C2CPaymentsService {
     });
 
     await this.log(companyId, actorId, existing ? "Extended" : "Generated",
-      `${existing ? "extended" : "generated"} ${existing ? "" : "draft "}payment ${payment.paymentNumber} for ${vendor.name} (${label}, ${payable.length} timesheet(s))`);
+      `${existing ? "extended" : "generated"} ${existing ? "" : "draft "}payment ${payment.paymentNumber} for ${dto.employerName} (${label}, ${payable.length} timesheet(s))`);
     return payment;
   }
 
@@ -151,20 +153,20 @@ export class C2CPaymentsService {
   async historyByConsultant(companyId: string, consultantId: string) {
     const lineItems = await this.prisma.client.c2CPaymentLineItem.findMany({
       where: { consultantId, payment: { companyId } },
-      include: { payment: { include: { vendor: { select: VENDOR_SELECT } } } },
+      include: { payment: true },
       orderBy: { payment: { paymentDate: "desc" } },
     });
     return lineItems.map((li) => ({
       paymentId: li.payment.id, paymentNumber: li.payment.paymentNumber, paymentDate: li.payment.paymentDate,
       periodStart: li.payment.periodStart, periodEnd: li.payment.periodEnd,
-      status: li.payment.status, vendor: li.payment.vendor,
+      status: li.payment.status, employerName: li.payment.employerName,
       hoursWorked: li.hoursWorked, rate: li.rate, subtotal: li.subtotal,
     }));
   }
 
-  async historyByVendor(companyId: string, vendorId: string) {
+  async historyByEmployer(companyId: string, employerName: string) {
     return this.prisma.client.c2CPayment.findMany({
-      where: { companyId, vendorId },
+      where: { companyId, employerName },
       orderBy: { paymentDate: "desc" },
       include: PAYMENT_INCLUDE,
     });
@@ -179,12 +181,6 @@ export class C2CPaymentsService {
     const record = await this.prisma.client.c2CPayment.findFirst({ where: { id, companyId } });
     if (!record) throw new NotFoundException("Payment not found.");
     return record;
-  }
-
-  private async assertVendor(companyId: string, vendorId: string) {
-    const vendor = await this.prisma.client.vendor.findFirst({ where: { id: vendorId, companyId } });
-    if (!vendor) throw new NotFoundException("Employer / W2 company (vendor) not found.");
-    return vendor;
   }
 
   private log(companyId: string, userId: string, action: string, details: string) {

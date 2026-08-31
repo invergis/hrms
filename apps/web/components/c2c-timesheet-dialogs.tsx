@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { DialogShell, Field, formInput } from "@/components/ui";
-import { useClients } from "@/hooks/use-bench-partners";
+import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 import { useC2CConsultants } from "@/hooks/use-c2c-consultants";
 import type { C2CTimesheet } from "@/hooks/use-c2c-timesheets";
 
@@ -24,7 +24,7 @@ export function C2CTimesheetDialog({
   error?: (Error & { existingTimesheetId?: string }) | undefined;
 }) {
   const isEdit = !!timesheet;
-  const { data: clientsData } = useClients({ pageSize: 100 });
+  const { data: clientsData } = useC2CVendors({ pageSize: 100 });
   const clients = clientsData?.items ?? [];
   const { data: consultantsData } = useC2CConsultants({ pageSize: 200 });
   const consultants = consultantsData?.items ?? [];

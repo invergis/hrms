@@ -16,7 +16,7 @@ export interface C2CDashboard {
 
 export interface C2CDashboardFilters {
   clientId?: string;
-  employerVendorId?: string;
+  employerName?: string;
   project?: string;
   status?: string;
   dateFrom?: string;

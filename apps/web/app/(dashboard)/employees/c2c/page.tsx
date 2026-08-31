@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { EmployeesTabs } from "@/components/employees-tabs";
-import { useVendors, useClients } from "@/hooks/use-bench-partners";
+import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 import { useC2CConsultants, useDeleteC2CConsultant, useC2CConsultantFacets, type C2CConsultantListItem } from "@/hooks/use-c2c-consultants";
 import { useC2CDashboard } from "@/hooks/use-c2c-analytics";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
@@ -21,7 +21,7 @@ const PAGE_SIZE = 12;
 export default function C2CEmployeesPage() {
   const [search, setSearch] = useState("");
   const [clientId, setClientId] = useState("");
-  const [employerVendorId, setEmployerVendorId] = useState("");
+  const [employerName, setEmployerName] = useState("");
   const [project, setProject] = useState("");
   const [status, setStatus] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -31,13 +31,12 @@ export default function C2CEmployeesPage() {
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<C2CConsultantListItem | null>(null);
 
-  const { data: vendors } = useVendors({ pageSize: 200, status: "ACTIVE" });
-  const { data: clients } = useClients({ pageSize: 200, status: "ACTIVE" });
+  const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
   const { data: facets } = useC2CConsultantFacets();
   const { data, isLoading } = useC2CConsultants({
-    search, clientId, employerVendorId, project, status, sortBy, sortDir, page, pageSize: PAGE_SIZE,
+    search, clientId, employerName, project, status, sortBy, sortDir, page, pageSize: PAGE_SIZE,
   });
-  const { data: dashboard } = useC2CDashboard({ clientId, employerVendorId, project, status, dateFrom, dateTo });
+  const { data: dashboard } = useC2CDashboard({ clientId, employerName, project, status, dateFrom, dateTo });
   const deleteConsultant = useDeleteC2CConsultant();
 
   const items = data?.items ?? [];
@@ -49,7 +48,7 @@ export default function C2CEmployeesPage() {
   }
 
   function resetFilters() {
-    setSearch(""); setClientId(""); setEmployerVendorId(""); setProject(""); setStatus(""); setDateFrom(""); setDateTo(""); setPage(1);
+    setSearch(""); setClientId(""); setEmployerName(""); setProject(""); setStatus(""); setDateFrom(""); setDateTo(""); setPage(1);
   }
 
   return (
@@ -62,6 +61,7 @@ export default function C2CEmployeesPage() {
         actions={
           <>
             <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
+            <Link href="/employees/c2c/vendors" className="btn-secondary">Clients</Link>
             <Link href="/employees/c2c/timesheets" className="btn-secondary">Timesheets</Link>
             <Link href="/employees/c2c/invoices" className="btn-secondary">Invoices</Link>
             <Link href="/employees/c2c/payments" className="btn-secondary">Payments</Link>
@@ -114,9 +114,9 @@ export default function C2CEmployeesPage() {
               <option value="">All clients</option>
               {clients?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <select value={employerVendorId} onChange={(e) => { setEmployerVendorId(e.target.value); setPage(1); }} className="input min-w-[170px]">
+            <select value={employerName} onChange={(e) => { setEmployerName(e.target.value); setPage(1); }} className="input min-w-[170px]">
               <option value="">All employers</option>
-              {vendors?.items.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              {facets?.employerNames.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
             <select value={project} onChange={(e) => { setProject(e.target.value); setPage(1); }} className="input min-w-[140px]">
               <option value="">All projects</option>
@@ -160,7 +160,7 @@ export default function C2CEmployeesPage() {
                         <Avatar initials={c.initials} />{c.name}
                       </Link>
                     </td>
-                    <td>{c.employerVendor.name}</td>
+                    <td>{c.employerName}</td>
                     <td>{c.client.name}</td>
                     <td className="text-[12px] text-muted">{c.project || "—"}</td>
                     <td>{money(Number(c.billingRate))}/hr</td>

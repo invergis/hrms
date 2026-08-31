@@ -4,10 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 import type { C2CTimesheetConsultant } from "./use-c2c-timesheets";
 
-export interface C2CPaymentVendor {
-  id: string; name: string; vendorCode: string; contactName?: string | null; email?: string | null;
-}
-
 export interface C2CPaymentLineItem {
   id: string; consultantId: string; timesheetId: string;
   hoursWorked: string | number; rate: string | number; subtotal: string | number;
@@ -25,19 +21,20 @@ function toPeriod(periodStart: string, periodEnd: string): C2CPaymentPeriod {
   return { start: periodStart, end: periodEnd, label };
 }
 
+// The employer isn't a managed record (free text, see C2CConsultant.employerName)
+// so payments carry the name directly rather than a vendor relation.
 export interface C2CPayment {
-  id: string; vendorId: string; paymentNumber: string; paymentDate: string;
+  id: string; employerName: string; paymentNumber: string; paymentDate: string;
   periodStart: string; periodEnd: string;
   totalAmount: string | number; status: C2CPaymentStatus;
   sentDate?: string | null; paidDate?: string | null; notes?: string | null;
-  vendor: C2CPaymentVendor;
   lineItems: C2CPaymentLineItem[];
 }
 
 export interface C2CConsultantPaymentHistoryRow {
   paymentId: string; paymentNumber: string; paymentDate: string;
   periodStart: string; periodEnd: string;
-  status: C2CPaymentStatus; vendor: C2CPaymentVendor;
+  status: C2CPaymentStatus; employerName: string;
   hoursWorked: string | number; rate: string | number; subtotal: string | number;
 }
 
@@ -78,7 +75,7 @@ export function useC2CPaymentHistoryByConsultant(consultantId?: string) {
 export function useGenerateC2CPayment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { vendorId: string; periodStart: string }) => apiFetchClient.post<C2CPayment>("/api/c2c/payments/generate", data),
+    mutationFn: (data: { employerName: string; periodStart: string }) => apiFetchClient.post<C2CPayment>("/api/c2c/payments/generate", data),
     onSuccess: () => invalidate(qc),
   });
 }

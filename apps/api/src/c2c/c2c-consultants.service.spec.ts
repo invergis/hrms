@@ -34,8 +34,7 @@ describe("C2CConsultantsService", () => {
         c2CTimesheet: { count: jest.fn().mockResolvedValue(0) },
         c2CInvoiceLineItem: { count: jest.fn().mockResolvedValue(0) },
         c2CPaymentLineItem: { count: jest.fn().mockResolvedValue(0) },
-        vendor: { findFirst: jest.fn().mockResolvedValue({ id: "ven-1" }) },
-        client: { findFirst: jest.fn().mockResolvedValue({ id: "cli-1" }) },
+        c2CVendor: { findFirst: jest.fn().mockResolvedValue({ id: "cli-1" }) },
       },
     };
 

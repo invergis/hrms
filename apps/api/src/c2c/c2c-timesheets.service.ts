@@ -8,7 +8,7 @@ import { resolveMonthPeriod } from "../employees/timesheet-period.util";
 import { C2CTimesheet, Prisma } from "@prisma/client";
 
 const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode: true, billingRate: true, payRate: true };
-const CLIENT_SELECT = { id: true, name: true, clientCode: true };
+const CLIENT_SELECT = { id: true, name: true, vendorCode: true };
 const TIMESHEET_INCLUDE = {
   consultant: { select: CONSULTANT_SELECT },
   client: { select: CLIENT_SELECT },
@@ -248,7 +248,7 @@ export class C2CTimesheetsService {
   }
 
   private async assertClient(companyId: string, clientId: string) {
-    const client = await this.prisma.client.client.findFirst({ where: { id: clientId, companyId } });
+    const client = await this.prisma.client.c2CVendor.findFirst({ where: { id: clientId, companyId } });
     if (!client) throw new NotFoundException("Client not found.");
     return client;
   }
