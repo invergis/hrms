@@ -20,7 +20,7 @@ pnpm dev
 
 - Web: http://localhost:3000 (redirects to `/login`)
 - API + Swagger docs: http://localhost:4000/api/docs
-- Seeded login: `david.adams@invergis.com` / `ChangeMe!123`
+- Seeded login: `admin@invergistech.com` / `Invergis@hrms`
 
 ## What's built so far
 

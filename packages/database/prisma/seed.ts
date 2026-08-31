@@ -128,12 +128,12 @@ async function main() {
   }
 
   // ---- Admin user (currentUser = {name:'David Adams', role:'Administrator'}) ----
-  const passwordHash = await bcrypt.hash("ChangeMe!123", 12);
+  const passwordHash = await bcrypt.hash("Invergis@hrms", 12);
   const adminUser = await prisma.user.create({
     data: {
       companyId: company.id,
       name: "David Adams",
-      email: "david.adams@invergis.com",
+      email: "admin@invergistech.com",
       passwordHash,
       roleId: roleIdByKey["ROLE-01"],
     },
@@ -396,7 +396,7 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log(`Admin login: ${adminUser.email} / ChangeMe!123 (change on first login)`);
+  console.log(`Admin login: ${adminUser.email} / Invergis@hrms (change on first login)`);
 }
 
 main()

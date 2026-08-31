@@ -24,7 +24,7 @@ describe("Bench Sales — Vendors & Clients (e2e)", () => {
 
     const loginRes = await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "david.adams@invergis.com", password: "ChangeMe!123" })
+      .send({ email: "admin@invergistech.com", password: "Invergis@hrms" })
       .expect(201);
     token = loginRes.body.accessToken;
   });

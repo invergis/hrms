@@ -93,7 +93,7 @@ The seed script creates the company, roles, permissions, and an admin login. Run
 DATABASE_URL="<production url>" pnpm db:seed
 ```
 
-Then **log in and change the password immediately** — the seeded one (`ChangeMe!123`) is in this repo's git history.
+Then **log in and change the password immediately** — the seeded one (`Invergis@hrms`) is in this repo's git history.
 
 ---
 
