@@ -8,6 +8,7 @@ import {
 } from "@/hooks/use-employees";
 import { useEmployeeSummary } from "@/hooks/use-employees";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
+import { EmployeesTabs } from "@/components/employees-tabs";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow } from "@/components/ui";
 import { IconUsers, IconUser, IconArrowLeft, IconPlus, IconDownload } from "@/components/icons";
 
@@ -64,6 +65,7 @@ export default function EmployeesPage() {
 
   return (
     <div>
+      <EmployeesTabs />
       <PageHeader
         title="Employees"
         subtitle="Manage your employee directory and review individual profitability."

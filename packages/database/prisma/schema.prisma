@@ -65,6 +65,10 @@ model Company {
   timesheets        Timesheet[]
   invoices          Invoice[]
   payrollImports    PayrollImport[]
+  c2cConsultants    C2CConsultant[]
+  c2cTimesheets     C2CTimesheet[]
+  c2cInvoices       C2CInvoice[]
+  c2cPayments       C2CPayment[]
 
   @@map("companies")
 }
@@ -895,12 +899,14 @@ model Vendor {
   updatedAt DateTime @updatedAt
 
   requirements       Requirement[]
-  submissions        Submission[]  @relation("SubmissionVendor")
-  primeSubmissions   Submission[]  @relation("SubmissionPrimeVendor")
+  submissions        Submission[]    @relation("SubmissionVendor")
+  primeSubmissions   Submission[]    @relation("SubmissionPrimeVendor")
   interviews         Interview[]
-  consultantsCurrent Consultant[]  @relation("ConsultantCurrentVendor")
+  consultantsCurrent Consultant[]    @relation("ConsultantCurrentVendor")
   timesheets         Timesheet[]
   invoices           Invoice[]
+  c2cConsultants     C2CConsultant[] @relation("C2CConsultantEmployer")
+  c2cPayments        C2CPayment[]
 
   @@unique([companyId, vendorCode])
   @@index([companyId, status])
@@ -1064,11 +1070,229 @@ model Client {
   requirements       Requirement[]
   submissions        Submission[]
   interviews         Interview[]
-  consultantsCurrent Consultant[]  @relation("ConsultantCurrentClient")
+  consultantsCurrent Consultant[]    @relation("ConsultantCurrentClient")
+  c2cConsultants     C2CConsultant[] @relation("C2CConsultantClient")
+  c2cTimesheets      C2CTimesheet[]
+  c2cInvoices        C2CInvoice[]
 
   @@unique([companyId, clientCode])
   @@index([companyId, status])
   @@map("clients")
+}
+
+// ---------------------------------------------------------------------------
+// C2C consultants — people who work our client projects but are employed
+// and paid by another company (the "Employer/W2 Company"). Kept fully
+// separate from Employee/PayrollRecord: we never run their payroll. Instead
+// we bill the Client for their hours (C2CTimesheet -> C2CInvoice) and
+// separately pay the Employer/W2 Company (C2CPayment). Both are generated
+// from the same underlying timesheets, which is what keeps revenue and cost
+// traceable back to actual hours worked. A timesheet's "paid" state is
+// derived from whether a C2CPaymentLineItem references it — there is no
+// separate status for that, mirroring how "invoiced" is the terminal
+// C2CTimesheetStatus.
+// ---------------------------------------------------------------------------
+
+enum C2CStatus {
+  ACTIVE
+  INACTIVE
+  COMPLETED
+}
+
+model C2CConsultant {
+  id               String    @id @default(cuid())
+  companyId        String
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  consultantCode   String // e.g. C2C-1001
+  name             String
+  initials         String
+  email            String?
+  phone            String?
+  employerVendorId String
+  employerVendor   Vendor    @relation("C2CConsultantEmployer", fields: [employerVendorId], references: [id])
+  clientId         String
+  client           Client    @relation("C2CConsultantClient", fields: [clientId], references: [id])
+  project          String?
+  startDate        DateTime
+  endDate          DateTime?
+  billingRate      Decimal   @db.Decimal(10, 2) // rate billed to the client
+  payRate          Decimal   @db.Decimal(10, 2) // rate paid to the employer/W2 company
+  paymentTerms     String?   @default("Net 30")
+  status           C2CStatus @default(ACTIVE)
+  notes            String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  timesheets       C2CTimesheet[]
+  invoiceLineItems C2CInvoiceLineItem[]
+  paymentLineItems C2CPaymentLineItem[]
+
+  @@unique([companyId, consultantCode])
+  @@index([companyId, status])
+  @@map("c2c_consultants")
+}
+
+enum C2CTimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  INVOICED
+}
+
+model C2CTimesheet {
+  id            String             @id @default(cuid())
+  companyId     String
+  company       Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  consultantId  String
+  consultant    C2CConsultant      @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  periodStart   DateTime           @db.Date
+  periodEnd     DateTime           @db.Date
+  label         String
+  totalHours    Decimal            @db.Decimal(6, 2)
+  notes         String?
+  status        C2CTimesheetStatus @default(DRAFT)
+  submittedAt   DateTime?
+  submittedById String?
+  approvedAt    DateTime?
+  approvedById  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entries         C2CTimesheetEntry[]
+  invoiceLineItem C2CInvoiceLineItem?
+  paymentLineItem C2CPaymentLineItem?
+
+  @@unique([consultantId, clientId, periodStart, periodEnd])
+  @@index([companyId, status])
+  @@index([clientId, periodStart])
+  @@map("c2c_timesheets")
+}
+
+model C2CTimesheetEntry {
+  id          String       @id @default(cuid())
+  timesheetId String
+  timesheet   C2CTimesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  workDate    DateTime     @db.Date
+  hours       Decimal      @db.Decimal(6, 2)
+  notes       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([timesheetId, workDate])
+  @@index([timesheetId])
+  @@map("c2c_timesheet_entries")
+}
+
+enum C2CInvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+}
+
+model C2CInvoice {
+  id            String           @id @default(cuid())
+  companyId     String
+  company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  periodStart   DateTime         @db.Date
+  periodEnd     DateTime         @db.Date
+  invoiceNumber String // e.g. C2C-INV-1001
+  invoiceDate   DateTime
+  totalAmount   Decimal          @db.Decimal(12, 2)
+  status        C2CInvoiceStatus @default(DRAFT)
+  sentDate      DateTime?
+  paidDate      DateTime?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lineItems C2CInvoiceLineItem[]
+
+  @@unique([clientId, periodStart, periodEnd])
+  @@index([companyId])
+  @@index([clientId])
+  @@index([status])
+  @@map("c2c_invoices")
+}
+
+model C2CInvoiceLineItem {
+  id           String        @id @default(cuid())
+  invoiceId    String
+  invoice      C2CInvoice    @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  consultantId String
+  consultant   C2CConsultant @relation(fields: [consultantId], references: [id])
+  timesheetId  String        @unique
+  timesheet    C2CTimesheet  @relation(fields: [timesheetId], references: [id])
+  hoursWorked  Decimal       @db.Decimal(8, 2)
+  rate         Decimal       @db.Decimal(10, 2)
+  subtotal     Decimal       @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@index([consultantId])
+  @@map("c2c_invoice_line_items")
+}
+
+enum C2CPaymentStatus {
+  DRAFT
+  SENT
+  PAID
+}
+
+model C2CPayment {
+  id            String           @id @default(cuid())
+  companyId     String
+  company       Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorId      String
+  vendor        Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  periodStart   DateTime         @db.Date
+  periodEnd     DateTime         @db.Date
+  paymentNumber String // e.g. PMT-1001
+  paymentDate   DateTime
+  totalAmount   Decimal          @db.Decimal(12, 2)
+  status        C2CPaymentStatus @default(DRAFT)
+  sentDate      DateTime?
+  paidDate      DateTime?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lineItems C2CPaymentLineItem[]
+
+  @@unique([vendorId, periodStart, periodEnd])
+  @@index([companyId])
+  @@index([vendorId])
+  @@index([status])
+  @@map("c2c_payments")
+}
+
+model C2CPaymentLineItem {
+  id           String        @id @default(cuid())
+  paymentId    String
+  payment      C2CPayment    @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  consultantId String
+  consultant   C2CConsultant @relation(fields: [consultantId], references: [id])
+  timesheetId  String        @unique
+  timesheet    C2CTimesheet  @relation(fields: [timesheetId], references: [id])
+  hoursWorked  Decimal       @db.Decimal(8, 2)
+  rate         Decimal       @db.Decimal(10, 2)
+  subtotal     Decimal       @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([paymentId])
+  @@index([consultantId])
+  @@map("c2c_payment_line_items")
 }
 
 // ------------------------------ Requirements ------------------------------

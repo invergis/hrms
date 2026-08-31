@@ -12,6 +12,7 @@ import { UsersModule } from "./users/users.module";
 import { AuditModule } from "./audit/audit.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { EmployeesModule } from "./employees/employees.module";
+import { C2CModule } from "./c2c/c2c.module";
 import { PayrollModule } from "./payroll/payroll.module";
 import { ExpensesModule } from "./expenses/expenses.module";
 import { RevenueModule } from "./revenue/revenue.module";
@@ -37,6 +38,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     AuditModule,
     DashboardModule,
     EmployeesModule,
+    C2CModule,
     PayrollModule,
     ExpensesModule,
     RevenueModule,
