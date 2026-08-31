@@ -15,14 +15,13 @@ export interface C2CDashboardFilters {
 export class C2CAnalyticsService {
   constructor(private prisma: PrismaService) {}
 
-  /** Total C2C Consultants / Active C2C / Total Billable Hours / Client
-   *  Revenue / C2C Cost / Gross Profit for the C2C dashboard cards.
+  /** Total C2C Consultants / Active C2C / Client Revenue / C2C Cost / Gross
+   *  Profit / Pending Payment for the C2C dashboard cards.
    *
-   *  Hours/Revenue/Cost are all tied to the same filtered set of
-   *  timesheets (by period date range), so the three numbers can never
-   *  drift out of sync with each other — mirrors how BenchAnalyticsService
-   *  loads everything up front rather than issuing separate aggregate
-   *  queries per card. */
+   *  Revenue/Cost are tied to the same filtered set of timesheets (by
+   *  period date range), so the numbers can never drift out of sync with
+   *  each other — mirrors how BenchAnalyticsService loads everything up
+   *  front rather than issuing separate aggregate queries per card. */
   async dashboard(companyId: string, filters: C2CDashboardFilters) {
     const consultantWhere: Prisma.C2CConsultantWhereInput = {
       companyId,
@@ -45,26 +44,33 @@ export class C2CAnalyticsService {
         consultantId: { in: consultantIds },
         ...(dateFrom || dateTo ? { periodStart: { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) } } : {}),
       },
-      select: { id: true, totalHours: true },
+      select: { id: true },
     });
     const timesheetIds = timesheets.map((t) => t.id);
 
     const [invoiceLineItems, paymentLineItems] = await Promise.all([
       this.prisma.client.c2CInvoiceLineItem.findMany({ where: { timesheetId: { in: timesheetIds } }, select: { subtotal: true } }),
-      this.prisma.client.c2CPaymentLineItem.findMany({ where: { timesheetId: { in: timesheetIds } }, select: { subtotal: true } }),
+      this.prisma.client.c2CPaymentLineItem.findMany({
+        where: { timesheetId: { in: timesheetIds } },
+        select: { subtotal: true, payment: { select: { status: true } } },
+      }),
     ]);
 
-    const totalBillableHours = timesheets.reduce((s, t) => s + Number(t.totalHours), 0);
     const clientRevenue = invoiceLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
     const c2cCost = paymentLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
+    // Money owed to employer vendors that hasn't actually gone out yet —
+    // any payment still Draft or Sent, not yet marked Paid.
+    const pendingPayment = paymentLineItems
+      .filter((li) => li.payment.status !== "PAID")
+      .reduce((s, li) => s + Number(li.subtotal), 0);
 
     return {
       totalConsultants: consultants.length,
       activeConsultants: consultants.filter((c) => c.status === "ACTIVE").length,
-      totalBillableHours,
       clientRevenue,
       c2cCost,
       grossProfit: clientRevenue - c2cCost,
+      pendingPayment,
     };
   }
 }

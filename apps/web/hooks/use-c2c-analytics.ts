@@ -6,10 +6,10 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 export interface C2CDashboard {
   totalConsultants: number;
   activeConsultants: number;
-  totalBillableHours: number;
   clientRevenue: number;
   c2cCost: number;
   grossProfit: number;
+  pendingPayment: number;
 }
 
 export interface C2CDashboardFilters {

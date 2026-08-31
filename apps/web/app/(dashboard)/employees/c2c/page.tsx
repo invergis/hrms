@@ -7,7 +7,7 @@ import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useC2CConsultants, useDeleteC2CConsultant, useC2CConsultantFacets, type C2CConsultantListItem } from "@/hooks/use-c2c-consultants";
 import { useC2CDashboard } from "@/hooks/use-c2c-analytics";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
-import { IconUsers, IconUser, IconCalendar, IconChart, IconWallet, IconTrendingUp, IconArrowLeft, IconPlus } from "@/components/icons";
+import { IconUsers, IconUser, IconClipboard, IconChart, IconWallet, IconTrendingUp, IconArrowLeft, IconPlus } from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -77,10 +77,6 @@ export default function C2CEmployeesPage() {
           value={dashboard?.activeConsultants ?? "…"} note="Currently engaged" good
         />
         <Metric
-          label="Total billable hours" tone="purple" icon={<IconCalendar size={20} />}
-          value={dashboard ? dashboard.totalBillableHours.toLocaleString() : "…"}
-        />
-        <Metric
           label="Client revenue" tone="blue" icon={<IconChart size={20} />}
           value={dashboard ? money(dashboard.clientRevenue) : "…"}
         />
@@ -91,6 +87,10 @@ export default function C2CEmployeesPage() {
         <Metric
           label="Gross profit" tone="purple" icon={<IconTrendingUp size={20} />}
           value={dashboard ? money(dashboard.grossProfit) : "…"} good={dashboard ? dashboard.grossProfit >= 0 : undefined}
+        />
+        <Metric
+          label="Pending payment" tone="red" icon={<IconClipboard size={20} />}
+          value={dashboard ? money(dashboard.pendingPayment) : "…"} note="Owed to employer vendors, not yet paid"
         />
       </section>
 
