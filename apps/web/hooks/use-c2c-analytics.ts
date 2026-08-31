@@ -9,6 +9,8 @@ export interface C2CDashboard {
   clientRevenue: number;
   c2cCost: number;
   grossProfit: number;
+  receivedPayment: number;
+  sentPayment: number;
   pendingPayment: number;
 }
 

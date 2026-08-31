@@ -7,7 +7,10 @@ import { useVendors, useClients } from "@/hooks/use-bench-partners";
 import { useC2CConsultants, useDeleteC2CConsultant, useC2CConsultantFacets, type C2CConsultantListItem } from "@/hooks/use-c2c-consultants";
 import { useC2CDashboard } from "@/hooks/use-c2c-analytics";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow, ConfirmDialog } from "@/components/ui";
-import { IconUsers, IconUser, IconClipboard, IconChart, IconWallet, IconTrendingUp, IconArrowLeft, IconPlus } from "@/components/icons";
+import {
+  IconUsers, IconUser, IconClipboard, IconChart, IconWallet, IconTrendingUp,
+  IconDownload, IconUpload, IconArrowLeft, IconPlus,
+} from "@/components/icons";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
@@ -67,7 +70,7 @@ export default function C2CEmployeesPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="Total C2C consultants" tone="blue" icon={<IconUsers size={20} />}
           value={dashboard?.totalConsultants ?? "…"}
@@ -81,16 +84,24 @@ export default function C2CEmployeesPage() {
           value={dashboard ? money(dashboard.clientRevenue) : "…"}
         />
         <Metric
+          label="Received payment" tone="green" icon={<IconDownload size={20} />}
+          value={dashboard ? money(dashboard.receivedPayment) : "…"} note="Collected from clients" good
+        />
+        <Metric
           label="C2C cost" tone="amber" icon={<IconWallet size={20} />}
           value={dashboard ? money(dashboard.c2cCost) : "…"}
         />
         <Metric
-          label="Gross profit" tone="purple" icon={<IconTrendingUp size={20} />}
-          value={dashboard ? money(dashboard.grossProfit) : "…"} good={dashboard ? dashboard.grossProfit >= 0 : undefined}
+          label="Sent payment" tone="blue" icon={<IconUpload size={20} />}
+          value={dashboard ? money(dashboard.sentPayment) : "…"} note="Paid to employer vendors"
         />
         <Metric
           label="Pending payment" tone="red" icon={<IconClipboard size={20} />}
           value={dashboard ? money(dashboard.pendingPayment) : "…"} note="Owed to employer vendors, not yet paid"
+        />
+        <Metric
+          label="Gross profit" tone="purple" icon={<IconTrendingUp size={20} />}
+          value={dashboard ? money(dashboard.grossProfit) : "…"} good={dashboard ? dashboard.grossProfit >= 0 : undefined}
         />
       </section>
 

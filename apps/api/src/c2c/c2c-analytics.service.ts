@@ -49,7 +49,10 @@ export class C2CAnalyticsService {
     const timesheetIds = timesheets.map((t) => t.id);
 
     const [invoiceLineItems, paymentLineItems] = await Promise.all([
-      this.prisma.client.c2CInvoiceLineItem.findMany({ where: { timesheetId: { in: timesheetIds } }, select: { subtotal: true } }),
+      this.prisma.client.c2CInvoiceLineItem.findMany({
+        where: { timesheetId: { in: timesheetIds } },
+        select: { subtotal: true, invoice: { select: { status: true } } },
+      }),
       this.prisma.client.c2CPaymentLineItem.findMany({
         where: { timesheetId: { in: timesheetIds } },
         select: { subtotal: true, payment: { select: { status: true } } },
@@ -58,8 +61,15 @@ export class C2CAnalyticsService {
 
     const clientRevenue = invoiceLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
     const c2cCost = paymentLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
-    // Money owed to employer vendors that hasn't actually gone out yet —
-    // any payment still Draft or Sent, not yet marked Paid.
+    // Actually collected from the client — invoice marked Paid — vs. money
+    // owed to employer vendors that hasn't gone out yet (payment still
+    // Draft or Sent) and money that has (payment marked Paid).
+    const receivedPayment = invoiceLineItems
+      .filter((li) => li.invoice.status === "PAID")
+      .reduce((s, li) => s + Number(li.subtotal), 0);
+    const sentPayment = paymentLineItems
+      .filter((li) => li.payment.status === "PAID")
+      .reduce((s, li) => s + Number(li.subtotal), 0);
     const pendingPayment = paymentLineItems
       .filter((li) => li.payment.status !== "PAID")
       .reduce((s, li) => s + Number(li.subtotal), 0);
@@ -70,6 +80,8 @@ export class C2CAnalyticsService {
       clientRevenue,
       c2cCost,
       grossProfit: clientRevenue - c2cCost,
+      receivedPayment,
+      sentPayment,
       pendingPayment,
     };
   }
