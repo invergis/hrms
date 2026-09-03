@@ -1,0 +1,646 @@
+<?php
+/**
+ * Starter content importer.
+ *
+ * Turns the bundled defaults into real, editable database records: every
+ * service and industry becomes a post, the site structure becomes pages, and
+ * the navigation menus are built and assigned. It runs once on activation and
+ * can be re-run from Appearance → Theme Setup; it never overwrites a record
+ * that already exists, so re-running is safe.
+ *
+ * @package Invergis
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Run the import on first activation.
+ */
+function invergis_maybe_seed() {
+	if ( get_option( 'invergis_seeded' ) ) {
+		return;
+	}
+
+	invergis_seed_content();
+	update_option( 'invergis_seeded', INVERGIS_VERSION );
+}
+add_action( 'after_switch_theme', 'invergis_maybe_seed', 20 );
+
+/**
+ * Import services, industries, pages, sample insights and menus.
+ *
+ * @return array<string,int> Counts of what was created.
+ */
+function invergis_seed_content() {
+	$created = array(
+		'services'   => 0,
+		'industries' => 0,
+		'pages'      => 0,
+		'insights'   => 0,
+		'jobs'       => 0,
+		'menus'      => 0,
+	);
+
+	invergis_register_post_types();
+	invergis_register_taxonomies();
+
+	$created['services']   = invergis_seed_records( 'service', invergis_default_services() );
+	$created['industries'] = invergis_seed_records( 'industry', invergis_default_industries() );
+	$created['pages']      = invergis_seed_pages();
+	$created['insights']   = invergis_seed_insights();
+	$created['jobs']       = invergis_seed_jobs();
+	$created['menus']      = invergis_seed_menus();
+
+	invergis_seed_options();
+
+	flush_rewrite_rules();
+
+	return $created;
+}
+
+/**
+ * Create posts for a set of bundled records.
+ *
+ * @param string $post_type Post type name.
+ * @param array  $records   Bundled records keyed by slug.
+ * @return int Number created.
+ */
+function invergis_seed_records( $post_type, $records ) {
+	$count = 0;
+	$order = 0;
+
+	foreach ( $records as $slug => $record ) {
+		++$order;
+
+		if ( get_page_by_path( $slug, OBJECT, $post_type ) ) {
+			continue;
+		}
+
+		$content = '';
+		if ( ! empty( $record['overview'] ) ) {
+			$content = "<!-- wp:paragraph -->\n<p>" . esc_html( $record['overview'] ) . "</p>\n<!-- /wp:paragraph -->";
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => $post_type,
+				'post_status'  => 'publish',
+				'post_title'   => $record['title'],
+				'post_name'    => $slug,
+				'post_excerpt' => isset( $record['excerpt'] ) ? $record['excerpt'] : '',
+				'post_content' => $content,
+				'menu_order'   => $order,
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+
+		$meta = array(
+			'_invergis_menu_title'   => isset( $record['menu_title'] ) ? $record['menu_title'] : '',
+			'_invergis_icon'         => isset( $record['icon'] ) ? $record['icon'] : '',
+			'_invergis_tagline'      => isset( $record['tagline'] ) ? $record['tagline'] : '',
+			'_invergis_overview'     => isset( $record['overview'] ) ? $record['overview'] : '',
+			'_invergis_capabilities' => isset( $record['capabilities'] ) ? implode( "\n", $record['capabilities'] ) : '',
+			'_invergis_tech'         => isset( $record['tech'] ) ? implode( "\n", $record['tech'] ) : '',
+			'_invergis_challenges'   => isset( $record['challenges'] ) ? implode( "\n", $record['challenges'] ) : '',
+			'_invergis_use_cases'    => isset( $record['use_cases'] ) ? implode( "\n", $record['use_cases'] ) : '',
+			'_invergis_featured'     => ! empty( $record['featured'] ) ? '1' : '',
+		);
+
+		foreach ( array( 'benefits', 'solutions' ) as $key ) {
+			if ( empty( $record[ $key ] ) ) {
+				continue;
+			}
+
+			$lines = array();
+			foreach ( $record[ $key ] as $pair ) {
+				$lines[] = $pair['title'] . ' | ' . $pair['text'];
+			}
+
+			$meta[ '_invergis_' . $key ] = implode( "\n", $lines );
+		}
+
+		foreach ( $meta as $meta_key => $meta_value ) {
+			if ( '' !== $meta_value ) {
+				update_post_meta( $post_id, $meta_key, $meta_value );
+			}
+		}
+
+		++$count;
+	}
+
+	return $count;
+}
+
+/**
+ * Create the site's pages and assign the front page.
+ *
+ * @return int Number created.
+ */
+function invergis_seed_pages() {
+	$pages = array(
+		'home' => array(
+			'title'    => __( 'Home', 'invergis' ),
+			'content'  => '',
+		),
+		'about' => array(
+			'title'   => __( 'About Us', 'invergis' ),
+			'excerpt' => __( 'A technology consulting and digital solutions company built around delivery, not slideware.', 'invergis' ),
+			'content' => invergis_seed_about_content(),
+		),
+		'contact' => array(
+			'title'     => __( 'Contact Us', 'invergis' ),
+			'excerpt'   => __( 'Have a technology challenge, transformation initiative, or project in mind? Our team is ready to help.', 'invergis' ),
+			'template'  => 'page-templates/template-contact.php',
+			'content'   => '',
+		),
+		'careers' => array(
+			'title'    => __( 'Careers', 'invergis' ),
+			'excerpt'  => __( 'We hire engineers, architects and consultants who want their work in production.', 'invergis' ),
+			'template' => 'page-templates/template-careers.php',
+			'content'  => '',
+		),
+		'privacy-policy' => array(
+			'title'   => __( 'Privacy Policy', 'invergis' ),
+			'content' => invergis_seed_placeholder_legal( __( 'Privacy Policy', 'invergis' ) ),
+		),
+		'terms-of-use' => array(
+			'title'   => __( 'Terms of Use', 'invergis' ),
+			'content' => invergis_seed_placeholder_legal( __( 'Terms of Use', 'invergis' ) ),
+		),
+		'cookie-policy' => array(
+			'title'   => __( 'Cookie Policy', 'invergis' ),
+			'content' => invergis_seed_placeholder_legal( __( 'Cookie Policy', 'invergis' ) ),
+		),
+	);
+
+	$count = 0;
+
+	foreach ( $pages as $slug => $page ) {
+		if ( get_page_by_path( $slug ) ) {
+			continue;
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => $page['title'],
+				'post_name'    => $slug,
+				'post_excerpt' => isset( $page['excerpt'] ) ? $page['excerpt'] : '',
+				'post_content' => $page['content'],
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+
+		if ( ! empty( $page['template'] ) ) {
+			update_post_meta( $post_id, '_wp_page_template', $page['template'] );
+		}
+
+		++$count;
+	}
+
+	$home = get_page_by_path( 'home' );
+
+	if ( $home && 'page' !== get_option( 'show_on_front' ) ) {
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $home->ID );
+	}
+
+	$privacy = get_page_by_path( 'privacy-policy' );
+	if ( $privacy && ! (int) get_option( 'wp_page_for_privacy_policy' ) ) {
+		update_option( 'wp_page_for_privacy_policy', $privacy->ID );
+	}
+
+	return $count;
+}
+
+/**
+ * Block content for the About page.
+ *
+ * @return string
+ */
+function invergis_seed_about_content() {
+	$paragraphs = array(
+		__( 'We are a technology consulting and digital solutions company helping organizations modernize their businesses, optimize operations, and create meaningful digital experiences. Our expertise spans artificial intelligence, cloud, data, digital engineering, enterprise applications, managed IT services, and technology consulting.', 'invergis' ),
+		__( 'We work the way durable technology gets built: understand the economics before the architecture, ship in slices that prove value, and stay accountable after go-live — when the benefit is actually realized rather than forecast.', 'invergis' ),
+	);
+
+	$blocks = '';
+	foreach ( $paragraphs as $paragraph ) {
+		$blocks .= "<!-- wp:paragraph -->\n<p>" . esc_html( $paragraph ) . "</p>\n<!-- /wp:paragraph -->\n\n";
+	}
+
+	$blocks .= "<!-- wp:heading -->\n<h2>" . esc_html__( 'How we work', 'invergis' ) . "</h2>\n<!-- /wp:heading -->\n\n";
+	$blocks .= "<!-- wp:list -->\n<ul>";
+
+	foreach ( invergis_default_approach() as $step ) {
+		$blocks .= "\n<!-- wp:list-item -->\n<li><strong>" . esc_html( $step['title'] ) . '</strong> — ' . esc_html( $step['text'] ) . "</li>\n<!-- /wp:list-item -->";
+	}
+
+	$blocks .= "\n</ul>\n<!-- /wp:list -->";
+
+	return $blocks;
+}
+
+/**
+ * Placeholder body for a legal page, clearly marked for replacement.
+ *
+ * @param string $title Page title.
+ * @return string
+ */
+function invergis_seed_placeholder_legal( $title ) {
+	return "<!-- wp:paragraph -->\n<p>" . sprintf(
+		/* translators: %s: legal page title. */
+		esc_html__( 'This %s is a placeholder created during theme setup. Replace it with your organization’s reviewed legal text before launch.', 'invergis' ),
+		esc_html( $title )
+	) . "</p>\n<!-- /wp:paragraph -->";
+}
+
+/**
+ * Create the insight categories and a small set of starter articles.
+ *
+ * @return int Number created.
+ */
+function invergis_seed_insights() {
+	$categories = array(
+		'ai'                     => __( 'AI', 'invergis' ),
+		'cloud'                  => __( 'Cloud', 'invergis' ),
+		'data'                   => __( 'Data', 'invergis' ),
+		'digital-transformation' => __( 'Digital Transformation', 'invergis' ),
+		'enterprise-technology'  => __( 'Enterprise Technology', 'invergis' ),
+		'industry-insights'      => __( 'Industry Insights', 'invergis' ),
+	);
+
+	foreach ( $categories as $slug => $name ) {
+		if ( ! term_exists( $slug, 'insight_category' ) ) {
+			wp_insert_term( $name, 'insight_category', array( 'slug' => $slug ) );
+		}
+	}
+
+	$insights = array(
+		array(
+			'title'    => __( 'How Generative AI Is Transforming Enterprise Business', 'invergis' ),
+			'slug'     => 'how-generative-ai-is-transforming-enterprise-business',
+			'category' => 'ai',
+			'excerpt'  => __( 'The gap between an impressive demo and a system the enterprise depends on is evaluation, integration and governance. Here is what closing it actually takes.', 'invergis' ),
+			'body'     => array(
+				__( 'Most enterprises are past the question of whether generative AI is useful and into the harder one: which processes justify the operating cost, and what has to be true before the output can be trusted without a human checking every line.', 'invergis' ),
+				__( 'The organizations getting value are the ones treating AI as a systems problem. They ground models in their own data through retrieval, instrument accuracy with an evaluation harness rather than anecdote, and design the human review gate deliberately — tightening it where the cost of error is high and removing it where measurement shows it is not earning its delay.', 'invergis' ),
+				__( 'The architectural decision that matters most is the one people skip: abstracting the model behind an interface. Model capability and pricing are moving faster than any procurement cycle. Teams that wired one vendor directly into their business logic are now paying for that shortcut twice.', 'invergis' ),
+			),
+		),
+		array(
+			'title'    => __( 'Cloud Cost Is an Architecture Problem, Not a Billing One', 'invergis' ),
+			'slug'     => 'cloud-cost-is-an-architecture-problem',
+			'category' => 'cloud',
+			'excerpt'  => __( 'Rightsizing buys a quarter of relief. The durable savings come from the design decisions underneath the invoice.', 'invergis' ),
+			'body'     => array(
+				__( 'Every cloud cost programme starts the same way: a dashboard, a list of oversized instances, and a satisfying one-off reduction. Six months later spend is back where it was, because nothing about how the workload consumes resources changed.', 'invergis' ),
+				__( 'Durable cost control comes from architecture. Storage tiering matched to real access patterns, data transfer designed rather than incidental, elasticity that actually scales to zero, and enough tagging discipline that a team can see the cost of its own decisions in time to make a different one.', 'invergis' ),
+			),
+		),
+		array(
+			'title'    => __( 'Legacy Modernization Without the Big-Bang Cutover', 'invergis' ),
+			'slug'     => 'legacy-modernization-without-the-big-bang-cutover',
+			'category' => 'digital-transformation',
+			'excerpt'  => __( 'The pattern that lets a core platform be replaced while it stays in production, one capability at a time.', 'invergis' ),
+			'body'     => array(
+				__( 'The all-at-once replacement is still the most expensive way to modernize a core system, and the most likely to be cancelled at 70 percent complete with nothing in production to show for the spend.', 'invergis' ),
+				__( 'The alternative is unglamorous and reliable: put a stable interface in front of the legacy system, move one capability at a time behind it, and route traffic gradually. Each slice is independently valuable and independently reversible. The legacy platform shrinks until switching it off is an operational task rather than an event with a war room.', 'invergis' ),
+			),
+		),
+	);
+
+	$count = 0;
+
+	foreach ( $insights as $insight ) {
+		if ( get_page_by_path( $insight['slug'], OBJECT, 'insight' ) ) {
+			continue;
+		}
+
+		$content = '';
+		foreach ( $insight['body'] as $paragraph ) {
+			$content .= "<!-- wp:paragraph -->\n<p>" . esc_html( $paragraph ) . "</p>\n<!-- /wp:paragraph -->\n\n";
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'insight',
+				'post_status'  => 'publish',
+				'post_title'   => $insight['title'],
+				'post_name'    => $insight['slug'],
+				'post_excerpt' => $insight['excerpt'],
+				'post_content' => $content,
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+
+		wp_set_object_terms( $post_id, $insight['category'], 'insight_category' );
+		++$count;
+	}
+
+	return $count;
+}
+
+/**
+ * Create a couple of representative job postings.
+ *
+ * @return int Number created.
+ */
+function invergis_seed_jobs() {
+	$jobs = array(
+		array(
+			'title'      => __( 'Senior Cloud Architect', 'invergis' ),
+			'slug'       => 'senior-cloud-architect',
+			'department' => __( 'Cloud & Infrastructure', 'invergis' ),
+			'excerpt'    => __( 'Design and land governed cloud platforms for enterprise clients across AWS, Azure and Google Cloud.', 'invergis' ),
+			'meta'       => array(
+				'_invergis_job_location'         => __( 'Remote — United States', 'invergis' ),
+				'_invergis_job_type'             => 'Full-time',
+				'_invergis_job_experience'       => __( '8+ years', 'invergis' ),
+				'_invergis_job_skills'           => "AWS\nAzure\nTerraform\nKubernetes\nLanding Zones\nFinOps",
+				'_invergis_job_responsibilities' => __( "Own the target architecture for client cloud platforms\nLead migration and modernization design across workloads\nSet guardrails, identity and network patterns as code\nMentor engineers and review designs across engagements", 'invergis' ),
+				'_invergis_job_requirements'     => __( "Deep hands-on experience with at least two major cloud providers\nProduction experience with infrastructure as code\nA track record of migrations delivered without extended downtime\nThe ability to explain architectural trade-offs to executives", 'invergis' ),
+				'_invergis_job_benefits'         => __( "Comprehensive medical, dental and vision cover\n401(k) with employer contribution\nCertification and training budget\nFlexible, remote-first working", 'invergis' ),
+			),
+		),
+		array(
+			'title'      => __( 'AI Engineer — Generative AI', 'invergis' ),
+			'slug'       => 'ai-engineer-generative-ai',
+			'department' => __( 'Artificial Intelligence', 'invergis' ),
+			'excerpt'    => __( 'Build retrieval-grounded assistants and automation that hold up under enterprise evaluation and governance.', 'invergis' ),
+			'meta'       => array(
+				'_invergis_job_location'         => __( 'Hybrid — Dallas, TX', 'invergis' ),
+				'_invergis_job_type'             => 'Full-time',
+				'_invergis_job_experience'       => __( '4+ years', 'invergis' ),
+				'_invergis_job_skills'           => "Python\nLLM Orchestration\nRAG\nVector Databases\nEvaluation\nMLOps",
+				'_invergis_job_responsibilities' => __( "Design and ship retrieval-grounded AI features on client data\nBuild evaluation harnesses that make quality measurable\nIntegrate guardrails, audit trails and human review gates\nWork directly with client engineering teams through delivery", 'invergis' ),
+				'_invergis_job_requirements'     => __( "Production experience with LLM applications, not just prototypes\nStrong Python and API design fundamentals\nA rigorous approach to measuring model output quality\nComfort working in regulated or security-sensitive environments", 'invergis' ),
+				'_invergis_job_benefits'         => __( "Comprehensive medical, dental and vision cover\n401(k) with employer contribution\nConference and research budget\nHybrid working from our Dallas office", 'invergis' ),
+			),
+		),
+	);
+
+	$count = 0;
+
+	foreach ( $jobs as $job ) {
+		if ( get_page_by_path( $job['slug'], OBJECT, 'job' ) ) {
+			continue;
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'job',
+				'post_status'  => 'publish',
+				'post_title'   => $job['title'],
+				'post_name'    => $job['slug'],
+				'post_excerpt' => $job['excerpt'],
+				'post_content' => "<!-- wp:paragraph -->\n<p>" . esc_html( $job['excerpt'] ) . "</p>\n<!-- /wp:paragraph -->",
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+
+		foreach ( $job['meta'] as $key => $value ) {
+			update_post_meta( $post_id, $key, $value );
+		}
+
+		wp_set_object_terms( $post_id, $job['department'], 'job_department' );
+		++$count;
+	}
+
+	return $count;
+}
+
+/**
+ * Build and assign the navigation menus.
+ *
+ * @return int Number of menus created.
+ */
+function invergis_seed_menus() {
+	$locations = get_theme_mod( 'nav_menu_locations', array() );
+	$locations = is_array( $locations ) ? $locations : array();
+	$count     = 0;
+
+	// Primary menu.
+	if ( empty( $locations['primary'] ) || ! wp_get_nav_menu_object( $locations['primary'] ) ) {
+		$menu_id = wp_create_nav_menu( __( 'Primary Navigation', 'invergis' ) );
+
+		if ( ! is_wp_error( $menu_id ) ) {
+			$about   = get_page_by_path( 'about' );
+			$contact = get_page_by_path( 'contact' );
+			$careers = get_page_by_path( 'careers' );
+
+			invergis_add_menu_item( $menu_id, __( 'Home', 'invergis' ), home_url( '/' ) );
+
+			$who = invergis_add_menu_item( $menu_id, __( 'Who We Are', 'invergis' ), $about ? get_permalink( $about ) : home_url( '/about/' ) );
+			if ( $about ) {
+				invergis_add_menu_item( $menu_id, __( 'About Us', 'invergis' ), get_permalink( $about ), $who );
+			}
+			if ( $careers ) {
+				invergis_add_menu_item( $menu_id, __( 'Careers', 'invergis' ), get_permalink( $careers ), $who );
+			}
+
+			// The mega-menu class is what the walker looks for.
+			invergis_add_menu_item( $menu_id, __( 'What We Do', 'invergis' ), invergis_services_url(), 0, array( 'mega-menu' ) );
+
+			$industries_parent = invergis_add_menu_item(
+				$menu_id,
+				__( 'Industries', 'invergis' ),
+				(string) get_post_type_archive_link( 'industry' )
+			);
+
+			foreach ( invergis_get_industries() as $industry ) {
+				invergis_add_menu_item( $menu_id, $industry['menu_title'], $industry['url'], $industries_parent );
+			}
+
+			invergis_add_menu_item( $menu_id, __( 'Insights', 'invergis' ), (string) get_post_type_archive_link( 'insight' ) );
+			invergis_add_menu_item( $menu_id, __( 'Contact Us', 'invergis' ), $contact ? get_permalink( $contact ) : home_url( '/contact/' ) );
+
+			$locations['primary'] = $menu_id;
+			++$count;
+		}
+	}
+
+	// Legal menu.
+	if ( empty( $locations['legal'] ) || ! wp_get_nav_menu_object( $locations['legal'] ) ) {
+		$legal_id = wp_create_nav_menu( __( 'Legal', 'invergis' ) );
+
+		if ( ! is_wp_error( $legal_id ) ) {
+			foreach ( array( 'privacy-policy', 'terms-of-use', 'cookie-policy' ) as $slug ) {
+				$page = get_page_by_path( $slug );
+				if ( $page ) {
+					invergis_add_menu_item( $legal_id, get_the_title( $page ), get_permalink( $page ) );
+				}
+			}
+
+			$locations['legal'] = $legal_id;
+			++$count;
+		}
+	}
+
+	set_theme_mod( 'nav_menu_locations', $locations );
+
+	return $count;
+}
+
+/**
+ * Add one item to a navigation menu.
+ *
+ * @param int      $menu_id Menu ID.
+ * @param string   $title   Item label.
+ * @param string   $url     Item URL.
+ * @param int      $parent  Parent item ID.
+ * @param string[] $classes CSS classes.
+ * @return int Menu item ID, or 0 on failure.
+ */
+function invergis_add_menu_item( $menu_id, $title, $url, $parent = 0, $classes = array() ) {
+	if ( ! $url ) {
+		return 0;
+	}
+
+	$item_id = wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'     => $title,
+			'menu-item-url'       => $url,
+			'menu-item-status'    => 'publish',
+			'menu-item-type'      => 'custom',
+			'menu-item-parent-id' => $parent,
+			'menu-item-classes'   => implode( ' ', $classes ),
+		)
+	);
+
+	return is_wp_error( $item_id ) ? 0 : (int) $item_id;
+}
+
+/**
+ * Seed the Customizer defaults that depend on created content.
+ */
+function invergis_seed_options() {
+	$contact = get_page_by_path( 'contact' );
+
+	// Promote the flagship AI article in the mega menu rather than leaving the
+	// column on "whatever was published last".
+	if ( ! get_theme_mod( 'invergis_mega_insight' ) ) {
+		$featured = get_page_by_path( 'how-generative-ai-is-transforming-enterprise-business', OBJECT, 'insight' );
+
+		if ( $featured ) {
+			set_theme_mod( 'invergis_mega_insight', (int) $featured->ID );
+		}
+	}
+
+	if ( $contact && ! get_theme_mod( 'invergis_cta_url' ) ) {
+		set_theme_mod( 'invergis_cta_url', get_permalink( $contact ) );
+	}
+
+	if ( ! get_theme_mod( 'invergis_services_url' ) ) {
+		set_theme_mod( 'invergis_services_url', (string) get_post_type_archive_link( 'service' ) );
+	}
+
+	// Pretty permalinks are required for the CPT archives to resolve.
+	if ( ! get_option( 'permalink_structure' ) ) {
+		update_option( 'permalink_structure', '/%postname%/' );
+	}
+}
+
+/**
+ * A setup screen for re-running the importer after activation.
+ */
+function invergis_setup_page() {
+	add_theme_page(
+		__( 'Theme Setup', 'invergis' ),
+		__( 'Theme Setup', 'invergis' ),
+		'edit_theme_options',
+		'invergis-setup',
+		'invergis_render_setup_page'
+	);
+}
+add_action( 'admin_menu', 'invergis_setup_page' );
+
+/**
+ * Render the setup screen.
+ */
+function invergis_render_setup_page() {
+	if ( ! current_user_can( 'edit_theme_options' ) ) {
+		wp_die( esc_html__( 'You do not have permission to manage theme setup.', 'invergis' ) );
+	}
+
+	$result = null;
+
+	if ( isset( $_POST['invergis_seed_nonce'] ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['invergis_seed_nonce'] ) );
+
+		if ( wp_verify_nonce( $nonce, 'invergis_seed' ) ) {
+			$result = invergis_seed_content();
+			update_option( 'invergis_seeded', INVERGIS_VERSION );
+		} else {
+			$result = false;
+		}
+	}
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Invergis Theme Setup', 'invergis' ); ?></h1>
+
+		<?php if ( false === $result ) : ?>
+			<div class="notice notice-error"><p><?php esc_html_e( 'That request could not be verified. Please try again.', 'invergis' ); ?></p></div>
+		<?php elseif ( is_array( $result ) ) : ?>
+			<div class="notice notice-success">
+				<p>
+					<?php
+					printf(
+						/* translators: 1: services, 2: industries, 3: pages, 4: insights, 5: jobs, 6: menus. */
+						esc_html__( 'Import complete — %1$d services, %2$d industries, %3$d pages, %4$d insights, %5$d jobs and %6$d menus created. Existing records were left untouched.', 'invergis' ),
+						(int) $result['services'],
+						(int) $result['industries'],
+						(int) $result['pages'],
+						(int) $result['insights'],
+						(int) $result['jobs'],
+						(int) $result['menus']
+					);
+					?>
+				</p>
+			</div>
+		<?php endif; ?>
+
+		<p>
+			<?php esc_html_e( 'This imports the theme’s starter structure into the database so every part of it becomes editable: services, industries, the core pages, sample insights and jobs, and the primary and legal menus.', 'invergis' ); ?>
+		</p>
+		<p>
+			<?php esc_html_e( 'It never overwrites content that already exists, so it is safe to run again after adding a new service or industry to the bundled defaults.', 'invergis' ); ?>
+		</p>
+
+		<form method="post">
+			<?php wp_nonce_field( 'invergis_seed', 'invergis_seed_nonce' ); ?>
+			<p>
+				<button type="submit" class="button button-primary"><?php esc_html_e( 'Import starter content', 'invergis' ); ?></button>
+			</p>
+		</form>
+
+		<h2><?php esc_html_e( 'Next steps', 'invergis' ); ?></h2>
+		<ol>
+			<li><?php esc_html_e( 'Appearance → Customize → Invergis Theme: set the company details, phone, email, address, social profiles and brand colour.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'Appearance → Customize → Site Identity: upload the logo and site icon (favicon).', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'Appearance → Menus: adjust the primary navigation. Give a menu item the CSS class "mega-menu" to open the What We Do mega menu from it.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'Customize → Invergis Theme → What We Do Mega Menu: choose the featured insight.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'Customize → Invergis Theme → Contact Form: set the recipient address, and reCAPTCHA keys if you use them.', 'invergis' ); ?></li>
+		</ol>
+	</div>
+	<?php
+}

@@ -1,0 +1,215 @@
+# Invergis Enterprise — WordPress theme
+
+A production-ready WordPress theme for an enterprise IT services and digital
+transformation company. It is a classic (PHP template) theme with Elementor
+support layered on top, not a page-builder dependency: every page renders
+correctly with no plugins installed, and Elementor takes over wherever an
+editor chooses to use it.
+
+---
+
+## Installation
+
+1. Copy `wp-content/themes/invergis/` into your WordPress installation.
+2. Activate it under **Appearance → Themes**.
+3. Activation imports the starter structure automatically. To re-run it (or to
+   import records added later), go to **Appearance → Theme Setup** and press
+   **Import starter content**. The importer never overwrites content that
+   already exists.
+4. Set **Settings → Permalinks** to *Post name* if the importer could not
+   (it sets this automatically on a site that still uses plain permalinks).
+
+The importer creates:
+
+| What | Where it lands |
+| --- | --- |
+| 10 services | `Services` post type, at `/services/<slug>/` |
+| 8 industries | `Industries` post type, at `/industries/<slug>/` |
+| Home, About Us, Contact Us, Careers, Privacy Policy, Terms of Use, Cookie Policy | Pages |
+| 6 insight categories and 3 starter articles | `Insights` post type |
+| 2 sample vacancies | `Careers` post type |
+| Primary and Legal menus, assigned to their locations | Appearance → Menus |
+
+---
+
+## What an administrator can change without touching code
+
+Everything below is editable from wp-admin.
+
+**Appearance → Customize → Invergis Theme**
+
+| Section | Controls |
+| --- | --- |
+| Brand & Typography | Primary colour, dark section colour, typeface (Inter, Manrope or a system stack that removes the Google Fonts request), inverted logo for the transparent header |
+| Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
+| Social Profiles | LinkedIn, X, YouTube, Facebook |
+| Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle |
+| What We Do Mega Menu | Enable/disable, heading, description, link label, **featured insight**, featured column eyebrow |
+| Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
+| Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
+| Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
+| SEO & Sharing | Theme SEO on/off, default sharing image, X handle |
+
+**Appearance → Site Identity** — logo, site title, favicon (site icon).
+
+**Appearance → Menus** — six menu locations: Primary, Footer Company, Footer
+Services, Footer Industries, Footer Resources and Legal. Footer columns fall
+back to generated lists of services and industries when no menu is assigned, so
+they are never empty.
+
+**Posts screens** — Services, Industries, Insights, Case Studies, Careers,
+Whitepapers and Inquiries each have their own admin menu.
+
+---
+
+## The "What We Do" mega menu
+
+The mega menu is generated from the `service` post type, not from menu items, so
+editing a service updates the menu, the homepage grid, the footer and the mobile
+accordion at once.
+
+**Attaching it to a menu item:** in Appearance → Menus, open *Screen Options*,
+tick **CSS Classes**, and add `mega-menu` to the item. Any item pointing at the
+services archive also opens it automatically.
+
+**Layout** — 30% / 50% / 20%:
+
+- **Left** — heading, description and "Explore all services", then every service.
+  Hovering or focusing one highlights it and swaps the centre column; clicking
+  opens the service page.
+- **Centre** — the selected service's title, tagline and capability links. Each
+  capability deep-links to its own anchor on the service page.
+- **Right** — the featured insight chosen in the Customizer, falling back to the
+  most recent one.
+
+**Behaviour** — opens on hover and on focus, closes on Escape, on outside click
+and when focus leaves. `aria-expanded`, `aria-controls` and `aria-current` are
+maintained by `assets/js/navigation.js`; arrow keys, Home/End and Right move
+through the service list and into the panel. Below 1024px the mega menu is not
+used at all: the drawer renders the same services as a nested accordion.
+
+---
+
+## Editing a service or industry
+
+Each record has a **Service Details** / **Industry Details** box. List fields
+take one item per line; the two-column fields take `Title | Description` rows.
+
+| Field | Where it appears |
+| --- | --- |
+| Short navigation title | Mega menu, footer, cards |
+| Icon | Cards, mega menu, hero pillars |
+| Tagline | Mega menu centre column, page hero |
+| Overview | First paragraph of the detail page |
+| Capabilities | Mega menu links and the capability grid (each gets an anchor) |
+| Technology areas | Dark technology section |
+| Business benefits / Solutions | Benefit and solution cards |
+| Challenges, Use cases | Industry pages |
+
+The editor content itself is appended below the overview, so long-form copy,
+blocks or Elementor layouts can be added on top of the structured fields.
+
+---
+
+## Contact form
+
+The built-in form posts to `admin-post.php` and is protected by a nonce, a
+honeypot, a minimum completion time, a per-IP rate limit and optional reCAPTCHA
+v3. Submissions are stored as private **Inquiries** before the notification
+email is sent, so a mail failure never loses a lead. Inquiry records are not
+publicly queryable.
+
+To use a form plugin instead, paste its shortcode into
+**Customize → Contact Form → Form plugin shortcode**.
+
+Place the form anywhere with `[invergis_contact_form heading="…" text="…"]`.
+
+---
+
+## Elementor
+
+Elementor is optional. When it is active the theme adds:
+
+- **Theme locations** for Elementor Pro's header, footer, single and archive
+  templates.
+- **Global colours and fonts** seeded into the active kit from the theme's brand
+  settings (only if the kit has not already been customised).
+- **Widgets** under the *Invergis* category: Enterprise Hero, Service Cards,
+  Industry Cards, Insight Cards, Job Cards, Approach Timeline, CTA Band and
+  Inquiry Form. Each renders the same template part the PHP templates use, so a
+  page built in Elementor is identical to one rendered by the theme.
+
+A page built with Elementor takes over its template automatically — including
+the front page, service pages and industry pages.
+
+---
+
+## Performance notes
+
+- Two stylesheets. `main.css` (design system, header, mega menu, footer, cards)
+  loads everywhere; `sections.css` loads only on templates that render marketing
+  sections.
+- Three scripts, all deferred, and the form and reveal scripts only load where
+  they are used.
+- Icons are emitted once as an SVG sprite and referenced by `<use>`.
+- Google Fonts are preconnected and `display=swap`; choosing the system stack in
+  the Customizer removes the request entirely.
+- Images use `loading="lazy"` and `decoding="async"`, with `fetchpriority="high"`
+  on above-the-fold artwork. The hero visual is inline SVG, not a photograph.
+- No jQuery, no build step, no external runtime dependency.
+
+---
+
+## Structure
+
+```
+invergis/
+├── style.css                 Theme header only; CSS lives in assets/
+├── functions.php             Bootstrap; loads inc/
+├── header.php footer.php     Chrome
+├── front-page.php            Homepage section flow
+├── page.php single.php archive.php index.php search.php 404.php
+├── single-service.php archive-service.php
+├── single-industry.php archive-industry.php
+├── single-insight.php archive-insight.php
+├── single-job.php archive-job.php
+├── single-case_study.php comments.php sidebar.php searchform.php
+├── page-templates/           Contact, Careers, Full Width
+├── template-parts/
+│   ├── header/   branding, mobile nav
+│   ├── home/     the eleven homepage sections
+│   ├── cards/    service, industry, insight, job, case study
+│   ├── service/  overview, capabilities, technology, approach, benefits…
+│   ├── industry/ challenges, solutions, use cases, benefits, related
+│   └── footer/   link column
+├── inc/
+│   ├── content-defaults.php  Seed data for services and industries
+│   ├── content.php           Normalized read layer over the CPTs
+│   ├── cpt.php               Post types and taxonomies
+│   ├── customizer.php        Settings
+│   ├── template-tags.php     Shared helpers and the settings default map
+│   ├── icons.php             SVG sprite
+│   ├── mega-menu.php         Mega menu and mobile services accordion
+│   ├── nav-walkers.php       Menu walkers and the no-menu fallback
+│   ├── meta-boxes.php        Editorial fields
+│   ├── contact-form.php      Form, validation, storage, notification
+│   ├── seo.php               Meta tags, Open Graph, JSON-LD
+│   ├── elementor.php         Locations, kit seeding, widget registration
+│   ├── elementor-widgets.php Widget classes
+│   └── seed.php              Starter content importer and setup screen
+└── assets/{css,js,images}
+```
+
+---
+
+## Extending
+
+Filters: `invergis_services`, `invergis_industries`, `invergis_setting_defaults`,
+`invergis_icon_paths`, `invergis_fallback_menu_items`, `invergis_needs_sections`,
+`invergis_has_transparent_header`, `invergis_page_has_form`,
+`invergis_free_email_domains`, `invergis_recaptcha_threshold`.
+
+Action: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`).
+
+Child themes can override any file in `template-parts/` or `page-templates/`
+through the normal template hierarchy.

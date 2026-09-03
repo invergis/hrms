@@ -1,0 +1,102 @@
+<?php
+/**
+ * Template Name: Contact
+ * Template Post Type: page
+ *
+ * The contact page: hero, inquiry form, direct contact details and offices.
+ *
+ * @package Invergis
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+get_header();
+
+while ( have_posts() ) :
+	the_post();
+
+	invergis_page_hero(
+		array(
+			'eyebrow'       => __( 'Contact Us', 'invergis' ),
+			'title'         => get_the_title() ? get_the_title() : __( "Let's Start a Conversation", 'invergis' ),
+			'text'          => has_excerpt()
+				? get_the_excerpt()
+				: __( 'Have a technology challenge, transformation initiative, or project in mind? Our team is ready to help.', 'invergis' ),
+			'primary_label' => '',
+		)
+	);
+	?>
+
+	<section class="section">
+		<div class="container contact-layout">
+			<div class="contact-layout__intro" data-reveal>
+				<?php if ( trim( wp_strip_all_tags( get_the_content() ) ) ) : ?>
+					<div class="entry-content"><?php the_content(); ?></div>
+				<?php endif; ?>
+
+				<ul class="contact-layout__details">
+					<?php
+					$invergis_email   = invergis_mod( 'email', '' );
+					$invergis_phone   = invergis_mod( 'phone', '' );
+					$invergis_address = invergis_address_html();
+					?>
+
+					<?php if ( $invergis_email ) : ?>
+						<li>
+							<?php invergis_icon( 'mail', array( 'size' => 20 ) ); ?>
+							<div>
+								<p class="contact-layout__label"><?php esc_html_e( 'Email', 'invergis' ); ?></p>
+								<a href="mailto:<?php echo esc_attr( $invergis_email ); ?>"><?php echo esc_html( $invergis_email ); ?></a>
+							</div>
+						</li>
+					<?php endif; ?>
+
+					<?php if ( $invergis_phone ) : ?>
+						<li>
+							<?php invergis_icon( 'phone', array( 'size' => 20 ) ); ?>
+							<div>
+								<p class="contact-layout__label"><?php esc_html_e( 'Phone', 'invergis' ); ?></p>
+								<a href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', $invergis_phone ) ); ?>"><?php echo esc_html( $invergis_phone ); ?></a>
+							</div>
+						</li>
+					<?php endif; ?>
+
+					<?php if ( $invergis_address ) : ?>
+						<li>
+							<?php invergis_icon( 'pin', array( 'size' => 20 ) ); ?>
+							<div>
+								<p class="contact-layout__label"><?php esc_html_e( 'Office', 'invergis' ); ?></p>
+								<address><?php echo wp_kses( $invergis_address, array( 'br' => array() ) ); ?></address>
+							</div>
+						</li>
+					<?php endif; ?>
+
+					<li>
+						<?php invergis_icon( 'clock', array( 'size' => 20 ) ); ?>
+						<div>
+							<p class="contact-layout__label"><?php esc_html_e( 'Response time', 'invergis' ); ?></p>
+							<p><?php esc_html_e( 'One business day, from a consultant rather than an auto-reply.', 'invergis' ); ?></p>
+						</div>
+					</li>
+				</ul>
+
+				<?php invergis_social_links( 'social-links--contact' ); ?>
+			</div>
+
+			<div class="contact-layout__form" data-reveal>
+				<?php
+				invergis_contact_form(
+					array(
+						'heading' => __( 'Tell us about your initiative', 'invergis' ),
+						'text'    => __( 'The more context you give us, the more useful our first response will be.', 'invergis' ),
+					)
+				);
+				?>
+			</div>
+		</div>
+	</section>
+
+	<?php
+endwhile;
+
+get_footer();

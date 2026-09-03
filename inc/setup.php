@@ -1,0 +1,253 @@
+<?php
+/**
+ * Theme setup: supports, navigation menus, sidebars and image sizes.
+ *
+ * @package Invergis
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Register theme supports and translation files.
+ */
+function invergis_setup() {
+	load_theme_textdomain( 'invergis', INVERGIS_DIR . 'languages' );
+
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'automatic-feed-links' );
+	add_theme_support( 'customize-selective-refresh-widgets' );
+	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'wp-block-styles' );
+	add_theme_support( 'editor-styles' );
+	add_editor_style( 'assets/css/editor.css' );
+
+	add_theme_support(
+		'html5',
+		array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' )
+	);
+
+	add_theme_support(
+		'custom-logo',
+		array(
+			'height'               => 44,
+			'width'                => 200,
+			'flex-height'          => true,
+			'flex-width'           => true,
+			'unlink-homepage-logo' => false,
+		)
+	);
+
+	// Brand palette exposed to the block editor so authored content stays on-brand.
+	add_theme_support(
+		'editor-color-palette',
+		array(
+			array(
+				'name'  => __( 'Brand Blue', 'invergis' ),
+				'slug'  => 'brand',
+				'color' => '#0E65A7',
+			),
+			array(
+				'name'  => __( 'Deep Navy', 'invergis' ),
+				'slug'  => 'navy',
+				'color' => '#071A2B',
+			),
+			array(
+				'name'  => __( 'Navy Elevated', 'invergis' ),
+				'slug'  => 'navy-elevated',
+				'color' => '#0B2239',
+			),
+			array(
+				'name'  => __( 'Ink', 'invergis' ),
+				'slug'  => 'ink',
+				'color' => '#111827',
+			),
+			array(
+				'name'  => __( 'Slate', 'invergis' ),
+				'slug'  => 'slate',
+				'color' => '#334155',
+			),
+			array(
+				'name'  => __( 'Muted', 'invergis' ),
+				'slug'  => 'muted',
+				'color' => '#64748B',
+			),
+			array(
+				'name'  => __( 'Mist', 'invergis' ),
+				'slug'  => 'mist',
+				'color' => '#F4F7F9',
+			),
+			array(
+				'name'  => __( 'White', 'invergis' ),
+				'slug'  => 'white',
+				'color' => '#FFFFFF',
+			),
+		)
+	);
+	add_theme_support( 'disable-custom-colors' );
+	add_theme_support( 'editor-font-sizes', array(
+		array( 'name' => __( 'Small', 'invergis' ),  'slug' => 'small',  'size' => 14 ),
+		array( 'name' => __( 'Normal', 'invergis' ), 'slug' => 'normal', 'size' => 17 ),
+		array( 'name' => __( 'Large', 'invergis' ),  'slug' => 'large',  'size' => 22 ),
+		array( 'name' => __( 'Display', 'invergis' ), 'slug' => 'display', 'size' => 40 ),
+	) );
+
+	register_nav_menus(
+		array(
+			'primary'          => __( 'Primary Navigation', 'invergis' ),
+			'footer_company'   => __( 'Footer — Company', 'invergis' ),
+			'footer_services'  => __( 'Footer — Services', 'invergis' ),
+			'footer_industries'=> __( 'Footer — Industries', 'invergis' ),
+			'footer_resources' => __( 'Footer — Resources', 'invergis' ),
+			'legal'            => __( 'Footer — Legal', 'invergis' ),
+		)
+	);
+
+	// 16:10 editorial crops used by insight and case-study cards.
+	add_image_size( 'invergis-card', 720, 450, true );
+	add_image_size( 'invergis-feature', 1120, 700, true );
+	add_image_size( 'invergis-mega', 480, 300, true );
+}
+add_action( 'after_setup_theme', 'invergis_setup' );
+
+/**
+ * Constrain the default content width used by embeds.
+ */
+function invergis_content_width() {
+	$GLOBALS['content_width'] = apply_filters( 'invergis_content_width', 800 );
+}
+add_action( 'after_setup_theme', 'invergis_content_width', 0 );
+
+/**
+ * Make the custom image sizes selectable in the media modal.
+ *
+ * @param array $sizes Existing size choices.
+ * @return array
+ */
+function invergis_custom_image_size_names( $sizes ) {
+	return array_merge(
+		$sizes,
+		array(
+			'invergis-card'    => __( 'Card (720×450)', 'invergis' ),
+			'invergis-feature' => __( 'Feature (1120×700)', 'invergis' ),
+		)
+	);
+}
+add_filter( 'image_size_names_choose', 'invergis_custom_image_size_names' );
+
+/**
+ * Register widget areas.
+ */
+function invergis_widgets_init() {
+	register_sidebar(
+		array(
+			'name'          => __( 'Insights Sidebar', 'invergis' ),
+			'id'            => 'insights-sidebar',
+			'description'   => __( 'Displayed alongside single insights and the insights archive.', 'invergis' ),
+			'before_widget' => '<section id="%1$s" class="widget %2$s">',
+			'after_widget'  => '</section>',
+			'before_title'  => '<h2 class="widget__title">',
+			'after_title'   => '</h2>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => __( 'Footer Extra', 'invergis' ),
+			'id'            => 'footer-extra',
+			'description'   => __( 'Optional widget area rendered above the footer legal bar — useful for accreditations or office listings.', 'invergis' ),
+			'before_widget' => '<div id="%1$s" class="widget %2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<h2 class="widget__title">',
+			'after_title'   => '</h2>',
+		)
+	);
+}
+add_action( 'widgets_init', 'invergis_widgets_init' );
+
+/**
+ * Add structural classes the stylesheet and header script rely on.
+ *
+ * @param array $classes Body classes.
+ * @return array
+ */
+function invergis_body_classes( $classes ) {
+	if ( invergis_has_transparent_header() ) {
+		$classes[] = 'has-transparent-header';
+	}
+
+	if ( ! is_active_sidebar( 'insights-sidebar' ) ) {
+		$classes[] = 'no-sidebar';
+	}
+
+	return $classes;
+}
+add_filter( 'body_class', 'invergis_body_classes' );
+
+/**
+ * Templates that open with a dark hero render the header transparently.
+ *
+ * @return bool
+ */
+function invergis_has_transparent_header() {
+	$transparent = is_front_page()
+		|| is_singular( array( 'service', 'industry' ) )
+		|| is_post_type_archive( array( 'service', 'industry', 'insight', 'job' ) )
+		|| is_page_template( array( 'page-templates/template-contact.php', 'page-templates/template-careers.php' ) );
+
+	/**
+	 * Filter whether the current view uses the transparent-over-hero header.
+	 *
+	 * @param bool $transparent Whether the header starts transparent.
+	 */
+	return (bool) apply_filters( 'invergis_has_transparent_header', $transparent );
+}
+
+/**
+ * Trim the excerpt to a card-friendly length and use a typographic ellipsis.
+ *
+ * @param string $more Default "more" string.
+ * @return string
+ */
+function invergis_excerpt_more( $more ) {
+	return is_admin() ? $more : '…';
+}
+add_filter( 'excerpt_more', 'invergis_excerpt_more' );
+
+/**
+ * Excerpt length tuned for the two-line card layout.
+ *
+ * @param int $length Default length.
+ * @return int
+ */
+function invergis_excerpt_length( $length ) {
+	return is_admin() ? $length : 28;
+}
+add_filter( 'excerpt_length', 'invergis_excerpt_length' );
+
+/**
+ * Show 9 insights per archive page.
+ *
+ * @param WP_Query $query The query being prepared.
+ */
+function invergis_archive_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+
+	if ( $query->is_post_type_archive( 'insight' ) || $query->is_tax( array( 'insight_category', 'insight_tag' ) ) ) {
+		$query->set( 'posts_per_page', 9 );
+	}
+
+	if ( $query->is_post_type_archive( array( 'service', 'industry' ) ) ) {
+		$query->set( 'posts_per_page', -1 );
+		$query->set( 'orderby', 'menu_order' );
+		$query->set( 'order', 'ASC' );
+	}
+
+	if ( $query->is_post_type_archive( 'job' ) ) {
+		$query->set( 'posts_per_page', 20 );
+	}
+}
+add_action( 'pre_get_posts', 'invergis_archive_query' );
