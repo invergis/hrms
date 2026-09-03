@@ -1,0 +1,47 @@
+<?php
+/**
+ * The services archive — the /services/ landing page.
+ *
+ * @package Invergis
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+get_header();
+
+invergis_page_hero(
+	array(
+		'eyebrow'         => __( 'What We Do', 'invergis' ),
+		'title'           => __( 'End-to-End Technology Solutions', 'invergis' ),
+		'text'            => __( 'Ten connected practices spanning strategy, engineering, enterprise platforms and managed operations — delivered by one accountable team.', 'invergis' ),
+		'secondary_label' => __( 'View industries', 'invergis' ),
+		'secondary_url'   => (string) get_post_type_archive_link( 'industry' ),
+	)
+);
+?>
+
+<section class="section">
+	<div class="container">
+		<div class="card-grid card-grid--services">
+			<?php
+			foreach ( invergis_get_services() as $invergis_index => $invergis_service ) {
+				get_template_part(
+					'template-parts/cards/service',
+					null,
+					array(
+						'service' => $invergis_service,
+						'index'   => $invergis_index,
+					)
+				);
+			}
+			?>
+		</div>
+	</div>
+</section>
+
+<?php
+get_template_part( 'template-parts/service/approach' );
+get_template_part( 'template-parts/service/industries' );
+get_template_part( 'template-parts/home/cta' );
+
+get_footer();
