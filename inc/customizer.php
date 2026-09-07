@@ -303,6 +303,14 @@ function invergis_customize_register( $wp_customize ) {
 		'default' => true,
 	) );
 
+	invergis_add_control( $wp_customize, 'header_transparent', array(
+		'section'     => 'invergis_header',
+		'type'        => 'checkbox',
+		'label'       => __( 'Transparent header over dark heroes', 'invergis' ),
+		'description' => __( 'Off by default: the header is a solid white bar on every page. Turn this on to have it sit transparently over the hero and turn white on scroll.', 'invergis' ),
+		'default'     => false,
+	) );
+
 	/* --------------------------------------------------------------------- */
 	/* Mega menu                                                              */
 	/* --------------------------------------------------------------------- */

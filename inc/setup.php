@@ -186,11 +186,19 @@ function invergis_body_classes( $classes ) {
 add_filter( 'body_class', 'invergis_body_classes' );
 
 /**
- * Templates that open with a dark hero render the header transparently.
+ * Whether the header sits transparently over the hero on this view.
+ *
+ * Off by default: the header is a solid white bar on every page. Turning the
+ * setting on restores the transparent-over-hero treatment for templates that
+ * open with a dark hero.
  *
  * @return bool
  */
 function invergis_has_transparent_header() {
+	if ( ! invergis_mod( 'header_transparent', false ) ) {
+		return false;
+	}
+
 	$transparent = is_front_page()
 		|| is_singular( array( 'service', 'industry' ) )
 		|| is_post_type_archive( array( 'service', 'industry', 'insight', 'job' ) )

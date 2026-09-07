@@ -24,7 +24,7 @@
 	 * Header state on scroll
 	 * ------------------------------------------------------------------ */
 
-	if ( header && body.classList.contains( 'has-transparent-header' ) ) {
+	if ( header ) {
 		var scrollTicking = false;
 
 		var syncHeader = function () {

@@ -43,7 +43,7 @@ Everything below is editable from wp-admin.
 | Brand & Typography | Primary colour, dark section colour, typeface (Inter, Manrope or a system stack that removes the Google Fonts request), inverted logo for the transparent header |
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
-| Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle |
+| Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle, transparent-over-hero toggle |
 | What We Do Mega Menu | Enable/disable, heading, description, link label, **featured insight**, featured column eyebrow |
 | Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
@@ -85,8 +85,28 @@ services archive also opens it automatically.
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded`, `aria-controls` and `aria-current` are
 maintained by `assets/js/navigation.js`; arrow keys, Home/End and Right move
-through the service list and into the panel. Below 1024px the mega menu is not
+through the service list and into the panel. Below 1200px the mega menu is not
 used at all: the drawer renders the same services as a nested accordion.
+
+---
+
+## Header
+
+A solid white bar on every page: the logo on the left, uppercase letter-spaced
+navigation, then search and the CTA on the right. Dropdown chevrons stay
+invisible until an item is hovered or focused, so the row reads as clean type at
+rest while keeping a visible affordance the moment someone engages with it.
+
+The desktop navigation gives way to the drawer at **1200px** rather than the
+more common 1024px: six uppercase items, a CTA and a client-supplied company
+name need the room, and cramming them produces a worse header than switching to
+the drawer early. The stylesheet and `navigation.js` share that number — change
+both together if you move it.
+
+**Transparent variant.** Customize → Invergis Theme → Header has a
+*Transparent header over dark heroes* toggle. Turned on, the header sits over
+the hero with white navigation and turns into the solid white bar on scroll;
+hero padding adjusts automatically. It is off by default.
 
 ---
 

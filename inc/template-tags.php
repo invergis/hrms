@@ -35,6 +35,7 @@ function invergis_setting_defaults() {
 
 		// Header and CTAs.
 		'cta_label'            => __( "Let's Talk", 'invergis' ),
+		'header_transparent'   => false,
 
 		// Mega menu.
 		'mega_heading'         => __( 'What we do', 'invergis' ),
