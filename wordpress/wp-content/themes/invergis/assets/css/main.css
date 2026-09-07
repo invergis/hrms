@@ -290,6 +290,10 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .site-header--sticky { position: sticky; top: 0; }
 .admin-bar .site-header--sticky { top: 32px; }
 
+/* A solid header gets a shadow once the page scrolls under it; the transparent
+   variant swaps its whole appearance instead (below). */
+.site-header.is-scrolled { box-shadow: 0 1px 20px -10px rgba(7, 26, 43, .3); }
+
 .site-header__inner {
 	display: flex;
 	align-items: center;
@@ -322,9 +326,11 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	to { transform: translateY(0); }
 }
 
-/* Branding — allowed to shrink, because the site name is client-supplied and
-   can be far longer than the space a 375px header has for it. */
-.site-branding { flex: 0 1 auto; min-width: 0; }
+/* Branding — the site name is client-supplied and can be far longer than the
+   space a small header has for it, so it stays truncatable. It holds its full
+   width wherever the nav is on screen, and gives way only in the mobile header
+   or when a name is long enough to crowd the nav out. */
+.site-branding { flex: 0 0 auto; min-width: 0; max-width: 32%; }
 
 .site-branding__link,
 .site-branding__wordmark {
@@ -357,6 +363,8 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .has-transparent-header .site-header:not(.is-scrolled) .site-branding__logo--default:not(:only-child) { display: none; }
 
 .site-header__actions { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+
+.site-header__cta { padding: 12px 18px; letter-spacing: -0.005em; }
 
 .site-header__search-toggle {
 	display: inline-flex;
@@ -407,40 +415,72 @@ strong { color: var(--iv-ink); font-weight: 600; }
 /* 7. Desktop navigation ==================================================== */
 
 .nav { flex: 1 1 auto; display: flex; justify-content: center; }
-.nav__list { display: flex; align-items: center; gap: clamp(4px, 1vw, 18px); }
-.nav__item { position: relative; }
+.nav__list { display: flex; align-items: center; gap: clamp(2px, 1vw, 16px); }
+.nav__item { position: relative; display: flex; align-items: center; }
 .nav__item--mega { position: static; }
 
+/* Uppercase, letter-spaced wordmarks rather than sentence-case links: the
+   restraint is what makes an enterprise header read as considered. */
 .nav__link {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
-	padding: 10px 12px;
+	padding: 12px 8px;
 	color: var(--iv-ink);
-	font-size: var(--iv-fs-small);
-	font-weight: 500;
-	letter-spacing: -0.005em;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: .085em;
+	text-transform: uppercase;
 	white-space: nowrap;
 	transition: color var(--iv-fast) var(--iv-ease);
 }
 
-.nav__item--has-children > .nav__link { padding-right: 4px; }
+/* The hover indicator carries the affordance the chevron used to. */
+.nav__link::after {
+	content: "";
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: 4px;
+	height: 2px;
+	background: currentColor;
+	transform: scaleX(0);
+	transform-origin: left center;
+	transition: transform var(--iv-base) var(--iv-ease);
+}
+
+.nav__item:hover > .nav__link::after,
+.nav__item:focus-within > .nav__link::after,
+.nav__item.is-current > .nav__link::after { transform: scaleX(1); }
+
+.nav__item--has-children > .nav__link { padding-right: 2px; }
 .nav__link:hover, .nav__item.is-current > .nav__link { color: var(--iv-primary); }
 
-.has-transparent-header .site-header:not(.is-scrolled) .nav__link { color: rgba(255, 255, 255, .88); }
+.has-transparent-header .site-header:not(.is-scrolled) .nav__link { color: rgba(255, 255, 255, .9); }
 .has-transparent-header .site-header:not(.is-scrolled) .nav__link:hover,
 .has-transparent-header .site-header:not(.is-scrolled) .nav__item.is-current > .nav__link { color: #fff; }
 
 .nav__toggle {
 	display: inline-flex;
 	align-items: center;
-	padding: 10px 4px;
+	padding: 12px 2px;
 	background: none;
 	border: 0;
 	color: inherit;
 	cursor: pointer;
 }
 
-.nav__chevron { transition: transform var(--iv-base) var(--iv-ease); color: var(--iv-muted); }
+/* At rest the chevron is invisible but keeps its space, so the row matches the
+   clean reference header and nothing shifts when it fades in on engagement.
+   The button itself stays in the DOM throughout for assistive technology. */
+.nav__chevron {
+	color: var(--iv-muted);
+	opacity: 0;
+	transition: transform var(--iv-base) var(--iv-ease), opacity var(--iv-fast) var(--iv-ease);
+}
+
+.nav__item--has-children:hover .nav__chevron,
+.nav__item--has-children:focus-within .nav__chevron { opacity: 1; }
 .has-transparent-header .site-header:not(.is-scrolled) .nav__chevron { color: rgba(255, 255, 255, .7); }
 
 .nav__item--has-children:hover .nav__chevron,
@@ -723,6 +763,13 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	color: var(--iv-ink);
 	font-size: 1.0625rem;
 	font-weight: 500;
+}
+
+.mobile-nav__item--depth-0 > .mobile-nav__link {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	letter-spacing: .075em;
+	text-transform: uppercase;
 }
 
 .mobile-nav__toggle {
@@ -1037,17 +1084,27 @@ select {
 
 /* Responsive ================================================================ */
 
+@media (max-width: 1340px) {
+	.nav__link { font-size: 0.75rem; letter-spacing: .06em; padding-inline: 6px; }
+	.nav__link::after { left: 6px; right: 6px; }
+	.site-header__cta { padding-inline: 15px; }
+}
+
 @media (max-width: 1200px) {
 	.mega__links { grid-template-columns: 1fr; }
 	.card-grid--capabilities, .card-grid--benefits, .card-grid--industries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
 	:root { --iv-header-h: 72px; }
 
+	.site-branding { flex: 0 1 auto; max-width: none; }
 	.nav, .site-header__cta { display: none; }
 	.site-header__burger { display: inline-flex; }
 	.site-header__inner { justify-content: space-between; }
+}
+
+@media (max-width: 1024px) {
 	.card-grid--services, .card-grid--insights, .card-grid--why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.site-footer__top { grid-template-columns: 1fr; }
 	.site-footer__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }

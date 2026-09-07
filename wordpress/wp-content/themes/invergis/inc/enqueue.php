@@ -58,7 +58,7 @@ function invergis_enqueue_assets() {
 		array(
 			'closeLabel' => __( 'Close menu', 'invergis' ),
 			'openLabel'  => __( 'Open menu', 'invergis' ),
-			'breakpoint' => 1024,
+			'breakpoint' => 1200,
 		)
 	);
 

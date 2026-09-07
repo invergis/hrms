@@ -10,7 +10,7 @@
 	position: relative;
 	background: linear-gradient(165deg, #071A2B 0%, #0B2239 52%, #0E3355 100%);
 	color: #A8BED2;
-	padding-top: calc(var(--iv-header-h) + clamp(3rem, 2rem + 4vw, 6rem));
+	padding-top: clamp(3rem, 2rem + 4vw, 6rem);
 	padding-bottom: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
 	overflow: hidden;
 }
@@ -119,13 +119,18 @@
 	to { transform: translateY(-8px); }
 }
 
+/* A transparent header sits over the hero, so that variant alone pays for the
+   header's height in padding. */
+.has-transparent-header .hero { padding-top: calc(var(--iv-header-h) + clamp(3rem, 2rem + 4vw, 6rem)); }
+.has-transparent-header .page-hero { padding-top: calc(var(--iv-header-h) + clamp(2.5rem, 2rem + 3vw, 4.5rem)); }
+
 /* Page hero (services, industries, archives) ================================ */
 
 .page-hero {
 	position: relative;
 	background: linear-gradient(160deg, #071A2B 0%, #0B2239 60%, #0D2E4B 100%);
 	color: #A8BED2;
-	padding-top: calc(var(--iv-header-h) + clamp(2.5rem, 2rem + 3vw, 4.5rem));
+	padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
 	padding-bottom: clamp(3rem, 2.2rem + 3vw, 5rem);
 	overflow: hidden;
 }
