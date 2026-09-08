@@ -257,6 +257,7 @@ add_action( 'admin_init', 'invergis_maybe_flush_rewrites' );
  */
 function invergis_switch_theme_cleanup() {
 	delete_option( 'invergis_rewrites_version' );
+	delete_option( 'invergis_migrations' );
 	flush_rewrite_rules();
 }
 add_action( 'switch_theme', 'invergis_switch_theme_cleanup' );

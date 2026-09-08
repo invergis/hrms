@@ -38,7 +38,8 @@ while ( have_posts() ) :
 	get_template_part( 'template-parts/service/technology', null, array( 'service' => $invergis_service ) );
 	get_template_part( 'template-parts/service/approach' );
 	get_template_part( 'template-parts/service/benefits', null, array( 'service' => $invergis_service ) );
-	get_template_part( 'template-parts/service/industries' );
+	get_template_part( 'template-parts/service/industries', null, array( 'service' => $invergis_service ) );
+	get_template_part( 'template-parts/service/case-studies', null, array( 'service' => $invergis_service ) );
 	get_template_part( 'template-parts/service/related', null, array( 'service' => $invergis_service ) );
 
 	get_template_part(

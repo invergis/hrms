@@ -126,7 +126,9 @@ function invergis_seed_elementor_kit() {
 		array( '_id' => 'ivnavy2',  'title' => __( 'Navy elevated', 'invergis' ),    'color' => '#0B2239' ),
 	);
 
-	$font = ( 'manrope' === get_theme_mod( 'invergis_font_family', 'inter' ) ) ? 'Manrope' : 'Inter';
+	$fonts = array( 'manrope' => 'Manrope', 'jakarta' => 'Plus Jakarta Sans', 'inter' => 'Inter' );
+	$key   = get_theme_mod( 'invergis_font_family', 'inter' );
+	$font  = isset( $fonts[ $key ] ) ? $fonts[ $key ] : 'Inter';
 
 	$settings['system_typography'] = array(
 		array(

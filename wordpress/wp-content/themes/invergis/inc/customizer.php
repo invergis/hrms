@@ -192,6 +192,7 @@ function invergis_customize_register( $wp_customize ) {
 		'choices' => array(
 			'inter'   => __( 'Inter (Google Fonts)', 'invergis' ),
 			'manrope' => __( 'Manrope (Google Fonts)', 'invergis' ),
+			'jakarta' => __( 'Plus Jakarta Sans (Google Fonts)', 'invergis' ),
 			'system'  => __( 'System stack (no external request)', 'invergis' ),
 		),
 	) );

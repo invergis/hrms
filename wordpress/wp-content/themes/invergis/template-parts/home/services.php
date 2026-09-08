@@ -1,6 +1,6 @@
 <?php
 /**
- * Homepage services grid.
+ * Homepage services grid — the primary route into the service pages.
  *
  * @package Invergis
  */
@@ -14,15 +14,18 @@ if ( ! $invergis_services ) {
 }
 ?>
 <section class="section section--services" id="services">
+	<div class="section__grid" aria-hidden="true"></div>
+
 	<div class="container">
 		<?php
 		invergis_section_header(
 			array(
 				'eyebrow'    => __( 'What We Do', 'invergis' ),
-				'heading'    => invergis_mod( 'services_heading', __( 'End-to-End Technology Solutions', 'invergis' ) ),
+				'heading'    => invergis_mod( 'services_heading' ),
 				'text'       => __( 'Ten connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
 				'link_label' => __( 'Explore Our Services', 'invergis' ),
 				'link_url'   => invergis_services_url(),
+				'invert'     => true,
 			)
 		);
 		?>

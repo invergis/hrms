@@ -211,16 +211,29 @@
 
 /* Service cards ============================================================ */
 
+/* The services section carries the brand's navy so the primary route into the
+   service pages reads as the most prominent block on the page, with the cards
+   lifted off it in white. */
+.section--services {
+	position: relative;
+	background: var(--iv-navy);
+	overflow: hidden;
+}
+
+.section--services .btn--link { color: #7FC0EA; }
+.section--services .btn--link:hover { color: var(--iv-white); }
+
 .service-card {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
-	padding: clamp(22px, 2vw, 30px);
-	background: var(--iv-white);
-	border: 1px solid var(--iv-border);
-	border-radius: var(--iv-radius-lg);
-	transition: border-color var(--iv-base) var(--iv-ease), box-shadow var(--iv-base) var(--iv-ease), transform var(--iv-base) var(--iv-ease);
+	padding: clamp(20px, 1.6vw, 26px);
+	background: linear-gradient(180deg, var(--iv-white) 0%, #F7FAFC 100%);
+	border: 1px solid rgba(255, 255, 255, .14);
+	border-radius: 14px;
+	cursor: pointer;
+	transition: border-color 300ms var(--iv-ease), box-shadow 300ms var(--iv-ease), transform 300ms var(--iv-ease);
 }
 
 .service-card::after {
@@ -229,43 +242,75 @@
 	inset-inline: -1px;
 	top: -1px;
 	height: 2px;
-	background: var(--iv-primary);
-	border-radius: var(--iv-radius-lg) var(--iv-radius-lg) 0 0;
+	background: linear-gradient(90deg, var(--iv-primary), #4FA3DB);
+	border-radius: 14px 14px 0 0;
 	opacity: 0;
-	transition: opacity var(--iv-base) var(--iv-ease);
+	transition: opacity 300ms var(--iv-ease);
 }
 
-.service-card:hover { border-color: var(--iv-border-strong); box-shadow: var(--iv-shadow); transform: translateY(-3px); }
+.service-card:hover {
+	border-color: rgba(79, 163, 219, .55);
+	box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .55);
+	transform: translateY(-4px);
+}
+
+/* On a light background the card needs a visible edge of its own. */
+.section:not(.section--services) .service-card { border-color: var(--iv-border); }
+.section:not(.section--services) .service-card:hover {
+	border-color: var(--iv-border-strong);
+	box-shadow: var(--iv-shadow);
+}
+.section:not(.section--services) .service-card:focus-within { outline-color: var(--iv-primary); }
+
 .service-card:hover::after { opacity: 1; }
-.service-card:focus-within { border-color: var(--iv-primary); }
+.service-card:focus-within { border-color: #4FA3DB; }
+
+.service-card__media {
+	display: block;
+	overflow: hidden;
+	margin: calc(clamp(20px, 1.6vw, 26px) * -1) calc(clamp(20px, 1.6vw, 26px) * -1) 4px;
+	border-radius: 14px 14px 0 0;
+	aspect-ratio: 16 / 9;
+	background: var(--iv-mist);
+}
+
+.service-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--iv-ease); }
+.service-card:hover .service-card__media img { transform: scale(1.06); }
 
 .service-card__icon {
 	display: inline-grid;
 	place-items: center;
-	width: 48px; height: 48px;
+	width: 46px; height: 46px;
 	background: var(--iv-primary-light);
-	border-radius: var(--iv-radius);
+	border-radius: 10px;
 	color: var(--iv-primary);
+	transition: transform 300ms var(--iv-ease), background-color 300ms var(--iv-ease);
 }
 
-.service-card__title { margin: 0; font-size: 1.1875rem; }
+.service-card:hover .service-card__icon { transform: scale(1.06); background: #D8E9F6; }
 
-.service-card__link::after { content: ""; position: absolute; inset: 0; }
+.service-card__title { margin: 0; font-size: 1.0625rem; line-height: 1.35; }
+
+/* One stretched anchor makes the entire card the link, with no nested links to
+   compete with it. */
+.service-card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
 .service-card__link { color: var(--iv-ink); }
 .service-card:hover .service-card__link { color: var(--iv-primary); }
+.service-card__link:focus-visible { outline: none; }
+.service-card:focus-within { outline: 2px solid #7FC0EA; outline-offset: 3px; }
 
-.service-card__text { margin: 0; color: var(--iv-muted); font-size: var(--iv-fs-small); flex: 1; }
+.service-card__text { margin: 0; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.6; flex: 1; }
 
 .service-card__cta {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
 	color: var(--iv-primary);
-	font-size: var(--iv-fs-small);
+	font-size: 0.875rem;
 	font-weight: 600;
 }
 
-.service-card__cta svg { transition: transform var(--iv-base) var(--iv-ease); }
+.service-card__cta svg { transition: transform 300ms var(--iv-ease); }
 .service-card:hover .service-card__cta svg { transform: translateX(5px); }
 
 /* AI feature section ======================================================= */

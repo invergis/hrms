@@ -7,7 +7,24 @@
 
 defined( 'ABSPATH' ) || exit;
 
+$invergis_service    = isset( $args['service'] ) ? $args['service'] : null;
 $invergis_industries = invergis_get_industries();
+
+// A service can name the industries it serves; otherwise every industry shows.
+if ( $invergis_service && ! empty( $invergis_service['industries'] ) ) {
+	$invergis_chosen = array_map( 'sanitize_title', $invergis_service['industries'] );
+	$invergis_subset = array();
+
+	foreach ( $invergis_industries as $invergis_candidate ) {
+		if ( in_array( $invergis_candidate['slug'], $invergis_chosen, true ) ) {
+			$invergis_subset[] = $invergis_candidate;
+		}
+	}
+
+	if ( $invergis_subset ) {
+		$invergis_industries = $invergis_subset;
+	}
+}
 
 if ( ! $invergis_industries ) {
 	return;
