@@ -36,12 +36,14 @@ function invergis_get_mega_menu( $panel_id ) {
 		<div class="mega__inner container">
 
 			<div class="mega__col mega__col--nav">
-				<p class="mega__eyebrow"><?php echo esc_html( $heading ); ?></p>
-				<p class="mega__description"><?php echo esc_html( $description ); ?></p>
-				<a class="mega__explore" href="<?php echo esc_url( invergis_services_url() ); ?>">
-					<?php echo esc_html( $cta_label ); ?>
-					<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
-				</a>
+				<div class="mega__intro">
+					<p class="mega__heading"><?php echo esc_html( $heading ); ?></p>
+					<p class="mega__description"><?php echo esc_html( $description ); ?></p>
+					<a class="mega__explore" href="<?php echo esc_url( invergis_services_url() ); ?>">
+						<?php echo esc_html( $cta_label ); ?>
+						<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
+					</a>
+				</div>
 
 				<ul class="mega__list">
 					<?php foreach ( $services as $service ) : ?>
@@ -55,7 +57,7 @@ function invergis_get_mega_menu( $panel_id ) {
 								<?php echo $is_active ? 'aria-current="true"' : ''; ?>
 							>
 								<span class="mega__tab-label"><?php echo esc_html( $service['menu_title'] ); ?></span>
-								<?php invergis_icon( 'arrow-right', array( 'size' => 16, 'class' => 'mega__tab-arrow' ) ); ?>
+								<?php invergis_icon( 'chevron-right', array( 'size' => 16, 'class' => 'mega__tab-arrow' ) ); ?>
 							</a>
 						</li>
 					<?php endforeach; ?>
@@ -71,35 +73,27 @@ function invergis_get_mega_menu( $panel_id ) {
 						data-mega-panel="<?php echo esc_attr( $service['slug'] ); ?>"
 						<?php echo $is_active ? '' : 'hidden'; ?>
 					>
-						<a class="mega__panel-title" href="<?php echo esc_url( $service['url'] ); ?>">
-							<?php echo esc_html( $service['title'] ); ?>
-							<?php invergis_icon( 'arrow-up-right', array( 'size' => 18 ) ); ?>
-						</a>
+						<div class="mega__panel-header">
+							<a class="mega__panel-title" href="<?php echo esc_url( $service['url'] ); ?>">
+								<?php echo esc_html( $service['title'] ); ?>
+							</a>
 
-						<?php if ( $service['tagline'] ) : ?>
-							<p class="mega__panel-description"><?php echo esc_html( $service['tagline'] ); ?></p>
-						<?php endif; ?>
+							<?php if ( $service['tagline'] ) : ?>
+								<p class="mega__panel-description"><?php echo esc_html( $service['tagline'] ); ?></p>
+							<?php endif; ?>
+						</div>
 
 						<?php if ( $service['capabilities'] ) : ?>
 							<ul class="mega__links">
 								<?php foreach ( $service['capabilities'] as $capability ) : ?>
 									<li>
 										<a href="<?php echo esc_url( $service['url'] . '#cap-' . sanitize_title( $capability ) ); ?>">
-											<span><?php echo esc_html( $capability ); ?></span>
-											<?php invergis_icon( 'arrow-right', array( 'size' => 14, 'class' => 'mega__link-arrow' ) ); ?>
+											<?php echo esc_html( $capability ); ?>
 										</a>
 									</li>
 								<?php endforeach; ?>
 							</ul>
 						<?php endif; ?>
-
-						<div class="mega__panel-footer">
-							<p><?php esc_html_e( 'Not sure where to start?', 'invergis' ); ?></p>
-							<a href="<?php echo esc_url( invergis_cta_url() ); ?>">
-								<?php esc_html_e( 'Talk to an architect', 'invergis' ); ?>
-								<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
-							</a>
-						</div>
 					</div>
 				<?php endforeach; ?>
 			</div>
@@ -145,6 +139,9 @@ function invergis_active_mega_slug( $services ) {
 
 /**
  * The featured insight column.
+ *
+ * The title leads and the image follows it, so the column reads as an editorial
+ * promo rather than a card with a caption.
  */
 function invergis_mega_featured_insight() {
 	$insight = invergis_featured_insight();
@@ -170,10 +167,18 @@ function invergis_mega_featured_insight() {
 		return;
 	}
 
-	$terms = get_the_terms( $insight, 'insight_category' );
+	$terms   = get_the_terms( $insight, 'insight_category' );
+	$caption = has_excerpt( $insight ) ? wp_trim_words( get_the_excerpt( $insight ), 12, '…' ) : '';
+
+	if ( ! $caption && $terms && ! is_wp_error( $terms ) ) {
+		$caption = $terms[0]->name;
+	}
 	?>
 	<p class="mega__eyebrow"><?php echo esc_html( $label ); ?></p>
+
 	<a class="mega__insight" href="<?php echo esc_url( get_permalink( $insight ) ); ?>">
+		<span class="mega__insight-title"><?php echo esc_html( get_the_title( $insight ) ); ?></span>
+
 		<span class="mega__insight-media">
 			<?php if ( has_post_thumbnail( $insight ) ) : ?>
 				<?php
@@ -181,9 +186,9 @@ function invergis_mega_featured_insight() {
 					$insight,
 					'invergis-mega',
 					array(
-						'loading' => 'lazy',
-						'decoding'=> 'async',
-						'alt'     => '',
+						'loading'  => 'lazy',
+						'decoding' => 'async',
+						'alt'      => '',
 					)
 				);
 				?>
@@ -194,11 +199,9 @@ function invergis_mega_featured_insight() {
 			<?php endif; ?>
 		</span>
 
-		<?php if ( $terms && ! is_wp_error( $terms ) ) : ?>
-			<span class="mega__insight-category"><?php echo esc_html( $terms[0]->name ); ?></span>
+		<?php if ( $caption ) : ?>
+			<span class="mega__insight-caption"><?php echo esc_html( $caption ); ?></span>
 		<?php endif; ?>
-
-		<span class="mega__insight-title"><?php echo esc_html( get_the_title( $insight ) ); ?></span>
 
 		<span class="mega__insight-cta">
 			<?php esc_html_e( 'Read insight', 'invergis' ); ?>

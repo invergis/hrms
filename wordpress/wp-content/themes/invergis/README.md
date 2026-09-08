@@ -72,15 +72,23 @@ accordion at once.
 tick **CSS Classes**, and add `mega-menu` to the item. Any item pointing at the
 services archive also opens it automatically.
 
-**Layout** — 30% / 50% / 20%:
+**Layout** — 27% / 48% / 25%:
 
-- **Left** — heading, description and "Explore all services", then every service.
-  Hovering or focusing one highlights it and swaps the centre column; clicking
-  opens the service page.
-- **Centre** — the selected service's title, tagline and capability links. Each
-  capability deep-links to its own anchor on the service page.
+- **Left** — a tinted rail running the full height of the menu: heading,
+  description and "Explore all services", then every service as a row with a
+  chevron. Hovering or focusing one swaps the centre column and lifts it into a
+  white band that reads as continuous with the panel beside it; clicking opens
+  the service page.
+- **Centre** — the selected service's title and tagline above a rule, then its
+  capabilities in three columns. Each capability deep-links to its own anchor on
+  the service page.
 - **Right** — the featured insight chosen in the Customizer, falling back to the
-  most recent one.
+  most recent one. The title leads and the image sits beneath it, so the column
+  reads as an editorial promo rather than a captioned card.
+
+Ten services need a tighter rhythm than a six-item menu, so the rail compresses
+further below 780px of viewport height — every service stays visible rather than
+disappearing behind a scrollbar on a short laptop screen.
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded`, `aria-controls` and `aria-current` are
