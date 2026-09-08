@@ -221,6 +221,24 @@
 	overflow: hidden;
 }
 
+/* The services section carries a deeper blue wash and a set of arcs in the
+   corner, so the page's primary block has more presence than a flat fill. */
+.section--services {
+	background: linear-gradient(158deg, #071A2B 0%, #0A2647 52%, #0C3159 100%);
+}
+
+.section__arcs {
+	position: absolute;
+	top: -18%;
+	right: -6%;
+	width: min(46%, 620px);
+	aspect-ratio: 1;
+	pointer-events: none;
+	opacity: .55;
+}
+
+.section__arcs svg { width: 100%; height: 100%; }
+
 .section--services .btn--link,
 .section--industries .btn--link { color: #7FC0EA; }
 .section--services .btn--link:hover,
@@ -267,6 +285,73 @@
 	box-shadow: var(--iv-shadow);
 }
 .section:not(.section--services):not(.section--industries) .tile-card:focus-within { outline-color: var(--iv-primary); }
+
+/* Media-led variant: artwork above a tinted label carrying only the name. The
+   label tints rotate through four soft neutrals so a long grid keeps rhythm
+   without introducing a second accent colour. */
+:root {
+	--iv-tint-1: #E7EEF9;
+	--iv-tint-2: #FBF2E5;
+	--iv-tint-3: #E3F1E9;
+	--iv-tint-4: #ECE9F7;
+}
+
+.tile-card--media {
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+	background: var(--iv-white);
+	border-color: transparent;
+}
+
+.tile-card--media .tile-card__media {
+	margin: 0;
+	border-radius: 0;
+	aspect-ratio: 5 / 4;
+	flex: none;
+}
+
+/* Without artwork the panel still has to look composed. It takes a deeper
+   shade of its own label tint, so the card reads as a deliberate colour tile
+   rather than a hole where an image failed to load. */
+.tile-card__fallback {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(150deg, #D3E2F5 0%, #B9D3EC 100%);
+	color: var(--iv-navy);
+}
+
+.tile-card__fallback .icon { opacity: .32; transition: transform 500ms var(--iv-ease); }
+.tile-card--media:hover .tile-card__fallback .icon { transform: scale(1.08); }
+
+.tile-card__label {
+	display: flex;
+	align-items: center;
+	flex: 1;
+	padding: clamp(16px, 1.5vw, 22px) clamp(16px, 1.6vw, 24px);
+	background: var(--iv-tint-1);
+	transition: background-color 300ms var(--iv-ease);
+}
+
+.tile-card--media .tile-card__title {
+	font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.02em;
+}
+
+.tile-card--media .tile-card__link { color: var(--iv-navy); }
+.tile-card--media:hover .tile-card__link { color: var(--iv-primary); }
+
+.card-grid > .tile-card--media:nth-child(4n + 2) .tile-card__label { background: var(--iv-tint-2); }
+.card-grid > .tile-card--media:nth-child(4n + 3) .tile-card__label { background: var(--iv-tint-3); }
+.card-grid > .tile-card--media:nth-child(4n + 4) .tile-card__label { background: var(--iv-tint-4); }
+
+.card-grid > .tile-card--media:nth-child(4n + 2) .tile-card__fallback { background: linear-gradient(150deg, #F9E9D2 0%, #F2DAB6 100%); }
+.card-grid > .tile-card--media:nth-child(4n + 3) .tile-card__fallback { background: linear-gradient(150deg, #D4EADD 0%, #BADFC9 100%); }
+.card-grid > .tile-card--media:nth-child(4n + 4) .tile-card__fallback { background: linear-gradient(150deg, #E0DAF2 0%, #CFC6EA 100%); }
 
 .tile-card__media {
 	display: block;

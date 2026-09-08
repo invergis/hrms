@@ -231,6 +231,39 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .section-header { max-width: 780px; margin-bottom: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem); }
 .section-header--center { margin-inline: auto; text-align: center; }
 
+.section-header--split {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: clamp(24px, 4vw, 72px);
+	max-width: none;
+}
+
+.section-header--split .section-header__copy { max-width: 62ch; }
+.section-header--split .section-header__action { flex: none; }
+
+.section-header--split .section-header__heading {
+	font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	text-wrap: balance;
+}
+
+/* A rule sets the eyebrow off the way the reference does. */
+.section-header--split .section-header__eyebrow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.section-header--split .section-header__eyebrow::before {
+	content: "";
+	width: 28px;
+	height: 2px;
+	background: currentColor;
+	flex: none;
+}
+
 .section-header__eyebrow {
 	margin: 0 0 12px;
 	color: var(--iv-primary);
@@ -281,6 +314,20 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 .btn--light { background: var(--iv-white); border-color: var(--iv-white); color: var(--iv-primary); }
 .btn--light:hover { background: var(--iv-primary-light); color: var(--iv-primary-dark); }
+
+.btn--outline {
+	padding: 14px 26px;
+	background: transparent;
+	border-color: rgba(255, 255, 255, .35);
+	border-radius: 100px;
+	color: var(--iv-white);
+}
+
+.btn--outline:hover {
+	background: rgba(255, 255, 255, .1);
+	border-color: var(--iv-white);
+	color: var(--iv-white);
+}
 
 .btn--link {
 	padding: 0;
@@ -873,7 +920,13 @@ strong { color: var(--iv-ink); font-weight: 600; }
 /* 10. Cards ================================================================ */
 
 .card-grid { display: grid; gap: clamp(16px, 1.6vw, 24px); }
-.card-grid--services { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.card-grid--services { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+/* Four across on the first row, three on the rest: every row stays full, and
+   the change of pace is what gives the grid its character. */
+.card-grid--services > * { grid-column: span 4; }
+.card-grid--services > *:nth-child(-n + 4) { grid-column: span 3; }
+.card-grid--services > *:nth-child(n + 5) .tile-card__media { aspect-ratio: 16 / 9; }
 .card-grid--industries { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 .card-grid--insights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card-grid--why { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1109,22 +1162,27 @@ select {
 }
 
 @media (max-width: 1200px) {
-	.card-grid--capabilities, .card-grid--benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.card-grid--services { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-@media (max-width: 1200px) {
 	:root { --iv-header-h: 72px; }
+
+	.card-grid--capabilities, .card-grid--benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+	/* Two even columns divide ten exactly; the asymmetric spans are released. */
+	.card-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.card-grid--services > *,
+	.card-grid--services > *:nth-child(-n + 4) { grid-column: auto; }
+	.card-grid--services > *:nth-child(n + 5) .tile-card__media { aspect-ratio: 5 / 4; }
 
 	.site-branding { flex: 0 1 auto; max-width: none; }
 	.nav, .site-header__cta { display: none; }
 	.site-header__burger { display: inline-flex; }
 	.site-header__inner { justify-content: space-between; }
+
+	.section-header--split { flex-direction: column; align-items: flex-start; }
+	.section-header--split .section-header__action { padding-bottom: 0; }
 }
 
 @media (max-width: 1024px) {
 	.card-grid--insights, .card-grid--why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.card-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.card-grid--industries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.site-footer__top { grid-template-columns: 1fr; }
 	.site-footer__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1145,5 +1203,19 @@ select {
 	.site-footer__columns { grid-template-columns: 1fr; gap: 28px; }
 	.site-footer__bottom { flex-direction: column; align-items: flex-start; }
 	.btn { width: 100%; justify-content: center; }
-	.btn--link { width: auto; }
+	.btn--outline {
+	padding: 14px 26px;
+	background: transparent;
+	border-color: rgba(255, 255, 255, .35);
+	border-radius: 100px;
+	color: var(--iv-white);
+}
+
+.btn--outline:hover {
+	background: rgba(255, 255, 255, .1);
+	border-color: var(--iv-white);
+	color: var(--iv-white);
+}
+
+.btn--link { width: auto; }
 }

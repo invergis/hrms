@@ -223,6 +223,8 @@ function invergis_section_header( $args = array() ) {
 			'level'      => 2,
 			'link_label' => '',
 			'link_url'   => '',
+			'link_style' => 'link',
+			'layout'     => 'stack',
 			'class'      => '',
 			'invert'     => false,
 		)
@@ -234,30 +236,46 @@ function invergis_section_header( $args = array() ) {
 
 	$level   = max( 2, min( 4, (int) $args['level'] ) );
 	$classes = array( 'section-header', 'section-header--' . sanitize_html_class( $args['align'] ) );
+
+	// The split layout sets the copy against a call to action on the same line,
+	// rather than stacking the link beneath the paragraph.
+	if ( 'split' === $args['layout'] ) {
+		$classes[] = 'section-header--split';
+	}
 	if ( $args['invert'] ) {
 		$classes[] = 'section-header--invert';
 	}
 	if ( $args['class'] ) {
 		$classes[] = $args['class'];
 	}
+
+	$has_link = $args['link_label'] && $args['link_url'];
 	?>
 	<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-reveal>
-		<?php if ( $args['eyebrow'] ) : ?>
-			<p class="section-header__eyebrow"><?php echo esc_html( $args['eyebrow'] ); ?></p>
-		<?php endif; ?>
+		<div class="section-header__copy">
+			<?php if ( $args['eyebrow'] ) : ?>
+				<p class="section-header__eyebrow"><?php echo esc_html( $args['eyebrow'] ); ?></p>
+			<?php endif; ?>
 
-		<?php if ( $args['heading'] ) : ?>
-			<?php printf( '<h%1$d class="section-header__heading">%2$s</h%1$d>', $level, esc_html( $args['heading'] ) ); ?>
-		<?php endif; ?>
+			<?php if ( $args['heading'] ) : ?>
+				<?php printf( '<h%1$d class="section-header__heading">%2$s</h%1$d>', $level, esc_html( $args['heading'] ) ); ?>
+			<?php endif; ?>
 
-		<?php if ( $args['text'] ) : ?>
-			<p class="section-header__text"><?php echo esc_html( $args['text'] ); ?></p>
-		<?php endif; ?>
+			<?php if ( $args['text'] ) : ?>
+				<p class="section-header__text"><?php echo esc_html( $args['text'] ); ?></p>
+			<?php endif; ?>
 
-		<?php if ( $args['link_label'] && $args['link_url'] ) : ?>
-			<p class="section-header__link">
-				<?php invergis_button( $args['link_label'], $args['link_url'], array( 'style' => 'link' ) ); ?>
-			</p>
+			<?php if ( $has_link && 'split' !== $args['layout'] ) : ?>
+				<p class="section-header__link">
+					<?php invergis_button( $args['link_label'], $args['link_url'], array( 'style' => $args['link_style'] ) ); ?>
+				</p>
+			<?php endif; ?>
+		</div>
+
+		<?php if ( $has_link && 'split' === $args['layout'] ) : ?>
+			<div class="section-header__action">
+				<?php invergis_button( $args['link_label'], $args['link_url'], array( 'style' => $args['link_style'] ) ); ?>
+			</div>
 		<?php endif; ?>
 	</div>
 	<?php
