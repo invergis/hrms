@@ -148,7 +148,7 @@ function invergis_customize_register( $wp_customize ) {
 		'invergis_company'   => __( 'Company Information', 'invergis' ),
 		'invergis_social'    => __( 'Social Profiles', 'invergis' ),
 		'invergis_header'    => __( 'Header & Calls to Action', 'invergis' ),
-		'invergis_mega'      => __( 'What We Do Mega Menu', 'invergis' ),
+		'invergis_mega'      => __( 'Mega Menus', 'invergis' ),
 		'invergis_home'      => __( 'Homepage Sections', 'invergis' ),
 		'invergis_form'      => __( 'Contact Form', 'invergis' ),
 		'invergis_footer'    => __( 'Footer', 'invergis' ),
@@ -368,6 +368,37 @@ function invergis_customize_register( $wp_customize ) {
 	invergis_add_control( $wp_customize, 'mega_insight_label', array(
 		'section' => 'invergis_mega',
 		'label'   => __( 'Featured column eyebrow', 'invergis' ),
+	) );
+
+	/* --------------------------------------------------------------------- */
+	/* Industries mega menu                                                   */
+	/* --------------------------------------------------------------------- */
+
+	invergis_add_control( $wp_customize, 'mega_ind_heading', array(
+		'section' => 'invergis_mega',
+		'label'   => __( 'Industries menu heading', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_ind_description', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'textarea',
+		'label'    => __( 'Industries menu description', 'invergis' ),
+		'sanitize' => 'sanitize_textarea_field',
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_ind_cta_label', array(
+		'section' => 'invergis_mega',
+		'label'   => __( 'Industries menu link label', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_ind_insight', array(
+		'section'     => 'invergis_mega',
+		'type'        => 'select',
+		'label'       => __( 'Featured insight (Industries menu)', 'invergis' ),
+		'description' => __( 'Shown in the right-hand column of the Industries mega menu.', 'invergis' ),
+		'default'     => 0,
+		'choices'     => $insight_choices,
+		'sanitize'    => 'absint',
 	) );
 
 	/* --------------------------------------------------------------------- */

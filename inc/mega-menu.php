@@ -1,11 +1,12 @@
 <?php
 /**
- * The "What We Do" mega menu.
+ * The full-width mega menus.
  *
- * One renderer, driven entirely by invergis_get_services(), so the panel, the
- * homepage grid, the footer and the mobile accordion can never drift apart. The
- * markup is built once per request and cached in a static, because the walker
- * asks for it while the header is rendering.
+ * One renderer serves both "What We Do" and "Industries": the panels differ
+ * only in which records they read and what the centre column links to, so the
+ * layout, behaviour and accessibility plumbing are defined once. Everything is
+ * driven from the `service` and `industry` post types, so the panels can never
+ * drift from the pages they point at.
  *
  * @package Invergis
  */
@@ -13,22 +14,98 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Build the desktop mega-menu panel.
+ * Configuration for one mega menu.
+ *
+ * @param string $type 'service' or 'industry'.
+ * @return array<string,mixed>
+ */
+function invergis_mega_config( $type ) {
+	if ( 'industry' === $type ) {
+		$archive = get_post_type_archive_link( 'industry' );
+
+		return array(
+			'type'        => 'industry',
+			'records'     => invergis_get_industries(),
+			'heading'     => invergis_mod( 'mega_ind_heading' ),
+			'description' => invergis_mod( 'mega_ind_description' ),
+			'cta_label'   => invergis_mod( 'mega_ind_cta_label' ),
+			'cta_url'     => $archive ? $archive : home_url( '/industries/' ),
+			'insight'     => (int) get_theme_mod( 'invergis_mega_ind_insight', 0 ),
+		);
+	}
+
+	return array(
+		'type'        => 'service',
+		'records'     => invergis_get_services(),
+		'heading'     => invergis_mod( 'mega_heading' ),
+		'description' => invergis_mod( 'mega_description' ),
+		'cta_label'   => invergis_mod( 'mega_cta_label' ),
+		'cta_url'     => invergis_services_url(),
+		'insight'     => (int) get_theme_mod( 'invergis_mega_insight', 0 ),
+	);
+}
+
+/**
+ * The centre-column links for one record.
+ *
+ * Services list their capabilities; industries list the solutions they are
+ * approached with. Both deep-link to the matching anchor on the detail page.
+ *
+ * @param array  $record Normalized record.
+ * @param string $type   'service' or 'industry'.
+ * @return array<int,array{label:string,url:string}>
+ */
+function invergis_mega_links( $record, $type ) {
+	$links = array();
+
+	if ( 'industry' === $type ) {
+		foreach ( $record['solutions'] as $solution ) {
+			if ( empty( $solution['title'] ) ) {
+				continue;
+			}
+			$links[] = array(
+				'label' => $solution['title'],
+				'url'   => $record['url'] . '#solution-' . sanitize_title( $solution['title'] ),
+			);
+		}
+
+		// Fall back to the capabilities the industry applies, when named.
+		if ( ! $links ) {
+			foreach ( $record['tech'] as $item ) {
+				$links[] = array( 'label' => $item, 'url' => $record['url'] );
+			}
+		}
+
+		return $links;
+	}
+
+	foreach ( $record['capabilities'] as $capability ) {
+		$links[] = array(
+			'label' => $capability,
+			'url'   => $record['url'] . '#cap-' . sanitize_title( $capability ),
+		);
+	}
+
+	return $links;
+}
+
+/**
+ * Build a desktop mega-menu panel.
  *
  * @param string $panel_id DOM id used by aria-controls on the trigger.
+ * @param string $type     'service' or 'industry'.
  * @return string
  */
-function invergis_get_mega_menu( $panel_id ) {
-	$services = invergis_get_services();
+function invergis_get_mega_menu( $panel_id, $type = 'service' ) {
+	$config  = invergis_mega_config( $type );
+	$records = $config['records'];
 
-	if ( ! $services ) {
+	if ( ! $records ) {
 		return '';
 	}
 
-	$heading     = invergis_mod( 'mega_heading', __( 'What we do', 'invergis' ) );
-	$description = invergis_mod( 'mega_description', __( 'Technology solutions built for impact', 'invergis' ) );
-	$cta_label   = invergis_mod( 'mega_cta_label', __( 'Explore all services', 'invergis' ) );
-	$active      = invergis_active_mega_slug( $services );
+	$active = invergis_active_mega_slug( $records, $type );
+	$prefix = 'mega-' . $type . '-panel-';
 
 	ob_start();
 	?>
@@ -37,26 +114,26 @@ function invergis_get_mega_menu( $panel_id ) {
 
 			<div class="mega__col mega__col--nav">
 				<div class="mega__intro">
-					<p class="mega__heading"><?php echo esc_html( $heading ); ?></p>
-					<p class="mega__description"><?php echo esc_html( $description ); ?></p>
-					<a class="mega__explore" href="<?php echo esc_url( invergis_services_url() ); ?>">
-						<?php echo esc_html( $cta_label ); ?>
+					<p class="mega__heading"><?php echo esc_html( $config['heading'] ); ?></p>
+					<p class="mega__description"><?php echo esc_html( $config['description'] ); ?></p>
+					<a class="mega__explore" href="<?php echo esc_url( $config['cta_url'] ); ?>">
+						<?php echo esc_html( $config['cta_label'] ); ?>
 						<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
 					</a>
 				</div>
 
 				<ul class="mega__list">
-					<?php foreach ( $services as $service ) : ?>
-						<?php $is_active = ( $service['slug'] === $active ); ?>
+					<?php foreach ( $records as $record ) : ?>
+						<?php $is_active = ( $record['slug'] === $active ); ?>
 						<li class="mega__list-item">
 							<a
 								class="mega__tab<?php echo $is_active ? ' is-active' : ''; ?>"
-								href="<?php echo esc_url( $service['url'] ); ?>"
-								data-mega-tab="<?php echo esc_attr( $service['slug'] ); ?>"
-								aria-controls="mega-panel-<?php echo esc_attr( $service['slug'] ); ?>"
+								href="<?php echo esc_url( $record['url'] ); ?>"
+								data-mega-tab="<?php echo esc_attr( $record['slug'] ); ?>"
+								aria-controls="<?php echo esc_attr( $prefix . $record['slug'] ); ?>"
 								<?php echo $is_active ? 'aria-current="true"' : ''; ?>
 							>
-								<span class="mega__tab-label"><?php echo esc_html( $service['menu_title'] ); ?></span>
+								<span class="mega__tab-label"><?php echo esc_html( $record['menu_title'] ); ?></span>
 								<?php invergis_icon( 'chevron-right', array( 'size' => 16, 'class' => 'mega__tab-arrow' ) ); ?>
 							</a>
 						</li>
@@ -65,31 +142,32 @@ function invergis_get_mega_menu( $panel_id ) {
 			</div>
 
 			<div class="mega__col mega__col--detail">
-				<?php foreach ( $services as $service ) : ?>
-					<?php $is_active = ( $service['slug'] === $active ); ?>
+				<?php foreach ( $records as $record ) : ?>
+					<?php
+					$is_active = ( $record['slug'] === $active );
+					$links     = invergis_mega_links( $record, $type );
+					?>
 					<div
 						class="mega__panel"
-						id="mega-panel-<?php echo esc_attr( $service['slug'] ); ?>"
-						data-mega-panel="<?php echo esc_attr( $service['slug'] ); ?>"
+						id="<?php echo esc_attr( $prefix . $record['slug'] ); ?>"
+						data-mega-panel="<?php echo esc_attr( $record['slug'] ); ?>"
 						<?php echo $is_active ? '' : 'hidden'; ?>
 					>
 						<div class="mega__panel-header">
-							<a class="mega__panel-title" href="<?php echo esc_url( $service['url'] ); ?>">
-								<?php echo esc_html( $service['title'] ); ?>
+							<a class="mega__panel-title" href="<?php echo esc_url( $record['url'] ); ?>">
+								<?php echo esc_html( $record['title'] ); ?>
 							</a>
 
-							<?php if ( $service['tagline'] ) : ?>
-								<p class="mega__panel-description"><?php echo esc_html( $service['tagline'] ); ?></p>
+							<?php if ( $record['tagline'] ) : ?>
+								<p class="mega__panel-description"><?php echo esc_html( $record['tagline'] ); ?></p>
 							<?php endif; ?>
 						</div>
 
-						<?php if ( $service['capabilities'] ) : ?>
+						<?php if ( $links ) : ?>
 							<ul class="mega__links">
-								<?php foreach ( $service['capabilities'] as $capability ) : ?>
+								<?php foreach ( $links as $link ) : ?>
 									<li>
-										<a href="<?php echo esc_url( $service['url'] . '#cap-' . sanitize_title( $capability ) ); ?>">
-											<?php echo esc_html( $capability ); ?>
-										</a>
+										<a href="<?php echo esc_url( $link['url'] ); ?>"><?php echo esc_html( $link['label'] ); ?></a>
 									</li>
 								<?php endforeach; ?>
 							</ul>
@@ -99,7 +177,7 @@ function invergis_get_mega_menu( $panel_id ) {
 			</div>
 
 			<div class="mega__col mega__col--featured">
-				<?php invergis_mega_featured_insight(); ?>
+				<?php invergis_mega_featured_insight( $type ); ?>
 			</div>
 
 		</div>
@@ -110,31 +188,31 @@ function invergis_get_mega_menu( $panel_id ) {
 }
 
 /**
- * Which service the mega menu opens on.
+ * Which record the mega menu opens on.
  *
- * Defaults to the service flagged as featured, then to the current page's own
- * service, then to the first record.
+ * Prefers the record being viewed, then one flagged as featured, then the first.
  *
- * @param array $services Normalized service records.
+ * @param array  $records Normalized records.
+ * @param string $type    'service' or 'industry'.
  * @return string
  */
-function invergis_active_mega_slug( $services ) {
-	if ( is_singular( 'service' ) ) {
+function invergis_active_mega_slug( $records, $type = 'service' ) {
+	if ( is_singular( $type ) ) {
 		$current = get_post_field( 'post_name', get_queried_object_id() );
-		foreach ( $services as $service ) {
-			if ( $service['slug'] === $current ) {
+		foreach ( $records as $record ) {
+			if ( $record['slug'] === $current ) {
 				return $current;
 			}
 		}
 	}
 
-	foreach ( $services as $service ) {
-		if ( ! empty( $service['featured'] ) ) {
-			return $service['slug'];
+	foreach ( $records as $record ) {
+		if ( ! empty( $record['featured'] ) ) {
+			return $record['slug'];
 		}
 	}
 
-	return $services[0]['slug'];
+	return $records[0]['slug'];
 }
 
 /**
@@ -142,9 +220,12 @@ function invergis_active_mega_slug( $services ) {
  *
  * The title leads and the image follows it, so the column reads as an editorial
  * promo rather than a card with a caption.
+ *
+ * @param string $type 'service' or 'industry'.
  */
-function invergis_mega_featured_insight() {
-	$insight = invergis_featured_insight();
+function invergis_mega_featured_insight( $type = 'service' ) {
+	$config  = invergis_mega_config( $type );
+	$insight = invergis_featured_insight( $config['insight'] );
 	$label   = invergis_mod( 'mega_insight_label', __( 'Featured Insight', 'invergis' ) );
 
 	if ( ! $insight ) {
@@ -212,15 +293,17 @@ function invergis_mega_featured_insight() {
 }
 
 /**
- * Build the mobile services accordion from the same service records.
+ * Build the mobile accordion from the same records the desktop panel uses.
  *
  * @param string $panel_id DOM id referenced by the parent toggle.
+ * @param string $type     'service' or 'industry'.
  * @return string
  */
-function invergis_get_mobile_services( $panel_id ) {
-	$services = invergis_get_services();
+function invergis_get_mobile_mega( $panel_id, $type = 'service' ) {
+	$config  = invergis_mega_config( $type );
+	$records = $config['records'];
 
-	if ( ! $services ) {
+	if ( ! $records ) {
 		return '';
 	}
 
@@ -228,28 +311,30 @@ function invergis_get_mobile_services( $panel_id ) {
 	?>
 	<ul class="mobile-nav__submenu mobile-nav__submenu--services" id="<?php echo esc_attr( $panel_id ); ?>" hidden>
 		<li class="mobile-nav__item mobile-nav__item--all">
-			<a class="mobile-nav__link" href="<?php echo esc_url( invergis_services_url() ); ?>">
-				<?php echo esc_html( invergis_mod( 'mega_cta_label', __( 'Explore all services', 'invergis' ) ) ); ?>
+			<a class="mobile-nav__link" href="<?php echo esc_url( $config['cta_url'] ); ?>">
+				<?php echo esc_html( $config['cta_label'] ); ?>
 			</a>
 		</li>
 
-		<?php foreach ( $services as $service ) : ?>
+		<?php foreach ( $records as $record ) : ?>
+			<?php $links = invergis_mega_links( $record, $type ); ?>
 			<li class="mobile-nav__item mobile-nav__item--parent mobile-nav__item--depth-1">
-				<a class="mobile-nav__link" href="<?php echo esc_url( $service['url'] ); ?>"><?php echo esc_html( $service['menu_title'] ); ?></a>
+				<a class="mobile-nav__link" href="<?php echo esc_url( $record['url'] ); ?>"><?php echo esc_html( $record['menu_title'] ); ?></a>
 
-				<?php if ( $service['capabilities'] ) : ?>
+				<?php if ( $links ) : ?>
+					<?php $sub_id = 'mobile-' . $type . '-' . $record['slug']; ?>
 					<button
 						type="button"
 						class="mobile-nav__toggle"
 						aria-expanded="false"
-						aria-controls="mobile-service-<?php echo esc_attr( $service['slug'] ); ?>"
+						aria-controls="<?php echo esc_attr( $sub_id ); ?>"
 					>
 						<span class="screen-reader-text">
 							<?php
 							printf(
-								/* translators: %s: service name. */
+								/* translators: %s: service or industry name. */
 								esc_html__( 'Expand %s', 'invergis' ),
-								esc_html( $service['menu_title'] )
+								esc_html( $record['menu_title'] )
 							);
 							?>
 						</span>
@@ -257,11 +342,11 @@ function invergis_get_mobile_services( $panel_id ) {
 						<?php invergis_icon( 'minus', array( 'size' => 18, 'class' => 'mobile-nav__minus' ) ); ?>
 					</button>
 
-					<ul class="mobile-nav__submenu" id="mobile-service-<?php echo esc_attr( $service['slug'] ); ?>" hidden>
-						<?php foreach ( $service['capabilities'] as $capability ) : ?>
+					<ul class="mobile-nav__submenu" id="<?php echo esc_attr( $sub_id ); ?>" hidden>
+						<?php foreach ( $links as $link ) : ?>
 							<li class="mobile-nav__item mobile-nav__item--depth-2">
-								<a class="mobile-nav__link" href="<?php echo esc_url( $service['url'] . '#cap-' . sanitize_title( $capability ) ); ?>">
-									<?php echo esc_html( $capability ); ?>
+								<a class="mobile-nav__link" href="<?php echo esc_url( $link['url'] ); ?>">
+									<?php echo esc_html( $link['label'] ); ?>
 								</a>
 							</li>
 						<?php endforeach; ?>
@@ -273,4 +358,14 @@ function invergis_get_mobile_services( $panel_id ) {
 	<?php
 
 	return (string) ob_get_clean();
+}
+
+/**
+ * Back-compatible alias for the services accordion.
+ *
+ * @param string $panel_id DOM id.
+ * @return string
+ */
+function invergis_get_mobile_services( $panel_id ) {
+	return invergis_get_mobile_mega( $panel_id, 'service' );
 }

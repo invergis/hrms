@@ -506,15 +506,15 @@ function invergis_seed_menus() {
 			// The mega-menu class is what the walker looks for.
 			invergis_add_menu_item( $menu_id, __( 'What We Do', 'invergis' ), invergis_services_url(), 0, array( 'mega-menu' ) );
 
-			$industries_parent = invergis_add_menu_item(
+			// Both panels are driven by their post type, so the menu carries the
+			// trigger rather than a maintained list of children.
+			invergis_add_menu_item(
 				$menu_id,
 				__( 'Industries', 'invergis' ),
-				(string) get_post_type_archive_link( 'industry' )
+				(string) get_post_type_archive_link( 'industry' ),
+				0,
+				array( 'mega-menu-industries' )
 			);
-
-			foreach ( invergis_get_industries() as $industry ) {
-				invergis_add_menu_item( $menu_id, $industry['menu_title'], $industry['url'], $industries_parent );
-			}
 
 			invergis_add_menu_item( $menu_id, __( 'Insights', 'invergis' ), (string) get_post_type_archive_link( 'insight' ) );
 			invergis_add_menu_item( $menu_id, __( 'Contact Us', 'invergis' ), $contact ? get_permalink( $contact ) : home_url( '/contact/' ) );

@@ -42,6 +42,9 @@ function invergis_setting_defaults() {
 		'mega_description'     => __( 'Technology solutions built for impact', 'invergis' ),
 		'mega_cta_label'       => __( 'Explore all services', 'invergis' ),
 		'mega_insight_label'   => __( 'Featured Insight', 'invergis' ),
+		'mega_ind_heading'     => __( 'Industries', 'invergis' ),
+		'mega_ind_description' => __( 'Sector context, built into the architecture', 'invergis' ),
+		'mega_ind_cta_label'   => __( 'Explore all industries', 'invergis' ),
 
 		// Homepage.
 		'hero_eyebrow'         => __( 'Enterprise Technology Partner', 'invergis' ),
