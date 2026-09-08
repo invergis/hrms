@@ -39,12 +39,17 @@ function invergis_setting_defaults() {
 
 		// Mega menu.
 		'mega_heading'         => __( 'What we do', 'invergis' ),
-		'mega_description'     => __( 'Technology solutions built for impact', 'invergis' ),
+		'mega_description'     => __( 'End-to-End Technology Solutions', 'invergis' ),
 		'mega_cta_label'       => __( 'Explore all services', 'invergis' ),
-		'mega_insight_label'   => __( 'Featured Insight', 'invergis' ),
+		'mega_text'            => __( 'Ten connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
 		'mega_ind_heading'     => __( 'Industries', 'invergis' ),
 		'mega_ind_description' => __( 'Sector context, built into the architecture', 'invergis' ),
 		'mega_ind_cta_label'   => __( 'Explore all industries', 'invergis' ),
+		'mega_ind_text'        => __( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ),
+		'mega_promo_eyebrow'   => __( 'Your Success', 'invergis' ),
+		'mega_promo_heading'   => __( 'Accelerating what’s next — together', 'invergis' ),
+		'mega_promo_text'      => __( 'Technology. Talent. Expertise. One partner.', 'invergis' ),
+		'mega_promo_cta_label' => __( 'Learn more about our services', 'invergis' ),
 
 		// Homepage.
 		'hero_eyebrow'         => __( 'Enterprise Technology Partner', 'invergis' ),

@@ -55,9 +55,124 @@ function invergis_run_migrations() {
 		}
 	}
 
+	// Earlier seeds skipped any page whose slug was already taken, so on a site
+	// where WordPress had created its stock draft Privacy Policy the footer
+	// linked to an unpublished page. Publish it; its content is left alone.
+	$privacy = get_page_by_path( 'privacy-policy' );
+
+	if ( $privacy && 'draft' === $privacy->post_status ) {
+		wp_update_post(
+			array(
+				'ID'          => $privacy->ID,
+				'post_status' => 'publish',
+			)
+		);
+	}
+
+	// Sites seeded before the importer set pretty permalinks up front captured
+	// their navigation in the ?post_type= form. Repair any URL still in it —
+	// including the stored Services CTA, which is now resolved live instead.
+	invergis_repair_plain_permalink_urls();
+
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Rewrite links frozen in a plain-permalink form back to their pretty URLs.
+ *
+ * An install seeded before the importer switched permalinks on captured every
+ * link it stored as `?post_type=…`, `?page_id=…` or `?p=…`. Those still resolve,
+ * but they are not the URLs the site should be publishing, and search engines
+ * would index them. Both the seeded menus and the stored CTAs are repaired.
+ */
+function invergis_repair_plain_permalink_urls() {
+	if ( ! get_option( 'permalink_structure' ) ) {
+		return;
+	}
+
+	// Archives: map each plain form to the pretty one it should now be.
+	$map = array();
+
+	foreach ( array( 'service', 'industry', 'insight', 'case_study', 'job', 'whitepaper' ) as $post_type ) {
+		$ugly   = home_url( '?post_type=' . $post_type );
+		$pretty = (string) get_post_type_archive_link( $post_type );
+
+		if ( $pretty && $pretty !== $ugly ) {
+			$map[ $ugly ] = $pretty;
+		}
+	}
+
+	/**
+	 * Resolve one stored URL, or return an empty string when it is already fine.
+	 *
+	 * @param string $url Stored URL.
+	 * @return string
+	 */
+	$resolve = static function ( $url ) use ( $map ) {
+		$url = (string) $url;
+
+		if ( ! $url || false === strpos( $url, '?' ) ) {
+			return '';
+		}
+
+		if ( isset( $map[ $url ] ) ) {
+			return $map[ $url ];
+		}
+
+		// Singles: ?page_id=N and ?p=N (optionally with a post type).
+		$query = wp_parse_url( $url, PHP_URL_QUERY );
+		parse_str( (string) $query, $args );
+
+		$id = 0;
+		if ( ! empty( $args['page_id'] ) ) {
+			$id = absint( $args['page_id'] );
+		} elseif ( ! empty( $args['p'] ) ) {
+			$id = absint( $args['p'] );
+		}
+
+		if ( ! $id ) {
+			return '';
+		}
+
+		$pretty = get_permalink( $id );
+
+		return ( $pretty && $pretty !== $url ) ? $pretty : '';
+	};
+
+	foreach ( array( 'invergis_services_url', 'invergis_cta_url', 'invergis_mega_promo_cta_url' ) as $mod ) {
+		$pretty = $resolve( get_theme_mod( $mod, '' ) );
+
+		if ( $pretty ) {
+			set_theme_mod( $mod, $pretty );
+		}
+	}
+
+	// The Services CTA now resolves live, so an archive value stored for it is
+	// dropped rather than rewritten.
+	$stored = (string) get_theme_mod( 'invergis_services_url', '' );
+
+	if ( $stored && $stored === (string) get_post_type_archive_link( 'service' ) ) {
+		remove_theme_mod( 'invergis_services_url' );
+	}
+
+	$items = get_posts(
+		array(
+			'post_type'      => 'nav_menu_item',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+		)
+	);
+
+	foreach ( $items as $item_id ) {
+		$pretty = $resolve( get_post_meta( $item_id, '_menu_item_url', true ) );
+
+		if ( $pretty ) {
+			update_post_meta( $item_id, '_menu_item_url', $pretty );
+		}
+	}
+}
 
 /**
  * Run the import on first activation.
@@ -90,6 +205,15 @@ function invergis_seed_content() {
 
 	invergis_register_post_types();
 	invergis_register_taxonomies();
+
+	// Pretty permalinks first, and the rules rebuilt from them: everything
+	// below captures permalinks as it goes, and on a plain-permalink install
+	// those would otherwise be frozen in their ?post_type= form for good.
+	if ( ! get_option( 'permalink_structure' ) ) {
+		update_option( 'permalink_structure', '/%postname%/' );
+	}
+
+	flush_rewrite_rules();
 
 	$created['services']   = invergis_seed_records( 'service', invergis_default_services() );
 	$created['industries'] = invergis_seed_records( 'industry', invergis_default_industries() );
@@ -227,7 +351,24 @@ function invergis_seed_pages() {
 	$count = 0;
 
 	foreach ( $pages as $slug => $page ) {
-		if ( get_page_by_path( $slug ) ) {
+		$existing = get_page_by_path( $slug );
+
+		if ( $existing ) {
+			// WordPress ships its own Privacy Policy page as a draft holding
+			// this exact slug, so the importer finds it, skips creating one and
+			// the menu ends up linking to a page visitors cannot see. Publish
+			// whatever holds the slug instead, keeping any content it already
+			// has — only an empty one gets the bundled placeholder.
+			if ( 'publish' !== $existing->post_status ) {
+				wp_update_post(
+					array(
+						'ID'           => $existing->ID,
+						'post_status'  => 'publish',
+						'post_content' => trim( $existing->post_content ) ? $existing->post_content : $page['content'],
+					)
+				);
+			}
+
 			continue;
 		}
 
@@ -583,28 +724,14 @@ function invergis_add_menu_item( $menu_id, $title, $url, $parent = 0, $classes =
 function invergis_seed_options() {
 	$contact = get_page_by_path( 'contact' );
 
-	// Promote the flagship AI article in the mega menu rather than leaving the
-	// column on "whatever was published last".
-	if ( ! get_theme_mod( 'invergis_mega_insight' ) ) {
-		$featured = get_page_by_path( 'how-generative-ai-is-transforming-enterprise-business', OBJECT, 'insight' );
-
-		if ( $featured ) {
-			set_theme_mod( 'invergis_mega_insight', (int) $featured->ID );
-		}
-	}
-
 	if ( $contact && ! get_theme_mod( 'invergis_cta_url' ) ) {
 		set_theme_mod( 'invergis_cta_url', get_permalink( $contact ) );
 	}
 
-	if ( ! get_theme_mod( 'invergis_services_url' ) ) {
-		set_theme_mod( 'invergis_services_url', (string) get_post_type_archive_link( 'service' ) );
-	}
-
-	// Pretty permalinks are required for the CPT archives to resolve.
-	if ( ! get_option( 'permalink_structure' ) ) {
-		update_option( 'permalink_structure', '/%postname%/' );
-	}
+	// The Services CTA is deliberately left unset: invergis_services_url()
+	// resolves the archive on every call, so it stays correct if the archive
+	// slug or the permalink structure ever changes. Set it in the Customizer
+	// only to point the CTA somewhere else.
 }
 
 /**

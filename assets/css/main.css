@@ -593,13 +593,13 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 /* 7b. Mega menu ============================================================ */
 
+/* The panel floats below the header as a rounded card rather than a full-bleed
+   bar, so it reads as a surface laid over the page. */
 .mega {
 	position: absolute;
 	top: 100%;
 	inset-inline: 0;
-	background: var(--iv-white);
-	border-top: 1px solid var(--iv-border);
-	box-shadow: 0 32px 64px -32px rgba(7, 26, 43, .3);
+	padding: 10px var(--iv-gutter) 28px;
 	opacity: 0;
 	visibility: hidden;
 	transform: translateY(-6px);
@@ -616,193 +616,175 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 .nav__item--mega.nav__item--suppressed:hover > .mega { opacity: 0; visibility: hidden; }
 
-.mega__inner {
+.mega__panel-shell {
 	display: grid;
-	grid-template-columns: 27% 48% 25%;
-	align-items: stretch;
-	max-height: min(84vh, 720px);
+	grid-template-columns: 16% minmax(0, 1fr) 15%;
+	max-width: min(1720px, 100%);
+	margin-inline: auto;
+	background: var(--iv-white);
+	border: 1px solid var(--iv-border);
+	border-radius: 18px;
+	box-shadow: 0 40px 80px -40px rgba(7, 26, 43, .45);
+	overflow: hidden;
+	max-height: min(88vh, 780px);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
 
-.mega__col { min-width: 0; padding-block: clamp(22px, 2.2vw, 32px); }
+.mega__col { min-width: 0; }
 
-/* The service rail is a tinted panel running the full height of the menu, so
-   the selected service can sit in a white band that reads as continuous with
-   the detail column beside it. */
-.mega__col--nav {
-	background: var(--iv-mist);
-	padding-inline: 0;
+/* Intro rail */
+.mega__col--intro {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: clamp(24px, 2.2vw, 36px);
+	background: linear-gradient(170deg, #F7FAFD 0%, #EAF2FA 100%);
+	overflow: hidden;
 }
 
-.mega__col--detail { padding-inline: clamp(24px, 3vw, 56px); }
+.mega__intro { position: relative; z-index: 1; }
 
-.mega__col--featured {
-	padding-left: clamp(22px, 2.2vw, 40px);
-	border-left: 1px solid var(--iv-border);
-}
-
-.mega__intro { padding-inline: clamp(20px, 2vw, 34px); margin-bottom: clamp(16px, 1.6vw, 22px); }
-
-.mega__heading {
-	margin: 0 0 8px;
-	color: var(--iv-ink);
-	font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
-	font-weight: 400;
-	line-height: 1.25;
-	letter-spacing: -0.02em;
-}
-
-.mega__description {
-	margin: 0 0 14px;
-	color: var(--iv-muted);
-	font-size: var(--iv-fs-small);
-	line-height: 1.5;
-}
-
-.mega__explore {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	font-size: 0.875rem;
-	font-weight: 500;
-}
-.mega__explore svg { transition: transform var(--iv-base) var(--iv-ease); }
-.mega__explore:hover svg { transform: translateX(4px); }
-
+/* A rule runs out from the eyebrow the way the reference sets it. */
 .mega__eyebrow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
 	margin: 0 0 14px;
-	color: var(--iv-muted);
-	font-size: var(--iv-fs-eyebrow);
+	color: var(--iv-primary);
+	font-size: 0.75rem;
 	font-weight: 600;
 	letter-spacing: .14em;
 	text-transform: uppercase;
 }
 
-.mega__list { display: block; }
-
-/* Full-bleed within the rail so the active band spans the whole panel. */
-.mega__tab {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 14px;
-	padding: 12px clamp(20px, 2vw, 34px);
-	color: var(--iv-slate);
-	font-size: var(--iv-fs-small);
-	font-weight: 400;
-	line-height: 1.35;
-	transition: background-color var(--iv-fast) var(--iv-ease), color var(--iv-fast) var(--iv-ease);
+.mega__eyebrow::after {
+	content: "";
+	flex: 1;
+	height: 1px;
+	background: rgba(var(--iv-primary-rgb), .35);
 }
 
-.mega__tab-arrow { flex: none; color: var(--iv-border-strong); transition: color var(--iv-fast) var(--iv-ease); }
-
-.mega__tab:hover { color: var(--iv-primary); }
-.mega__tab:hover .mega__tab-arrow { color: var(--iv-primary); }
-
-.mega__tab.is-active,
-.mega__tab:focus-visible {
-	background: var(--iv-white);
-	color: var(--iv-primary);
-	font-weight: 500;
+.mega__heading {
+	margin: 0 0 14px;
+	color: var(--iv-navy);
+	font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.03em;
 }
 
-.mega__tab.is-active .mega__tab-arrow { color: var(--iv-primary); }
+.mega__heading-accent { color: var(--iv-primary); }
 
-.mega__panel-header {
-	padding-bottom: clamp(18px, 1.8vw, 26px);
-	margin-bottom: clamp(20px, 2vw, 30px);
-	border-bottom: 1px solid var(--iv-border);
-}
+.mega__text { margin: 0 0 22px; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.6; }
 
-.mega__panel-title {
-	color: var(--iv-ink);
-	font-size: 1.1875rem;
-	font-weight: 500;
-	line-height: 1.3;
-	letter-spacing: -0.015em;
-}
-.mega__panel-title:hover { color: var(--iv-primary); }
-
-.mega__panel-description { margin: 8px 0 0; color: var(--iv-muted); font-size: var(--iv-fs-small); max-width: 52ch; }
-
-.mega__links {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: clamp(20px, 2.2vw, 32px) clamp(16px, 2vw, 28px);
-}
-
-.mega__links a {
-	display: block;
-	color: var(--iv-slate);
-	font-size: var(--iv-fs-small);
-	line-height: 1.4;
-	transition: color var(--iv-fast) var(--iv-ease);
-}
-
-.mega__links a:hover { color: var(--iv-primary); }
-
-/* Featured insight — title first, image beneath it. */
-.mega__insight { display: block; color: inherit; }
-
-.mega__insight-title {
-	display: block;
-	margin-bottom: 14px;
-	color: var(--iv-ink);
-	font-size: 1.1875rem;
-	font-weight: 500;
-	line-height: 1.3;
-	letter-spacing: -0.015em;
-}
-.mega__insight:hover .mega__insight-title { color: var(--iv-primary); }
-
-.mega__insight-media {
-	display: block;
-	overflow: hidden;
-	border-radius: var(--iv-radius);
-	background: var(--iv-mist);
-	aspect-ratio: 16 / 10;
-	margin-bottom: 12px;
-}
-
-.mega__insight-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--iv-ease); }
-.mega__insight:hover .mega__insight-media img { transform: scale(1.05); }
-
-.mega__insight-placeholder {
-	display: grid;
-	place-items: center;
-	height: 100%;
-	color: var(--iv-primary);
-	opacity: .35;
-}
-
-.mega__insight-caption {
-	display: block;
-	margin-bottom: 14px;
-	color: var(--iv-muted);
-	font-size: var(--iv-fs-small);
-	line-height: 1.5;
-}
-
-.mega__insight-cta {
+.mega__explore {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--iv-primary);
+	padding: 12px 22px;
+	background: var(--iv-primary);
+	border-radius: 100px;
+	color: var(--iv-white);
 	font-size: 0.875rem;
-	font-weight: 500;
+	font-weight: 600;
+	transition: background-color var(--iv-fast) var(--iv-ease);
 }
-.mega__insight-cta svg { transition: transform var(--iv-base) var(--iv-ease); }
-.mega__insight:hover .mega__insight-cta svg { transform: translateX(4px); }
 
-/* On a short laptop screen the ten-item rail would otherwise scroll, so the
-   menu tightens its rhythm rather than hiding services behind a scrollbar. */
-@media (max-height: 780px) {
-	.mega__col { padding-block: 20px; }
-	.mega__tab { padding-block: 9px; }
-	.mega__intro { margin-bottom: 14px; }
-	.mega__links { gap: 18px 24px; }
-	.mega__panel-header { padding-bottom: 16px; margin-bottom: 18px; }
+.mega__explore:hover { background: var(--iv-primary-dark); color: var(--iv-white); }
+.mega__explore svg { transition: transform var(--iv-base) var(--iv-ease); }
+.mega__explore:hover svg { transform: translateX(4px); }
+
+.mega__wave { position: absolute; left: 0; right: 0; bottom: -10px; height: 190px; }
+.mega__wave svg { width: 100%; height: 100%; }
+
+/* Card grid */
+.mega__col--list {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: clamp(10px, 0.9vw, 16px);
+	padding: clamp(18px, 1.6vw, 26px);
+	background: var(--iv-mist);
+}
+
+/* Dark promo rail */
+.mega__col--promo { position: relative; background: var(--iv-navy); }
+
+.mega-promo {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	height: 100%;
+	padding: clamp(22px, 2vw, 32px);
+	color: var(--iv-white);
+	background: linear-gradient(165deg, #0B2239 0%, #0E3E68 60%, #14568C 100%);
+	overflow: hidden;
+}
+
+.mega-promo__media { position: absolute; inset: 0; opacity: .4; }
+.mega-promo__media img { width: 100%; height: 100%; object-fit: cover; }
+.mega-promo__body { position: relative; z-index: 1; }
+
+.mega-promo__eyebrow {
+	display: block;
+	margin-bottom: 12px;
+	color: #7FC0EA;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+}
+
+.mega-promo__heading {
+	display: block;
+	margin-bottom: 12px;
+	color: var(--iv-white);
+	font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+	font-weight: 700;
+	line-height: 1.18;
+	letter-spacing: -0.03em;
+}
+
+.mega-promo__heading .mega__heading-accent { color: #7FC0EA; }
+.mega-promo__text { display: block; margin-bottom: 20px; color: #B7CADC; font-size: 0.875rem; line-height: 1.55; }
+
+.mega-promo__cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 11px 20px;
+	border: 1px solid rgba(255, 255, 255, .4);
+	border-radius: 100px;
+	color: var(--iv-white);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	transition: background-color var(--iv-fast) var(--iv-ease), border-color var(--iv-fast) var(--iv-ease);
+}
+
+.mega-promo:hover .mega-promo__cta { background: rgba(255, 255, 255, .12); border-color: var(--iv-white); }
+.mega-promo__cta svg { transition: transform var(--iv-base) var(--iv-ease); }
+.mega-promo:hover .mega-promo__cta svg { transform: translateX(4px); }
+
+/* Five cards need real width. The promo yields its column first, then the
+   intro rail and the grid's own spacing tighten — the column count is held at
+   five all the way down, because a third row would not fit a laptop screen and
+   the panel would start to scroll. */
+@media (max-width: 1620px) {
+	.mega__panel-shell { grid-template-columns: 17% minmax(0, 1fr); }
+	.mega__col--promo { display: none; }
+}
+
+@media (max-width: 1380px) {
+	/* The rail takes a little more of the width and a smaller heading, so
+	   "End-to-End" stops breaking across three lines. */
+	.mega__panel-shell { grid-template-columns: 20% minmax(0, 1fr); }
+	.mega__col--intro { padding: 24px 20px; }
+	.mega__heading { font-size: 1.375rem; }
+	.mega__text { margin-bottom: 18px; font-size: 0.8125rem; }
+	.mega__col--list { gap: 10px; padding: 16px; }
+	.mega__wave { display: none; }
 }
 
 /* 8. Mobile navigation ===================================================== */
@@ -1160,7 +1142,6 @@ select {
 /* Responsive ================================================================ */
 
 @media (max-width: 1340px) {
-	.mega__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.nav__link { font-size: 0.75rem; letter-spacing: .06em; padding-inline: 6px; }
 	.nav__link::after { left: 6px; right: 6px; }
 	.site-header__cta { padding-inline: 15px; }
