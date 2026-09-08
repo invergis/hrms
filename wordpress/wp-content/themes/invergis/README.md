@@ -44,7 +44,7 @@ Everything below is editable from wp-admin.
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle, transparent-over-hero toggle |
-| What We Do Mega Menu | Enable/disable, heading, description, link label, **featured insight**, featured column eyebrow |
+| Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph and CTA label — plus the shared dark promo rail (eyebrow, heading, text, CTA label and link, background image). Clearing the promo heading hides that rail. |
 | Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
@@ -62,39 +62,43 @@ Whitepapers and Inquiries each have their own admin menu.
 
 ---
 
-## The "What We Do" mega menu
+## The mega menus
 
-The mega menu is generated from the `service` post type, not from menu items, so
-editing a service updates the menu, the homepage grid, the footer and the mobile
-accordion at once.
+Two panels — **What We Do** and **Industries** — share one renderer. Both are
+generated from their post type rather than from menu items, so editing a service
+or an industry updates the menu, the homepage grid, the footer and the mobile
+accordion at once. There is nothing to keep in sync by hand.
 
-**Attaching it to a menu item:** in Appearance → Menus, open *Screen Options*,
-tick **CSS Classes**, and add `mega-menu` to the item. Any item pointing at the
-services archive also opens it automatically.
+**Attaching them to a menu item:** in Appearance → Menus, open *Screen Options*,
+tick **CSS Classes**, and add `mega-menu` (services) or `mega-menu-industries`
+to the item. An item pointing at the services archive opens the services panel
+automatically.
 
-**Layout** — 27% / 48% / 25%:
+**Layout** — an intro rail, a card grid and a promo rail:
 
-- **Left** — a tinted rail running the full height of the menu: heading,
-  description and "Explore all services", then every service as a row with a
-  chevron. Hovering or focusing one swaps the centre column and lifts it into a
-  white band that reads as continuous with the panel beside it; clicking opens
-  the service page.
-- **Centre** — the selected service's title and tagline above a rule, then its
-  capabilities in three columns. Each capability deep-links to its own anchor on
-  the service page.
-- **Right** — the featured insight chosen in the Customizer, falling back to the
-  most recent one. The title leads and the image sits beneath it, so the column
-  reads as an editorial promo rather than a captioned card.
+- **Left rail** — an eyebrow with a rule running out from it, a heading whose
+  last word carries the brand colour, a line of context and a solid pill CTA
+  ("Explore all services" / "Explore all industries").
+- **Centre** — every record at once as an image card: artwork, a circular icon
+  mark straddling the artwork's lower edge, the short navigation title, a
+  three-line summary and "Explore". Ten services and eight industries both lay
+  out as five columns, and the column count is held at five down to 1200px —
+  a third row would not fit a laptop screen, and the panel is never allowed to
+  scroll. Each card is a single anchor whose stretched pseudo-element covers the
+  whole tile, so image, mark, title, text and arrow all open the record.
+- **Right rail** — a dark navy promo panel, shared by both menus and edited in
+  the Customizer. It yields its column below 1620px so the cards keep their
+  width.
 
-Ten services need a tighter rhythm than a six-item menu, so the rail compresses
-further below 780px of viewport height — every service stays visible rather than
-disappearing behind a scrollbar on a short laptop screen.
+Because the card carries the short navigation title, the link keeps the full
+record name in its `aria-label` — a screen reader hears "Explore Digital
+Transformation & Modernization" where the card shows "Digital Transformation".
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
-and when focus leaves. `aria-expanded`, `aria-controls` and `aria-current` are
-maintained by `assets/js/navigation.js`; arrow keys, Home/End and Right move
-through the service list and into the panel. Below 1200px the mega menu is not
-used at all: the drawer renders the same services as a nested accordion.
+and when focus leaves. `aria-expanded` and `aria-controls` are maintained by
+`assets/js/navigation.js`. Below 1200px neither mega menu is used: the drawer
+renders the same records as a nested accordion, each expanding to that record's
+capabilities (services) or solutions (industries).
 
 ---
 
@@ -190,9 +194,9 @@ take one item per line; the two-column fields take `Title | Description` rows.
 | --- | --- |
 | Short navigation title | Mega menu, footer, cards |
 | Icon | Cards, mega menu, hero pillars |
-| Tagline | Mega menu centre column, page hero |
+| Tagline | Industry cards, page hero |
 | Overview | First paragraph of the detail page |
-| Capabilities | Mega menu links and the capability grid (each gets an anchor) |
+| Capabilities | Mobile accordion links and the capability grid (each gets an anchor) |
 | Technology areas | Dark technology section |
 | Business benefits / Solutions | Benefit and solution cards |
 | Challenges, Use cases | Industry pages |
@@ -282,7 +286,7 @@ invergis/
 │   ├── customizer.php        Settings
 │   ├── template-tags.php     Shared helpers and the settings default map
 │   ├── icons.php             SVG sprite
-│   ├── mega-menu.php         Mega menu and mobile services accordion
+│   ├── mega-menu.php         Both mega menus and the mobile accordion
 │   ├── nav-walkers.php       Menu walkers and the no-menu fallback
 │   ├── meta-boxes.php        Editorial fields
 │   ├── contact-form.php      Form, validation, storage, notification

@@ -357,6 +357,73 @@
 .card-grid > .tile-card--media:nth-child(4n + 3) .tile-card__fallback { background: linear-gradient(150deg, #D4EADD 0%, #BADFC9 100%); }
 .card-grid > .tile-card--media:nth-child(4n + 4) .tile-card__fallback { background: linear-gradient(150deg, #E0DAF2 0%, #CFC6EA 100%); }
 
+/* Feature variant — the mega-menu tile. Artwork, a circular mark straddling
+   its lower edge, then name, one line of context and the way in. The mark is
+   a flow item with a negative top margin rather than an absolute box, so it
+   tracks the artwork's edge at any card width without hard-coded offsets. */
+.tile-card--feature {
+	gap: 0;
+	padding: 0;
+	overflow: visible;
+	background: var(--iv-white);
+	border-color: var(--iv-border);
+	border-radius: 12px;
+}
+
+.tile-card--feature .tile-card__media {
+	margin: 0;
+	border-radius: 12px 12px 0 0;
+	aspect-ratio: 16 / 10;
+	flex: none;
+	overflow: hidden;
+}
+
+.tile-card--feature .tile-card__fallback {
+	background: linear-gradient(150deg, #0B2239 0%, #0E3E68 60%, #14568C 100%);
+	color: #7FC0EA;
+}
+
+.tile-card--feature .tile-card__fallback .icon { opacity: .5; }
+
+.tile-card__badge {
+	display: grid;
+	place-items: center;
+	align-self: flex-start;
+	width: 40px; height: 40px;
+	margin: -20px 0 0 16px;
+	background: var(--iv-white);
+	border-radius: 50%;
+	box-shadow: 0 4px 12px -4px rgba(7, 26, 43, .3);
+	color: var(--iv-primary);
+	transition: transform 300ms var(--iv-ease);
+}
+
+.tile-card--feature:hover .tile-card__badge { transform: scale(1.08); }
+
+.tile-card__body {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	flex: 1;
+	padding: 10px clamp(12px, 1vw, 16px) clamp(14px, 1.2vw, 18px);
+}
+
+.tile-card--feature .tile-card__title { font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+.tile-card--feature .tile-card__link { color: var(--iv-navy); }
+.tile-card--feature:hover .tile-card__link { color: var(--iv-primary); }
+/* Three lines of context, no more: ten cards have to fit the panel without it
+   scrolling, and a card that runs long would push the last row out of view. */
+.tile-card--feature .tile-card__text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+}
+.tile-card--feature .tile-card__cta { font-size: 0.8125rem; margin-top: auto; }
+
 .tile-card__media {
 	display: block;
 	overflow: hidden;

@@ -28,9 +28,17 @@ function invergis_mega_config( $type ) {
 			'records'     => invergis_get_industries(),
 			'heading'     => invergis_mod( 'mega_ind_heading' ),
 			'description' => invergis_mod( 'mega_ind_description' ),
+			'text'        => invergis_mod( 'mega_ind_text' ),
 			'cta_label'   => invergis_mod( 'mega_ind_cta_label' ),
 			'cta_url'     => $archive ? $archive : home_url( '/industries/' ),
-			'insight'     => (int) get_theme_mod( 'invergis_mega_ind_insight', 0 ),
+			'promo'       => array(
+				'eyebrow'   => invergis_mod( 'mega_promo_eyebrow' ),
+				'heading'   => invergis_mod( 'mega_promo_heading' ),
+				'text'      => invergis_mod( 'mega_promo_text' ),
+				'cta_label' => invergis_mod( 'mega_promo_cta_label' ),
+				'cta_url'   => invergis_mod( 'mega_promo_cta_url', invergis_services_url() ),
+				'image'     => invergis_mod( 'mega_promo_image', '' ),
+			),
 		);
 	}
 
@@ -39,9 +47,17 @@ function invergis_mega_config( $type ) {
 		'records'     => invergis_get_services(),
 		'heading'     => invergis_mod( 'mega_heading' ),
 		'description' => invergis_mod( 'mega_description' ),
+		'text'        => invergis_mod( 'mega_text' ),
 		'cta_label'   => invergis_mod( 'mega_cta_label' ),
 		'cta_url'     => invergis_services_url(),
-		'insight'     => (int) get_theme_mod( 'invergis_mega_insight', 0 ),
+		'promo'       => array(
+			'eyebrow'   => invergis_mod( 'mega_promo_eyebrow' ),
+			'heading'   => invergis_mod( 'mega_promo_heading' ),
+			'text'      => invergis_mod( 'mega_promo_text' ),
+			'cta_label' => invergis_mod( 'mega_promo_cta_label' ),
+			'cta_url'   => invergis_mod( 'mega_promo_cta_url', invergis_services_url() ),
+			'image'     => invergis_mod( 'mega_promo_image', '' ),
+		),
 	);
 }
 
@@ -90,7 +106,28 @@ function invergis_mega_links( $record, $type ) {
 }
 
 /**
+ * Wrap the final word of a heading so it can carry the accent colour.
+ *
+ * @param string $text Heading text.
+ * @return string Escaped HTML.
+ */
+function invergis_accent_last_word( $text ) {
+	$text  = trim( (string) $text );
+	$space = strrpos( $text, ' ' );
+
+	if ( false === $space ) {
+		return '<span class="mega__heading-accent">' . esc_html( $text ) . '</span>';
+	}
+
+	return esc_html( substr( $text, 0, $space ) )
+		. ' <span class="mega__heading-accent">' . esc_html( substr( $text, $space + 1 ) ) . '</span>';
+}
+
+/**
  * Build a desktop mega-menu panel.
+ *
+ * Every record is shown at once as a card, so the panel needs no tab
+ * interaction: what a visitor wants is already on screen when it opens.
  *
  * @param string $panel_id DOM id used by aria-controls on the trigger.
  * @param string $type     'service' or 'industry'.
@@ -104,192 +141,91 @@ function invergis_get_mega_menu( $panel_id, $type = 'service' ) {
 		return '';
 	}
 
-	$active = invergis_active_mega_slug( $records, $type );
-	$prefix = 'mega-' . $type . '-panel-';
+	$promo = $config['promo'];
 
 	ob_start();
 	?>
-	<div class="mega" id="<?php echo esc_attr( $panel_id ); ?>" data-mega>
-		<div class="mega__inner container">
+	<div class="mega" id="<?php echo esc_attr( $panel_id ); ?>">
+		<div class="mega__panel-shell">
 
-			<div class="mega__col mega__col--nav">
+			<div class="mega__col mega__col--intro">
 				<div class="mega__intro">
-					<p class="mega__heading"><?php echo esc_html( $config['heading'] ); ?></p>
-					<p class="mega__description"><?php echo esc_html( $config['description'] ); ?></p>
+					<p class="mega__eyebrow"><span><?php echo esc_html( $config['heading'] ); ?></span></p>
+					<p class="mega__heading"><?php echo invergis_accent_last_word( $config['description'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?></p>
+
+					<?php if ( ! empty( $config['text'] ) ) : ?>
+						<p class="mega__text"><?php echo esc_html( $config['text'] ); ?></p>
+					<?php endif; ?>
+
 					<a class="mega__explore" href="<?php echo esc_url( $config['cta_url'] ); ?>">
 						<?php echo esc_html( $config['cta_label'] ); ?>
 						<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
 					</a>
 				</div>
 
-				<ul class="mega__list">
-					<?php foreach ( $records as $record ) : ?>
-						<?php $is_active = ( $record['slug'] === $active ); ?>
-						<li class="mega__list-item">
-							<a
-								class="mega__tab<?php echo $is_active ? ' is-active' : ''; ?>"
-								href="<?php echo esc_url( $record['url'] ); ?>"
-								data-mega-tab="<?php echo esc_attr( $record['slug'] ); ?>"
-								aria-controls="<?php echo esc_attr( $prefix . $record['slug'] ); ?>"
-								<?php echo $is_active ? 'aria-current="true"' : ''; ?>
-							>
-								<span class="mega__tab-label"><?php echo esc_html( $record['menu_title'] ); ?></span>
-								<?php invergis_icon( 'chevron-right', array( 'size' => 16, 'class' => 'mega__tab-arrow' ) ); ?>
-							</a>
-						</li>
-					<?php endforeach; ?>
-				</ul>
+				<span class="mega__wave" aria-hidden="true">
+					<svg viewBox="0 0 260 200" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" preserveAspectRatio="none">
+						<g stroke="#0E65A7" stroke-opacity=".16">
+							<path d="M-40 118C20 92 62 130 108 168s90 26 150-14"/>
+							<path d="M-40 146C20 120 62 158 108 196s90 26 150-14"/>
+							<path d="M-40 174C20 148 62 186 108 224s90 26 150-14"/>
+						</g>
+					</svg>
+				</span>
 			</div>
 
-			<div class="mega__col mega__col--detail">
-				<?php foreach ( $records as $record ) : ?>
-					<?php
-					$is_active = ( $record['slug'] === $active );
-					$links     = invergis_mega_links( $record, $type );
-					?>
-					<div
-						class="mega__panel"
-						id="<?php echo esc_attr( $prefix . $record['slug'] ); ?>"
-						data-mega-panel="<?php echo esc_attr( $record['slug'] ); ?>"
-						<?php echo $is_active ? '' : 'hidden'; ?>
-					>
-						<div class="mega__panel-header">
-							<a class="mega__panel-title" href="<?php echo esc_url( $record['url'] ); ?>">
-								<?php echo esc_html( $record['title'] ); ?>
-							</a>
+			<div class="mega__col mega__col--list">
+				<?php
+				foreach ( $records as $index => $record ) {
+					get_template_part(
+						'template-parts/cards/tile',
+						null,
+						array(
+							'record'  => $record,
+							'type'    => $type,
+							'index'   => $index,
+							'stagger' => 1,
+							'variant' => 'feature',
+						)
+					);
+				}
+				?>
+			</div>
 
-							<?php if ( $record['tagline'] ) : ?>
-								<p class="mega__panel-description"><?php echo esc_html( $record['tagline'] ); ?></p>
-							<?php endif; ?>
-						</div>
-
-						<?php if ( $links ) : ?>
-							<ul class="mega__links">
-								<?php foreach ( $links as $link ) : ?>
-									<li>
-										<a href="<?php echo esc_url( $link['url'] ); ?>"><?php echo esc_html( $link['label'] ); ?></a>
-									</li>
-								<?php endforeach; ?>
-							</ul>
+			<?php if ( $promo['heading'] ) : ?>
+				<div class="mega__col mega__col--promo">
+					<a class="mega-promo" href="<?php echo esc_url( $promo['cta_url'] ); ?>">
+						<?php if ( $promo['image'] ) : ?>
+							<span class="mega-promo__media" aria-hidden="true">
+								<img src="<?php echo esc_url( $promo['image'] ); ?>" alt="" loading="lazy" decoding="async">
+							</span>
 						<?php endif; ?>
-					</div>
-				<?php endforeach; ?>
-			</div>
 
-			<div class="mega__col mega__col--featured">
-				<?php invergis_mega_featured_insight( $type ); ?>
-			</div>
+						<span class="mega-promo__body">
+							<?php if ( $promo['eyebrow'] ) : ?>
+								<span class="mega-promo__eyebrow"><?php echo esc_html( $promo['eyebrow'] ); ?></span>
+							<?php endif; ?>
+
+							<span class="mega-promo__heading"><?php echo invergis_accent_last_word( $promo['heading'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?></span>
+
+							<?php if ( $promo['text'] ) : ?>
+								<span class="mega-promo__text"><?php echo esc_html( $promo['text'] ); ?></span>
+							<?php endif; ?>
+
+							<span class="mega-promo__cta">
+								<?php echo esc_html( $promo['cta_label'] ); ?>
+								<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
+							</span>
+						</span>
+					</a>
+				</div>
+			<?php endif; ?>
 
 		</div>
 	</div>
 	<?php
 
 	return (string) ob_get_clean();
-}
-
-/**
- * Which record the mega menu opens on.
- *
- * Prefers the record being viewed, then one flagged as featured, then the first.
- *
- * @param array  $records Normalized records.
- * @param string $type    'service' or 'industry'.
- * @return string
- */
-function invergis_active_mega_slug( $records, $type = 'service' ) {
-	if ( is_singular( $type ) ) {
-		$current = get_post_field( 'post_name', get_queried_object_id() );
-		foreach ( $records as $record ) {
-			if ( $record['slug'] === $current ) {
-				return $current;
-			}
-		}
-	}
-
-	foreach ( $records as $record ) {
-		if ( ! empty( $record['featured'] ) ) {
-			return $record['slug'];
-		}
-	}
-
-	return $records[0]['slug'];
-}
-
-/**
- * The featured insight column.
- *
- * The title leads and the image follows it, so the column reads as an editorial
- * promo rather than a card with a caption.
- *
- * @param string $type 'service' or 'industry'.
- */
-function invergis_mega_featured_insight( $type = 'service' ) {
-	$config  = invergis_mega_config( $type );
-	$insight = invergis_featured_insight( $config['insight'] );
-	$label   = invergis_mod( 'mega_insight_label', __( 'Featured Insight', 'invergis' ) );
-
-	if ( ! $insight ) {
-		// No insights published yet: promote the insights archive instead of
-		// leaving a visibly empty column.
-		$archive = get_post_type_archive_link( 'insight' );
-		if ( ! $archive ) {
-			return;
-		}
-		?>
-		<p class="mega__eyebrow"><?php echo esc_html( $label ); ?></p>
-		<a class="mega__insight mega__insight--empty" href="<?php echo esc_url( $archive ); ?>">
-			<span class="mega__insight-title"><?php esc_html_e( 'Perspectives on enterprise technology', 'invergis' ); ?></span>
-			<span class="mega__insight-cta">
-				<?php esc_html_e( 'Browse insights', 'invergis' ); ?>
-				<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
-			</span>
-		</a>
-		<?php
-		return;
-	}
-
-	$terms   = get_the_terms( $insight, 'insight_category' );
-	$caption = has_excerpt( $insight ) ? wp_trim_words( get_the_excerpt( $insight ), 12, '…' ) : '';
-
-	if ( ! $caption && $terms && ! is_wp_error( $terms ) ) {
-		$caption = $terms[0]->name;
-	}
-	?>
-	<p class="mega__eyebrow"><?php echo esc_html( $label ); ?></p>
-
-	<a class="mega__insight" href="<?php echo esc_url( get_permalink( $insight ) ); ?>">
-		<span class="mega__insight-title"><?php echo esc_html( get_the_title( $insight ) ); ?></span>
-
-		<span class="mega__insight-media">
-			<?php if ( has_post_thumbnail( $insight ) ) : ?>
-				<?php
-				echo get_the_post_thumbnail(
-					$insight,
-					'invergis-mega',
-					array(
-						'loading'  => 'lazy',
-						'decoding' => 'async',
-						'alt'      => '',
-					)
-				);
-				?>
-			<?php else : ?>
-				<span class="mega__insight-placeholder" aria-hidden="true">
-					<?php invergis_icon( 'ai', array( 'size' => 40 ) ); ?>
-				</span>
-			<?php endif; ?>
-		</span>
-
-		<?php if ( $caption ) : ?>
-			<span class="mega__insight-caption"><?php echo esc_html( $caption ); ?></span>
-		<?php endif; ?>
-
-		<span class="mega__insight-cta">
-			<?php esc_html_e( 'Read insight', 'invergis' ); ?>
-			<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
-		</span>
-	</a>
-	<?php
 }
 
 /**

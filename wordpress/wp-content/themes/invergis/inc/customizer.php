@@ -336,38 +336,16 @@ function invergis_customize_register( $wp_customize ) {
 		'sanitize' => 'sanitize_textarea_field',
 	) );
 
+	invergis_add_control( $wp_customize, 'mega_text', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'textarea',
+		'label'    => __( 'Mega menu intro paragraph', 'invergis' ),
+		'sanitize' => 'sanitize_textarea_field',
+	) );
+
 	invergis_add_control( $wp_customize, 'mega_cta_label', array(
 		'section' => 'invergis_mega',
 		'label'   => __( 'Mega menu link label', 'invergis' ),
-	) );
-
-	$insight_choices = array( 0 => __( '— Latest published insight —', 'invergis' ) );
-	$insights        = get_posts(
-		array(
-			'post_type'              => 'insight',
-			'post_status'            => 'publish',
-			'posts_per_page'         => 50,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
-	foreach ( $insights as $insight ) {
-		$insight_choices[ $insight->ID ] = $insight->post_title;
-	}
-
-	invergis_add_control( $wp_customize, 'mega_insight', array(
-		'section'     => 'invergis_mega',
-		'type'        => 'select',
-		'label'       => __( 'Featured insight', 'invergis' ),
-		'description' => __( 'Shown in the right-hand column of the mega menu.', 'invergis' ),
-		'default'     => 0,
-		'choices'     => $insight_choices,
-		'sanitize'    => 'absint',
-	) );
-
-	invergis_add_control( $wp_customize, 'mega_insight_label', array(
-		'section' => 'invergis_mega',
-		'label'   => __( 'Featured column eyebrow', 'invergis' ),
 	) );
 
 	/* --------------------------------------------------------------------- */
@@ -386,19 +364,56 @@ function invergis_customize_register( $wp_customize ) {
 		'sanitize' => 'sanitize_textarea_field',
 	) );
 
+	invergis_add_control( $wp_customize, 'mega_ind_text', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'textarea',
+		'label'    => __( 'Industries menu intro paragraph', 'invergis' ),
+		'sanitize' => 'sanitize_textarea_field',
+	) );
+
 	invergis_add_control( $wp_customize, 'mega_ind_cta_label', array(
 		'section' => 'invergis_mega',
 		'label'   => __( 'Industries menu link label', 'invergis' ),
 	) );
 
-	invergis_add_control( $wp_customize, 'mega_ind_insight', array(
+	/* --------------------------------------------------------------------- */
+	/* Mega menu promo rail                                                   */
+	/* --------------------------------------------------------------------- */
+
+	invergis_add_control( $wp_customize, 'mega_promo_eyebrow', array(
 		'section'     => 'invergis_mega',
-		'type'        => 'select',
-		'label'       => __( 'Featured insight (Industries menu)', 'invergis' ),
-		'description' => __( 'Shown in the right-hand column of the Industries mega menu.', 'invergis' ),
-		'default'     => 0,
-		'choices'     => $insight_choices,
-		'sanitize'    => 'absint',
+		'label'       => __( 'Promo eyebrow', 'invergis' ),
+		'description' => __( 'The dark panel on the right of both mega menus. Clear the heading to hide the panel.', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_promo_heading', array(
+		'section' => 'invergis_mega',
+		'label'   => __( 'Promo heading', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_promo_text', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'textarea',
+		'label'    => __( 'Promo text', 'invergis' ),
+		'sanitize' => 'sanitize_textarea_field',
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_promo_cta_label', array(
+		'section' => 'invergis_mega',
+		'label'   => __( 'Promo link label', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_promo_cta_url', array(
+		'section' => 'invergis_mega',
+		'type'    => 'url',
+		'label'   => __( 'Promo link URL', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_promo_image', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'image',
+		'label'    => __( 'Promo background image', 'invergis' ),
+		'sanitize' => 'esc_url_raw',
 	) );
 
 	/* --------------------------------------------------------------------- */

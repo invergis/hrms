@@ -289,39 +289,6 @@ function invergis_current_record() {
 }
 
 /**
- * The insight promoted in a mega menu's featured column.
- *
- * Falls back to the newest published insight when no explicit choice is set,
- * so the column is never blank.
- *
- * @param int|null $chosen Explicit insight ID, or null to read the services
- *                         menu's setting.
- * @return WP_Post|null
- */
-function invergis_featured_insight( $chosen = null ) {
-	$chosen = ( null === $chosen ) ? (int) get_theme_mod( 'invergis_mega_insight', 0 ) : (int) $chosen;
-
-	if ( $chosen > 0 ) {
-		$post = get_post( $chosen );
-		if ( $post instanceof WP_Post && 'publish' === $post->post_status ) {
-			return $post;
-		}
-	}
-
-	$latest = get_posts(
-		array(
-			'post_type'              => 'insight',
-			'post_status'            => 'publish',
-			'posts_per_page'         => 1,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
-
-	return $latest ? $latest[0] : null;
-}
-
-/**
  * Structured detail fields for a job posting.
  *
  * @param int $post_id Job post ID.
