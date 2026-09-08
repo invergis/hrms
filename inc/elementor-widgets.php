@@ -268,13 +268,16 @@ class Invergis_Widget_Industries extends Invergis_Elementor_Widget_Base {
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 
-		echo '<div class="section section--industries"><div class="container">';
+		echo '<div class="section section--industries">';
+		echo '<div class="section__grid" aria-hidden="true"></div>';
+		echo '<div class="container">';
 
 		invergis_section_header(
 			array(
 				'eyebrow' => $settings['eyebrow'],
 				'heading' => $settings['heading'],
 				'text'    => $settings['text'],
+				'invert'  => true,
 			)
 		);
 
