@@ -192,7 +192,8 @@ class Invergis_Widget_Services extends Invergis_Elementor_Widget_Base {
 		$settings = $this->get_settings_for_display();
 		$limit    = max( 1, (int) $settings['limit'] );
 
-		echo '<div class="section section--services-widget">';
+		echo '<div class="section section--services">';
+		echo '<div class="section__grid" aria-hidden="true"></div>';
 		echo '<div class="container">';
 
 		invergis_section_header(
@@ -202,6 +203,7 @@ class Invergis_Widget_Services extends Invergis_Elementor_Widget_Base {
 				'text'       => $settings['text'],
 				'link_label' => 'yes' === $settings['show_link'] ? __( 'Explore Our Services', 'invergis' ) : '',
 				'link_url'   => invergis_services_url(),
+				'invert'     => true,
 			)
 		);
 

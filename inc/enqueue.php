@@ -148,8 +148,9 @@ function invergis_fonts_url() {
 	}
 
 	$families = array(
-		'inter'   => 'Inter:wght@400;500;600;700',
-		'manrope' => 'Manrope:wght@400;500;600;700;800',
+		'inter'    => 'Inter:wght@400;500;600;700',
+		'manrope'  => 'Manrope:wght@400;500;600;700;800',
+		'jakarta'  => 'Plus Jakarta Sans:wght@400;500;600;700;800',
 	);
 
 	if ( ! isset( $families[ $family ] ) ) {
@@ -198,6 +199,7 @@ function invergis_dynamic_css() {
 	$stacks = array(
 		'inter'   => "'Inter', ",
 		'manrope' => "'Manrope', ",
+		'jakarta' => "'Plus Jakarta Sans', ",
 		'system'  => '',
 	);
 	$stack = isset( $stacks[ $family ] ) ? $stacks[ $family ] : $stacks['inter'];

@@ -30,6 +30,8 @@ function invergis_meta_fields( $box ) {
 			'capabilities' => array( 'label' => __( 'Capabilities', 'invergis' ), 'type' => 'textarea', 'rows' => 10, 'help' => $list_hint . ' ' . __( 'These appear in the mega menu centre column and on the service page.', 'invergis' ) ),
 			'tech'         => array( 'label' => __( 'Technology areas', 'invergis' ), 'type' => 'textarea', 'rows' => 5, 'help' => $list_hint ),
 			'benefits'     => array( 'label' => __( 'Business benefits', 'invergis' ), 'type' => 'textarea', 'rows' => 6, 'help' => $pair_hint ),
+			'industries'   => array( 'label' => __( 'Industries served', 'invergis' ), 'type' => 'textarea', 'rows' => 4, 'help' => __( 'One industry slug per line, e.g. financial-services. Leave empty to list every industry.', 'invergis' ) ),
+			'case_studies' => array( 'label' => __( 'Related case studies', 'invergis' ), 'type' => 'textarea', 'rows' => 3, 'help' => __( 'One case study slug per line. Leave empty to hide the section.', 'invergis' ) ),
 			'featured'     => array( 'label' => __( 'Feature this service on the homepage AI section', 'invergis' ), 'type' => 'checkbox' ),
 		),
 		'industry' => array(

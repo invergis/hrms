@@ -40,7 +40,7 @@ Everything below is editable from wp-admin.
 
 | Section | Controls |
 | --- | --- |
-| Brand & Typography | Primary colour, dark section colour, typeface (Inter, Manrope or a system stack that removes the Google Fonts request), inverted logo for the transparent header |
+| Brand & Typography | Primary colour, dark section colour, typeface (Inter, Manrope, Plus Jakarta Sans, or a system stack that removes the Google Fonts request), inverted logo for the transparent header |
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle, transparent-over-hero toggle |
@@ -110,6 +110,31 @@ hero padding adjusts automatically. It is off by default.
 
 ---
 
+## Homepage services section
+
+The primary route into the service pages: navy ground, white cards, and the ten
+services laid out five across so the grid closes on two full rows rather than
+stranding a card. It reads from the `service` post type, so publishing or
+reordering a service updates it with no template change.
+
+**The whole card is one link.** A single anchor carries the accessible name
+("Explore Cloud Transformation & Infrastructure") and its stretched
+pseudo-element covers the card, so the icon, image, title, description and arrow
+all activate the same target. There are no nested links to compete with it, and
+the card is reachable and activatable by keyboard with a visible focus ring.
+
+Hover: the card lifts 4px, its border brightens, a shadow appears, the icon and
+any featured image scale slightly, and the arrow travels 5px — all on a 300ms
+ease.
+
+Columns by width: 5 above 1200px, 4 down to 1024px, 2 down to 640px, 1 below.
+Three columns is deliberately skipped — ten cards across three leaves a single
+stranded card on the last row.
+
+Cards use the featured image when one is set and fall back to the icon alone.
+
+---
+
 ## Editing a service or industry
 
 Each record has a **Service Details** / **Industry Details** box. List fields
@@ -125,6 +150,8 @@ take one item per line; the two-column fields take `Title | Description` rows.
 | Technology areas | Dark technology section |
 | Business benefits / Solutions | Benefit and solution cards |
 | Challenges, Use cases | Industry pages |
+| Industries served | Filters the service page's industries block; empty lists them all |
+| Related case studies | Renders a case study block on the service page; empty hides it |
 
 The editor content itself is appended below the overview, so long-form copy,
 blocks or Elementor layouts can be added on top of the structured fields.

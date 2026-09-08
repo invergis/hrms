@@ -14,6 +14,52 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * One-time content migrations for sites seeded by an earlier version.
+ *
+ * The importer deliberately never overwrites existing records, so a slug that
+ * changes after launch needs an explicit, idempotent migration or a live site
+ * keeps serving the old URL.
+ */
+function invergis_run_migrations() {
+	if ( get_option( 'invergis_migrations' ) === INVERGIS_VERSION ) {
+		return;
+	}
+
+	// The staff augmentation service now lives at /services/it-staff-augmentation/.
+	$old = get_page_by_path( 'staff-augmentation', OBJECT, 'service' );
+	$new = get_page_by_path( 'it-staff-augmentation', OBJECT, 'service' );
+
+	if ( $old && ! $new ) {
+		wp_update_post(
+			array(
+				'ID'        => $old->ID,
+				'post_name' => 'it-staff-augmentation',
+			)
+		);
+		flush_rewrite_rules();
+		$new = get_post( $old->ID );
+	}
+
+	// Refresh that service's summary, but only where it still holds the exact
+	// text this theme seeded — an edited excerpt is the client's and stands.
+	if ( $new ) {
+		$superseded = 'Contract, contract-to-hire and direct placement of specialized technology talent — individually or as dedicated delivery teams.';
+
+		if ( trim( $new->post_excerpt ) === $superseded ) {
+			wp_update_post(
+				array(
+					'ID'           => $new->ID,
+					'post_excerpt' => __( 'Experienced technology professionals who integrate seamlessly with your teams, accelerate delivery and provide the specialized skills you need when you need them.', 'invergis' ),
+				)
+			);
+		}
+	}
+
+	update_option( 'invergis_migrations', INVERGIS_VERSION );
+}
+add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
  * Run the import on first activation.
  */
 function invergis_maybe_seed() {
@@ -23,6 +69,7 @@ function invergis_maybe_seed() {
 
 	invergis_seed_content();
 	update_option( 'invergis_seeded', INVERGIS_VERSION );
+	invergis_run_migrations();
 }
 add_action( 'after_switch_theme', 'invergis_maybe_seed', 20 );
 

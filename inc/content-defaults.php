@@ -260,12 +260,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Board-ready framing', 'invergis' ), 'text' => __( 'Technical decisions expressed in the language executives fund.', 'invergis' ) ),
 			),
 		),
-		'staff-augmentation' => array(
+		'it-staff-augmentation' => array(
 			'title'      => __( 'IT Staff Augmentation', 'invergis' ),
 			'menu_title' => __( 'IT Staff Augmentation', 'invergis' ),
 			'icon'       => 'staffing',
 			'tagline'    => __( 'Proven engineers, productive in days rather than months.', 'invergis' ),
-			'excerpt'    => __( 'Contract, contract-to-hire and direct placement of specialized technology talent — individually or as dedicated delivery teams.', 'invergis' ),
+			'excerpt'    => __( 'Experienced technology professionals who integrate seamlessly with your teams, accelerate delivery and provide the specialized skills you need when you need them.', 'invergis' ),
 			'overview'   => __( 'Roles are filled by people who have done the work, screened technically by engineers rather than on keyword match. We size and shape the engagement to the need — a specialist inside your team, or a dedicated squad with its own delivery lead — and stay accountable for performance after the start date, not just up to it.', 'invergis' ),
 			'capabilities' => array(
 				'Contract Staffing',
