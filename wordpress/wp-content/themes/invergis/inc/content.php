@@ -289,15 +289,17 @@ function invergis_current_record() {
 }
 
 /**
- * The insight promoted in the mega menu's featured column.
+ * The insight promoted in a mega menu's featured column.
  *
  * Falls back to the newest published insight when no explicit choice is set,
  * so the column is never blank.
  *
+ * @param int|null $chosen Explicit insight ID, or null to read the services
+ *                         menu's setting.
  * @return WP_Post|null
  */
-function invergis_featured_insight() {
-	$chosen = (int) get_theme_mod( 'invergis_mega_insight', 0 );
+function invergis_featured_insight( $chosen = null ) {
+	$chosen = ( null === $chosen ) ? (int) get_theme_mod( 'invergis_mega_insight', 0 ) : (int) $chosen;
 
 	if ( $chosen > 0 ) {
 		$post = get_post( $chosen );

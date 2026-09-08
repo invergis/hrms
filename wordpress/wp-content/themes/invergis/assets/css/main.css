@@ -203,13 +203,18 @@ strong { color: var(--iv-ink); font-weight: 600; }
    layers. Sibling selectors keep this correct however sections are reordered
    or switched off in the Customizer. */
 .section--dark + .section--dark,
+.section--services + .section--dark,
+.section--industries + .section--dark {
+	background: var(--iv-navy-raised);
+}
+
+.section--dark + .section--dark,
 .section--dark + .section--services,
 .section--dark + .section--industries,
 .section--services + .section--dark,
 .section--services + .section--industries,
 .section--industries + .section--dark,
 .section--industries + .section--services {
-	background: var(--iv-navy-raised);
 	border-top: 1px solid rgba(255, 255, 255, .08);
 }
 

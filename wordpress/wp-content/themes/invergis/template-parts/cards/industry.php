@@ -21,5 +21,6 @@ get_template_part(
 		'type'    => 'industry',
 		'index'   => isset( $args['index'] ) ? (int) $args['index'] : 0,
 		'stagger' => 4,
+		'variant' => isset( $args['variant'] ) ? $args['variant'] : 'media',
 	)
 );

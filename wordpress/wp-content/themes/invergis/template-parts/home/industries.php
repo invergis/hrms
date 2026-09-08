@@ -16,6 +16,18 @@ if ( ! $invergis_industries ) {
 <section class="section section--industries" id="industries">
 	<div class="section__grid" aria-hidden="true"></div>
 
+	<div class="section__arcs section__arcs--left" aria-hidden="true">
+		<svg viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+			<g stroke="#4FA3DB" stroke-opacity=".5">
+				<circle cx="130" cy="470" r="150"/>
+				<circle cx="130" cy="470" r="210"/>
+				<circle cx="130" cy="470" r="272" stroke-opacity=".3"/>
+				<circle cx="130" cy="470" r="336" stroke-opacity=".18"/>
+			</g>
+			<circle cx="130" cy="470" r="150" fill="#4FA3DB" fill-opacity=".05"/>
+		</svg>
+	</div>
+
 	<div class="container">
 		<?php
 		invergis_section_header(
@@ -25,6 +37,8 @@ if ( ! $invergis_industries ) {
 				'text'       => __( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ),
 				'link_label' => __( 'All industries', 'invergis' ),
 				'link_url'   => get_post_type_archive_link( 'industry' ) ? get_post_type_archive_link( 'industry' ) : home_url( '/industries/' ),
+				'link_style' => 'outline',
+				'layout'     => 'split',
 				'invert'     => true,
 			)
 		);

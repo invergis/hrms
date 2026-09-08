@@ -221,9 +221,10 @@
 	overflow: hidden;
 }
 
-/* The services section carries a deeper blue wash and a set of arcs in the
-   corner, so the page's primary block has more presence than a flat fill. */
-.section--services {
+/* Both grids carry a deeper blue wash and a set of arcs, so the page's two
+   primary blocks have more presence than a flat fill. */
+.section--services,
+.section--industries {
 	background: linear-gradient(158deg, #071A2B 0%, #0A2647 52%, #0C3159 100%);
 }
 
@@ -236,6 +237,9 @@
 	pointer-events: none;
 	opacity: .55;
 }
+
+/* Mirrored, so the same motif does not appear twice in the same corner. */
+.section__arcs--left { top: auto; right: auto; bottom: -18%; left: -6%; }
 
 .section__arcs svg { width: 100%; height: 100%; }
 
