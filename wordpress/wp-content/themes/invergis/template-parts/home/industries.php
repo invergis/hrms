@@ -14,6 +14,8 @@ if ( ! $invergis_industries ) {
 }
 ?>
 <section class="section section--industries" id="industries">
+	<div class="section__grid" aria-hidden="true"></div>
+
 	<div class="container">
 		<?php
 		invergis_section_header(
@@ -23,6 +25,7 @@ if ( ! $invergis_industries ) {
 				'text'       => __( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ),
 				'link_label' => __( 'All industries', 'invergis' ),
 				'link_url'   => get_post_type_archive_link( 'industry' ) ? get_post_type_archive_link( 'industry' ) : home_url( '/industries/' ),
+				'invert'     => true,
 			)
 		);
 		?>

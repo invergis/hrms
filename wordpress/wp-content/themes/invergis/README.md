@@ -110,28 +110,46 @@ hero padding adjusts automatically. It is off by default.
 
 ---
 
-## Homepage services section
+## Homepage services and industries sections
 
-The primary route into the service pages: navy ground, white cards, and the ten
-services laid out five across so the grid closes on two full rows rather than
-stranding a card. It reads from the `service` post type, so publishing or
-reordering a service updates it with no template change.
+The two primary routes into the site. Both sit on the brand's navy with white
+cards lifted off it, and both read from their post type, so publishing or
+reordering a record updates the grid with no template change.
+
+They are the **same component**: `template-parts/cards/tile.php`, rendered
+through thin `cards/service.php` and `cards/industry.php` wrappers. Change the
+card once and both grids move together — they cannot drift apart.
 
 **The whole card is one link.** A single anchor carries the accessible name
 ("Explore Cloud Transformation & Infrastructure") and its stretched
-pseudo-element covers the card, so the icon, image, title, description and arrow
-all activate the same target. There are no nested links to compete with it, and
-the card is reachable and activatable by keyboard with a visible focus ring.
+pseudo-element covers the card, so image, icon, title, description and arrow all
+activate the same target. There are no nested links to compete with it, and the
+card is reachable and activatable by keyboard with a visible focus ring.
 
 Hover: the card lifts 4px, its border brightens, a shadow appears, the icon and
-any featured image scale slightly, and the arrow travels 5px — all on a 300ms
-ease.
+any featured image scale slightly, and the arrow travels 5px — on a 300ms ease.
 
-Columns by width: 5 above 1200px, 4 down to 1024px, 2 down to 640px, 1 below.
-Three columns is deliberately skipped — ten cards across three leaves a single
-stranded card on the last row.
+Columns are chosen so no row is ever left with a single stranded card:
+
+| Width | Services (10) | Industries (8) |
+| --- | --- | --- |
+| ≥ 1280px | 5 | 4 |
+| 1025–1279px | 4 | 4 |
+| 641–1024px | 2 | 2 |
+| ≤ 640px | 1 | 1 |
+
+Three columns is deliberately skipped in both — ten across three strands one
+card, and eight across three strands two.
 
 Cards use the featured image when one is set and fall back to the icon alone.
+On the light sections where these cards also appear — the archives, and the
+"related" blocks on detail pages — they take a visible border instead of the
+white edge that reads against navy.
+
+**Stacked dark sections.** Where two dark sections meet, the second takes the
+raised navy and a hairline so they read as layers rather than one block. Sibling
+selectors drive this, so it stays correct however sections are reordered or
+switched off in the Customizer.
 
 ---
 
