@@ -120,39 +120,59 @@ hero padding adjusts automatically. It is off by default.
 
 ## Homepage services and industries sections
 
-The two primary routes into the site. Both sit on the brand's navy with white
-cards lifted off it, and both read from their post type, so publishing or
-reordering a record updates the grid with no template change.
+The two primary routes into the site. Both read from their post type, so
+publishing or reordering a record updates the grid with no template change, and
+both are the **same component** — `template-parts/cards/tile.php`, rendered
+through thin `cards/service.php` and `cards/industry.php` wrappers.
 
-They are the **same component**: `template-parts/cards/tile.php`, rendered
-through thin `cards/service.php` and `cards/industry.php` wrappers. Change the
-card once and both grids move together — they cannot drift apart.
+The component has two presentations, chosen with a `variant` argument:
 
-**The whole card is one link.** A single anchor carries the accessible name
-("Explore Cloud Transformation & Infrastructure") and its stretched
-pseudo-element covers the card, so image, icon, title, description and arrow all
-activate the same target. There are no nested links to compete with it, and the
-card is reachable and activatable by keyboard with a visible focus ring.
+- **`media`** (services) — artwork above a tinted label bar carrying just the
+  name. Image-led and visual.
+- **`detail`** (industries) — icon tile, name, a line of context and an
+  "Explore →" affordance. Compact and informative.
 
-Hover: the card lifts 4px, its border brightens, a shadow appears, the icon and
-any featured image scale slightly, and the arrow travels 5px — on a 300ms ease.
+Change the card once and both grids move together; switch a grid between
+presentations with one argument.
 
-Columns are chosen so no row is ever left with a single stranded card:
+**The whole card is one link** in both presentations. A single anchor carries
+the accessible name ("Explore Cloud Transformation & Infrastructure") and its
+stretched pseudo-element covers the card, so artwork, title and label all
+activate the same target. No nested links, keyboard-activatable, visible focus
+ring.
+
+Hover, identical in both: the card lifts 4px, the artwork scales, a shadow
+appears — on a 300ms ease.
+
+### The services grid
+
+Four cards on the first row, three on each row below. The first row is squarer
+(5:4) and the rows beneath are letterboxed (16:9), which is what gives the grid
+its change of pace. Every row stays full — ten across three columns would
+strand a card, so three columns is skipped.
+
+Its header is a split layout: copy on the left, an outlined pill call to action
+set against it on the right, with a rule marking the eyebrow. The section
+carries a deeper blue wash and a set of arcs in the corner so the page's primary
+block has more presence than a flat fill.
 
 | Width | Services (10) | Industries (8) |
 | --- | --- | --- |
-| ≥ 1280px | 5 | 4 |
-| 1025–1279px | 4 | 4 |
-| 641–1024px | 2 | 2 |
+| ≥ 1200px | 4 / 3 / 3 asymmetric | 4 |
+| 641–1200px | 2 | 2 |
 | ≤ 640px | 1 | 1 |
 
-Three columns is deliberately skipped in both — ten across three strands one
-card, and eight across three strands two.
+### Artwork
 
-Cards use the featured image when one is set and fall back to the icon alone.
-On the light sections where these cards also appear — the archives, and the
+Set a featured image on a service and it fills the card. **Without one the card
+is not broken** — it takes a deeper shade of its own label tint with the service
+mark centred, so the grid still reads as designed. Label tints rotate through
+four soft neutrals, and the fallback panel follows its card's tint, so a grid
+with no images at all still looks composed.
+
+On the light sections where these cards also appear — the archives and the
 "related" blocks on detail pages — they take a visible border instead of the
-white edge that reads against navy.
+edge that only reads against navy.
 
 **Stacked dark sections.** Where two dark sections meet, the second takes the
 raised navy and a hairline so they read as layers rather than one block. Sibling
