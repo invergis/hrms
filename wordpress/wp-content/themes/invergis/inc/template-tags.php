@@ -33,8 +33,11 @@ function invergis_setting_defaults() {
 		'company_summary'      => __( 'An enterprise technology consulting and digital solutions company helping organizations modernize, operate and grow.', 'invergis' ),
 		'address_country'      => 'US',
 
-		// Header and CTAs.
+		// Header and CTAs. The header carries the logo and the navigation only;
+		// search and the button are opt-in from the Customizer.
 		'cta_label'            => __( "Let's Talk", 'invergis' ),
+		'header_search'        => false,
+		'header_cta'           => false,
 		'header_transparent'   => false,
 
 		// Mega menu.
