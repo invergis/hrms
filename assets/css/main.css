@@ -622,15 +622,15 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 .mega__panel-shell {
 	display: grid;
-	grid-template-columns: 16% minmax(0, 1fr) 15%;
-	max-width: min(1720px, 100%);
+	grid-template-columns: 16% minmax(0, 1fr) 19%;
+	max-width: min(1680px, 100%);
 	margin-inline: auto;
 	background: var(--iv-white);
 	border: 1px solid var(--iv-border);
-	border-radius: 18px;
+	border-radius: 16px;
 	box-shadow: 0 40px 80px -40px rgba(7, 26, 43, .45);
 	overflow: hidden;
-	max-height: min(88vh, 780px);
+	max-height: min(88vh, 760px);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
@@ -643,18 +643,14 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
-	padding: clamp(24px, 2.2vw, 36px);
-	background: linear-gradient(170deg, #F7FAFD 0%, #EAF2FA 100%);
+	padding: clamp(26px, 2.2vw, 40px);
+	background: linear-gradient(170deg, #F6FAFD 0%, #E9F2FA 100%);
 	overflow: hidden;
 }
 
 .mega__intro { position: relative; z-index: 1; }
 
-/* A rule runs out from the eyebrow the way the reference sets it. */
 .mega__eyebrow {
-	display: flex;
-	align-items: center;
-	gap: 12px;
 	margin: 0 0 14px;
 	color: var(--iv-primary);
 	font-size: 0.75rem;
@@ -663,79 +659,177 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	text-transform: uppercase;
 }
 
-.mega__eyebrow::after {
-	content: "";
-	flex: 1;
-	height: 1px;
-	background: rgba(var(--iv-primary-rgb), .35);
-}
-
 .mega__heading {
 	margin: 0 0 14px;
 	color: var(--iv-navy);
-	font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+	font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
 	font-weight: 700;
-	line-height: 1.15;
+	line-height: 1.18;
 	letter-spacing: -0.03em;
 }
 
-.mega__heading-accent { color: var(--iv-primary); }
+.mega__text { margin: 0; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.6; }
 
-.mega__text { margin: 0 0 22px; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.6; }
+/* A short bar sets the copy off from the call to action. */
+.mega__rule {
+	display: block;
+	width: 44px; height: 3px;
+	margin: 20px 0;
+	background: var(--iv-primary);
+	border-radius: 2px;
+}
 
+/* Outlined rather than solid: the rail is already tinted, and a filled pill on
+   top of it would compete with the rows for attention. */
 .mega__explore {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	padding: 12px 22px;
-	background: var(--iv-primary);
+	padding: 11px 20px;
+	background: var(--iv-white);
+	border: 1px solid rgba(var(--iv-primary-rgb), .45);
 	border-radius: 100px;
-	color: var(--iv-white);
-	font-size: 0.875rem;
+	color: var(--iv-primary);
+	font-size: 0.8125rem;
 	font-weight: 600;
-	transition: background-color var(--iv-fast) var(--iv-ease);
+	transition: background-color var(--iv-fast) var(--iv-ease), border-color var(--iv-fast) var(--iv-ease), color var(--iv-fast) var(--iv-ease);
 }
 
-.mega__explore:hover { background: var(--iv-primary-dark); color: var(--iv-white); }
+.mega__explore:hover { background: var(--iv-primary); border-color: var(--iv-primary); color: var(--iv-white); }
 .mega__explore svg { transition: transform var(--iv-base) var(--iv-ease); }
 .mega__explore:hover svg { transform: translateX(4px); }
 
 .mega__wave { position: absolute; left: 0; right: 0; bottom: -10px; height: 190px; }
 .mega__wave svg { width: 100%; height: 100%; }
 
-/* Card grid */
+/* Three columns of rows */
 .mega__col--list {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: clamp(10px, 0.9vw, 16px);
-	padding: clamp(18px, 1.6vw, 26px);
-	background: var(--iv-mist);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	padding: clamp(14px, 1.4vw, 22px) clamp(10px, 1vw, 16px);
 }
 
-/* Dark promo rail */
-.mega__col--promo { position: relative; background: var(--iv-navy); }
-
-.mega-promo {
-	position: relative;
+/* Hairlines divide the columns; the last one carries none. */
+.mega__group {
 	display: flex;
 	flex-direction: column;
-	justify-content: flex-end;
-	height: 100%;
-	padding: clamp(22px, 2vw, 32px);
-	color: var(--iv-white);
-	background: linear-gradient(165deg, #0B2239 0%, #0E3E68 60%, #14568C 100%);
-	overflow: hidden;
+	padding-inline: clamp(12px, 1.2vw, 20px);
+	border-right: 1px solid var(--iv-border);
 }
 
-.mega-promo__media { position: absolute; inset: 0; opacity: .4; }
-.mega-promo__media img { width: 100%; height: 100%; object-fit: cover; }
-.mega-promo__body { position: relative; z-index: 1; }
+.mega__group:last-child { border-right: 0; }
+
+/* Rows keep their natural height rather than stretching to fill the column:
+   ten records across three columns leave one column a row longer, and padding
+   that out would give the short columns a visibly looser rhythm than the
+   long one. */
+.mega-item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-content: start;
+	gap: 14px;
+	flex: 0 0 auto;
+	padding: clamp(12px, 1.1vw, 16px) 0;
+	border-bottom: 1px solid var(--iv-border);
+	color: inherit;
+}
+
+.mega__group > .mega-item:last-child { border-bottom: 0; }
+
+.mega-item__icon {
+	display: grid;
+	place-items: center;
+	width: 42px; height: 42px;
+	background: var(--iv-primary-light);
+	border-radius: 11px;
+	color: var(--iv-primary);
+	transition: background-color var(--iv-base) var(--iv-ease), transform var(--iv-base) var(--iv-ease);
+}
+
+.mega-item:hover .mega-item__icon { background: #D3E6F5; transform: translateY(-2px); }
+
+.mega-item__body { min-width: 0; }
+
+/* The arrow is pinned to the right of the title's line, not the row's, so it
+   sits level with the first line however long the name runs. */
+.mega-item__head {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	justify-content: space-between;
+}
+
+.mega-item__title {
+	color: var(--iv-navy);
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	transition: color var(--iv-fast) var(--iv-ease);
+}
+
+.mega-item__arrow {
+	flex: none;
+	margin-top: 2px;
+	color: var(--iv-primary);
+	opacity: .55;
+	transition: transform var(--iv-base) var(--iv-ease), opacity var(--iv-base) var(--iv-ease);
+}
+
+.mega-item:hover .mega-item__title { color: var(--iv-primary); }
+.mega-item:hover .mega-item__arrow { opacity: 1; transform: translateX(4px); }
+.mega-item:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: 2px; border-radius: 8px; }
+
+/* Four lines keeps a long summary from pushing the column past the panel. */
+.mega-item__text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	line-clamp: 4;
+	overflow: hidden;
+	margin-top: 6px;
+	color: var(--iv-muted);
+	font-size: 0.8125rem;
+	line-height: 1.55;
+}
+
+/* Promo rail */
+.mega__col--promo { background: linear-gradient(180deg, #F4F9FD 0%, #E9F2FA 100%); }
+
+.mega-promo {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: clamp(14px, 1.2vw, 20px);
+	color: inherit;
+}
+
+.mega-promo__media {
+	display: block;
+	overflow: hidden;
+	border-radius: 12px;
+	aspect-ratio: 8 / 7;
+	background: var(--iv-navy);
+}
+
+.mega-promo__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--iv-ease); }
+.mega-promo:hover .mega-promo__media img { transform: scale(1.05); }
+
+.mega-promo__placeholder {
+	display: grid;
+	place-items: center;
+	width: 100%; height: 100%;
+	background: linear-gradient(150deg, #0B2239 0%, #0E3E68 60%, #14568C 100%);
+	color: #7FC0EA;
+}
+
+.mega-promo__body { display: block; padding: clamp(16px, 1.4vw, 22px) 4px 4px; }
 
 .mega-promo__eyebrow {
 	display: block;
-	margin-bottom: 12px;
-	color: #7FC0EA;
-	font-size: 0.75rem;
+	margin-bottom: 10px;
+	color: var(--iv-primary);
+	font-size: 0.6875rem;
 	font-weight: 600;
 	letter-spacing: .14em;
 	text-transform: uppercase;
@@ -743,52 +837,47 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 .mega-promo__heading {
 	display: block;
-	margin-bottom: 12px;
-	color: var(--iv-white);
-	font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+	margin-bottom: 10px;
+	color: var(--iv-navy);
+	font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.25rem);
 	font-weight: 700;
-	line-height: 1.18;
-	letter-spacing: -0.03em;
+	line-height: 1.22;
+	letter-spacing: -0.02em;
 }
 
-.mega-promo__heading .mega__heading-accent { color: #7FC0EA; }
-.mega-promo__text { display: block; margin-bottom: 20px; color: #B7CADC; font-size: 0.875rem; line-height: 1.55; }
+.mega-promo__text { display: block; margin-bottom: 16px; color: var(--iv-muted); font-size: 0.8125rem; line-height: 1.55; }
 
 .mega-promo__cta {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	padding: 11px 20px;
-	border: 1px solid rgba(255, 255, 255, .4);
-	border-radius: 100px;
-	color: var(--iv-white);
+	color: var(--iv-primary);
 	font-size: 0.8125rem;
 	font-weight: 600;
-	transition: background-color var(--iv-fast) var(--iv-ease), border-color var(--iv-fast) var(--iv-ease);
 }
 
-.mega-promo:hover .mega-promo__cta { background: rgba(255, 255, 255, .12); border-color: var(--iv-white); }
 .mega-promo__cta svg { transition: transform var(--iv-base) var(--iv-ease); }
 .mega-promo:hover .mega-promo__cta svg { transform: translateX(4px); }
 
-/* Five cards need real width. The promo yields its column first, then the
-   intro rail and the grid's own spacing tighten — the column count is held at
-   five all the way down, because a third row would not fit a laptop screen and
-   the panel would start to scroll. */
-@media (max-width: 1620px) {
-	.mega__panel-shell { grid-template-columns: 17% minmax(0, 1fr); }
+/* Below this the promo yields its column first, then the rail and the rows
+   tighten. Three columns are kept all the way down: two would need a fourth
+   row and the panel would start to scroll. */
+@media (max-width: 1500px) {
+	.mega__panel-shell { grid-template-columns: 18% minmax(0, 1fr); }
 	.mega__col--promo { display: none; }
 }
 
-@media (max-width: 1380px) {
-	/* The rail takes a little more of the width and a smaller heading, so
-	   "End-to-End" stops breaking across three lines. */
-	.mega__panel-shell { grid-template-columns: 20% minmax(0, 1fr); }
+@media (max-width: 1340px) {
+	.mega__panel-shell { grid-template-columns: 21% minmax(0, 1fr); }
 	.mega__col--intro { padding: 24px 20px; }
-	.mega__heading { font-size: 1.375rem; }
-	.mega__text { margin-bottom: 18px; font-size: 0.8125rem; }
-	.mega__col--list { gap: 10px; padding: 16px; }
+	.mega__heading { font-size: 1.3125rem; }
+	.mega__text { font-size: 0.8125rem; }
+	.mega__rule { margin: 16px 0; }
 	.mega__wave { display: none; }
+	.mega__group { padding-inline: 12px; }
+	.mega-item { gap: 10px; }
+	.mega-item__icon { width: 36px; height: 36px; border-radius: 9px; }
+	.mega-item__text { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 
 /* 8. Mobile navigation ===================================================== */
