@@ -43,7 +43,7 @@ Everything below is editable from wp-admin.
 | Brand & Typography | Primary colour, dark section colour, typeface (Inter, Manrope, Plus Jakarta Sans, or a system stack that removes the Google Fonts request), inverted logo for the transparent header |
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
-| Header & Calls to Action | Button label and link, "Explore Our Services" target, header search toggle, sticky header toggle, transparent-over-hero toggle |
+| Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
 | Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph and CTA label — plus the shared dark promo rail (eyebrow, heading, text, CTA label and link, background image). Clearing the promo heading hides that rail. |
 | Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
@@ -104,16 +104,24 @@ capabilities (services) or solutions (industries).
 
 ## Header
 
-A solid white bar on every page: the logo on the left, uppercase letter-spaced
-navigation, then search and the CTA on the right. Dropdown chevrons stay
-invisible until an item is hovered or focused, so the row reads as clean type at
-rest while keeping a visible affordance the moment someone engages with it.
+A solid white bar on every page: the logo on the left and uppercase
+letter-spaced navigation aligned to the right. Dropdown chevrons stay invisible
+until an item is hovered or focused, so the row reads as clean type at rest
+while keeping a visible affordance the moment someone engages with it.
+
+**Search and the button are off by default.** Customize → Invergis Theme →
+Header has a toggle for each. Turning the button on puts it in the desktop bar
+*and* the mobile drawer's footer, so the two never disagree; turning search on
+adds the toggle and the panel that drops from the header. With both off the
+navigation takes the right edge rather than centring against empty space —
+`.site-header__inner--bare` carries that. The search results page and its form
+are unaffected either way.
 
 The desktop navigation gives way to the drawer at **1200px** rather than the
-more common 1024px: six uppercase items, a CTA and a client-supplied company
-name need the room, and cramming them produces a worse header than switching to
-the drawer early. The stylesheet and `navigation.js` share that number — change
-both together if you move it.
+more common 1024px: six uppercase items and a client-supplied company name need
+the room, and cramming them produces a worse header than switching to the drawer
+early. The stylesheet and `navigation.js` share that number — change both
+together if you move it.
 
 **Transparent variant.** Customize → Invergis Theme → Header has a
 *Transparent header over dark heroes* toggle. Turned on, the header sits over

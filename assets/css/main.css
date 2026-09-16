@@ -483,6 +483,10 @@ strong { color: var(--iv-ink); font-weight: 600; }
 /* 7. Desktop navigation ==================================================== */
 
 .nav { flex: 1 1 auto; display: flex; justify-content: center; }
+
+/* No search and no button: the actions column is empty, so the menu takes the
+   right edge instead of centring against dead space. */
+.site-header__inner--bare .nav { justify-content: flex-end; }
 .nav__list { display: flex; align-items: center; gap: clamp(2px, 1vw, 16px); }
 .nav__item { position: relative; display: flex; align-items: center; }
 .nav__item--mega { position: static; }

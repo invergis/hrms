@@ -26,7 +26,15 @@ defined( 'ABSPATH' ) || exit;
 	class="site-header<?php echo invergis_mod( 'header_sticky', true ) ? ' site-header--sticky' : ''; ?>"
 	data-header
 >
-	<div class="site-header__inner container">
+	<?php
+	$invergis_search = (bool) invergis_mod( 'header_search', false );
+	$invergis_cta    = (bool) invergis_mod( 'header_cta', false );
+
+	// With neither on, the actions column is empty on desktop, so the menu is
+	// aligned to the right edge rather than left centred against dead space.
+	$invergis_bare = ( ! $invergis_search && ! $invergis_cta ) ? ' site-header__inner--bare' : '';
+	?>
+	<div class="site-header__inner container<?php echo esc_attr( $invergis_bare ); ?>">
 		<?php get_template_part( 'template-parts/header/branding' ); ?>
 
 		<nav class="nav" aria-label="<?php esc_attr_e( 'Primary', 'invergis' ); ?>">
@@ -46,7 +54,7 @@ defined( 'ABSPATH' ) || exit;
 		</nav>
 
 		<div class="site-header__actions">
-			<?php if ( invergis_mod( 'header_search', true ) ) : ?>
+			<?php if ( $invergis_search ) : ?>
 				<button
 					type="button"
 					class="site-header__search-toggle"
@@ -60,14 +68,16 @@ defined( 'ABSPATH' ) || exit;
 			<?php endif; ?>
 
 			<?php
-			invergis_button(
-				invergis_cta_label(),
-				invergis_cta_url(),
-				array(
-					'style' => 'primary',
-					'class' => 'site-header__cta',
-				)
-			);
+			if ( $invergis_cta ) {
+				invergis_button(
+					invergis_cta_label(),
+					invergis_cta_url(),
+					array(
+						'style' => 'primary',
+						'class' => 'site-header__cta',
+					)
+				);
+			}
 			?>
 
 			<button
@@ -87,7 +97,7 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 
-	<?php if ( invergis_mod( 'header_search', true ) ) : ?>
+	<?php if ( $invergis_search ) : ?>
 		<div class="site-search" id="site-search" hidden>
 			<div class="container">
 				<?php get_search_form(); ?>

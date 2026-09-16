@@ -290,11 +290,17 @@ function invergis_customize_register( $wp_customize ) {
 		'description' => __( 'Defaults to the services archive.', 'invergis' ),
 	) );
 
+	invergis_add_control( $wp_customize, 'header_cta', array(
+		'section'     => 'invergis_header',
+		'type'        => 'checkbox',
+		'label'       => __( 'Show the button in the header', 'invergis' ),
+		'description' => __( 'Off by default. The same button always appears in the mobile drawer footer only when this is on.', 'invergis' ),
+	) );
+
 	invergis_add_control( $wp_customize, 'header_search', array(
 		'section' => 'invergis_header',
 		'type'    => 'checkbox',
 		'label'   => __( 'Show search in the header', 'invergis' ),
-		'default' => true,
 	) );
 
 	invergis_add_control( $wp_customize, 'header_sticky', array(
