@@ -49,52 +49,7 @@ $invergis_label = sprintf(
 	data-reveal
 	data-reveal-delay="<?php echo esc_attr( ( $invergis_index % $invergis_stagger ) * 50 ); ?>"
 >
-	<?php if ( 'feature' === $invergis_variant ) : ?>
-		<?php
-		// Inside the mega menu the column is narrow, so the card carries the
-		// short menu title; the link keeps the full name for screen readers.
-		$invergis_feature_title = $invergis_record['menu_title'] ? $invergis_record['menu_title'] : $invergis_record['title'];
-		?>
-
-		<span class="tile-card__media" aria-hidden="true">
-			<?php if ( $invergis_has_image ) : ?>
-				<?php
-				echo wp_get_attachment_image(
-					(int) $invergis_record['image_id'],
-					'invergis-card',
-					false,
-					array( 'alt' => '', 'loading' => 'lazy', 'decoding' => 'async' )
-				);
-				?>
-			<?php else : ?>
-				<span class="tile-card__fallback"><?php invergis_icon( $invergis_record['icon'], array( 'size' => 52 ) ); ?></span>
-			<?php endif; ?>
-		</span>
-
-		<span class="tile-card__badge" aria-hidden="true">
-			<?php invergis_icon( $invergis_record['icon'], array( 'size' => 20 ) ); ?>
-		</span>
-
-		<div class="tile-card__body">
-			<h3 class="tile-card__title">
-				<a
-					class="tile-card__link"
-					href="<?php echo esc_url( $invergis_record['url'] ); ?>"
-					aria-label="<?php echo esc_attr( $invergis_label ); ?>"
-				><?php echo esc_html( $invergis_feature_title ); ?></a>
-			</h3>
-
-			<?php if ( $invergis_text ) : ?>
-				<p class="tile-card__text"><?php echo esc_html( wp_trim_words( $invergis_text, 16, '…' ) ); ?></p>
-			<?php endif; ?>
-
-			<span class="tile-card__cta" aria-hidden="true">
-				<?php esc_html_e( 'Explore', 'invergis' ); ?>
-				<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
-			</span>
-		</div>
-
-	<?php elseif ( 'media' === $invergis_variant ) : ?>
+	<?php if ( 'media' === $invergis_variant ) : ?>
 
 		<span class="tile-card__media" aria-hidden="true">
 			<?php if ( $invergis_has_image ) : ?>
