@@ -349,6 +349,14 @@ function invergis_customize_register( $wp_customize ) {
 		'sanitize' => 'sanitize_textarea_field',
 	) );
 
+	invergis_add_control( $wp_customize, 'mega_limit', array(
+		'section'     => 'invergis_mega',
+		'type'        => 'number',
+		'label'       => __( 'Services shown in the menu', 'invergis' ),
+		'description' => __( 'The panel is three columns, so a count that divides by three fills them evenly. Anything past this number is reached through the "Explore all services" link and still appears on the services page, in the footer and in search. Use 0 to show every service.', 'invergis' ),
+		'input_attrs' => array( 'min' => 0, 'step' => 1 ),
+	) );
+
 	invergis_add_control( $wp_customize, 'mega_cta_label', array(
 		'section' => 'invergis_mega',
 		'label'   => __( 'Mega menu link label', 'invergis' ),
@@ -375,6 +383,14 @@ function invergis_customize_register( $wp_customize ) {
 		'type'     => 'textarea',
 		'label'    => __( 'Industries menu intro paragraph', 'invergis' ),
 		'sanitize' => 'sanitize_textarea_field',
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_ind_limit', array(
+		'section'     => 'invergis_mega',
+		'type'        => 'number',
+		'label'       => __( 'Industries shown in the menu', 'invergis' ),
+		'description' => __( 'As above. Use 0 to show every industry.', 'invergis' ),
+		'input_attrs' => array( 'min' => 0, 'step' => 1 ),
 	) );
 
 	invergis_add_control( $wp_customize, 'mega_ind_cta_label', array(

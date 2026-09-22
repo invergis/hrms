@@ -49,6 +49,10 @@ function invergis_setting_defaults() {
 		'mega_ind_description' => __( 'Sector context, built into the architecture', 'invergis' ),
 		'mega_ind_cta_label'   => __( 'Explore all industries', 'invergis' ),
 		'mega_ind_text'        => __( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ),
+		// Nine fills the panel's three columns evenly; the tenth service is
+		// reached through "Explore all services".
+		'mega_limit'           => 9,
+		'mega_ind_limit'       => 0,
 		'mega_promo_eyebrow'   => __( 'Your Success', 'invergis' ),
 		'mega_promo_heading'   => __( 'Accelerating what’s next — together', 'invergis' ),
 		'mega_promo_text'      => __( 'Technology. Talent. Expertise. One partner.', 'invergis' ),

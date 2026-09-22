@@ -31,6 +31,7 @@ function invergis_mega_config( $type ) {
 			'text'        => invergis_mod( 'mega_ind_text' ),
 			'cta_label'   => invergis_mod( 'mega_ind_cta_label' ),
 			'cta_url'     => $archive ? $archive : home_url( '/industries/' ),
+			'limit'       => (int) invergis_mod( 'mega_ind_limit' ),
 			'promo'       => array(
 				'eyebrow'   => invergis_mod( 'mega_promo_eyebrow' ),
 				'heading'   => invergis_mod( 'mega_promo_heading' ),
@@ -50,6 +51,7 @@ function invergis_mega_config( $type ) {
 		'text'        => invergis_mod( 'mega_text' ),
 		'cta_label'   => invergis_mod( 'mega_cta_label' ),
 		'cta_url'     => invergis_services_url(),
+		'limit'       => (int) invergis_mod( 'mega_limit' ),
 		'promo'       => array(
 			'eyebrow'   => invergis_mod( 'mega_promo_eyebrow' ),
 			'heading'   => invergis_mod( 'mega_promo_heading' ),
@@ -103,6 +105,24 @@ function invergis_mega_links( $record, $type ) {
 	}
 
 	return $links;
+}
+
+/**
+ * The records one menu shows.
+ *
+ * The panel is three columns, so a count that does not divide by three leaves
+ * a column short. A limit trims the list to the ones the menu carries; the rest
+ * are reached through the panel's own "Explore all…" link, which already points
+ * at the archive listing every record.
+ *
+ * @param array $config Menu configuration.
+ * @return array<int,array>
+ */
+function invergis_mega_records( $config ) {
+	$records = $config['records'];
+	$limit   = isset( $config['limit'] ) ? (int) $config['limit'] : 0;
+
+	return ( $limit > 0 ) ? array_slice( $records, 0, $limit ) : $records;
 }
 
 /**
@@ -206,7 +226,7 @@ function invergis_balanced_columns( $items, $weights, $columns = 3 ) {
  */
 function invergis_get_mega_menu( $panel_id, $type = 'service' ) {
 	$config  = invergis_mega_config( $type );
-	$records = $config['records'];
+	$records = invergis_mega_records( $config );
 
 	if ( ! $records ) {
 		return '';
@@ -344,7 +364,7 @@ function invergis_get_mega_menu( $panel_id, $type = 'service' ) {
  */
 function invergis_get_mobile_mega( $panel_id, $type = 'service' ) {
 	$config  = invergis_mega_config( $type );
-	$records = $config['records'];
+	$records = invergis_mega_records( $config );
 
 	if ( ! $records ) {
 		return '';

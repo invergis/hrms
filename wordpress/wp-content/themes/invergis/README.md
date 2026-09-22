@@ -44,7 +44,7 @@ Everything below is editable from wp-admin.
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
-| Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph and CTA label — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
+| Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
 | Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
@@ -74,6 +74,17 @@ tick **CSS Classes**, and add `mega-menu` (services) or `mega-menu-industries`
 to the item. An item pointing at the services archive opens the services panel
 automatically.
 
+**How many records each menu carries.** The panel is three columns, so a count
+that does not divide by three leaves one short. Customize → Mega Menus →
+*Services shown in the menu* sets the number — **9 by default**, which fills the
+columns evenly and leaves the tenth service to the "Explore all services" link.
+Set it to 0 to show every record; Industries has the same control, set to 0.
+
+A record the menu leaves out is not hidden from the site: it keeps its page, its
+card on the archive the CTA points at, its place in the footer, in search and in
+the sitemap. The limit applies to the drawer as well as the panel, so the
+navigation carries the same list at every breakpoint.
+
 **Layout** — an intro rail, three columns of rows and a promo card:
 
 - **Left rail** — a tinted panel carrying an eyebrow, a heading, a line of
@@ -81,9 +92,9 @@ automatically.
   services" / "Explore all industries"). It is outlined rather than filled
   because the rail is already tinted, and a solid pill on top of it would
   compete with the rows.
-- **Centre** — every record at once as a row: a tinted icon tile, the record's
-  name with an arrow set against the right edge of its line, and a summary
-  clamped to four lines. Hairlines divide the three columns and separate the
+- **Centre** — every record the menu carries, at once, as a row: a tinted icon
+  tile, the record's name with an arrow set against the right edge of its line,
+  and a summary clamped to four lines. Hairlines divide the three columns and separate the
   rows inside each. The whole row is the link, and the panel never scrolls at
   any desktop width.
 - **Right** — a promo card: artwork above an eyebrow, heading, line of copy and
@@ -91,13 +102,13 @@ automatically.
   branded panel rather than a hole. It yields its column below 1500px so the
   rows keep their width.
 
-**Balanced columns.** Ten records do not divide three ways, and rows are not all
-the same height — a long name wraps to two lines, a short summary fills fewer.
-Splitting by count alone leaves one column trailing a block of white space, so
-`invergis_balanced_columns()` partitions the list into three *contiguous* runs
-that minimise the tallest column, weighing each row by its wrapped line count.
-The columns finish close to flush and the menu still reads in the order the
-records are arranged in — down each column, then across.
+**Balanced columns.** Even at nine, rows are not all the same height — a long
+name wraps to two lines, a short summary fills fewer — so three-each by count
+still leaves one column trailing the others. `invergis_balanced_columns()`
+partitions the list into three *contiguous* runs that minimise the tallest
+column, weighing each row by its wrapped line count. The columns finish close to
+flush and the menu still reads in the order the records are arranged in — down
+each column, then across.
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded` and `aria-controls` are maintained by
