@@ -37,6 +37,7 @@ function invergis_icon_paths() {
 		'close'          => '<path d="M6 6 18 18"/><path d="M18 6 6 18"/>',
 		'search'         => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
 		'check'          => '<path d="m4 12.5 5 5L20 6.5"/>',
+		'alert'          => '<path d="M12 3.6 1.8 20.4h20.4z"/><path d="M12 10v4"/><path d="M12 17.2h.01"/>',
 		'external'       => '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
 
 		// Services.

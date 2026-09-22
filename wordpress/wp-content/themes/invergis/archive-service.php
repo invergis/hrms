@@ -40,6 +40,15 @@ invergis_page_hero(
 </section>
 
 <?php
+get_template_part(
+	'template-parts/service/stack',
+	null,
+	array(
+		'eyebrow' => __( 'Our stack', 'invergis' ),
+		'heading' => __( 'From capability to business outcome', 'invergis' ),
+	)
+);
+
 get_template_part( 'template-parts/service/approach' );
 get_template_part( 'template-parts/service/industries' );
 get_template_part( 'template-parts/home/cta' );

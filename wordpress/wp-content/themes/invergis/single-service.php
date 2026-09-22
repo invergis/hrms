@@ -34,6 +34,7 @@ while ( have_posts() ) :
 	);
 
 	get_template_part( 'template-parts/service/overview', null, array( 'service' => $invergis_service ) );
+	get_template_part( 'template-parts/service/contrast', null, array( 'record' => $invergis_service ) );
 	get_template_part( 'template-parts/service/capabilities', null, array( 'service' => $invergis_service ) );
 	get_template_part( 'template-parts/service/technology', null, array( 'service' => $invergis_service ) );
 	get_template_part( 'template-parts/service/approach' );

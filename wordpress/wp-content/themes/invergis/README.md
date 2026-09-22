@@ -198,6 +198,50 @@ switched off in the Customizer.
 
 ---
 
+## Service page sections
+
+Two sections beyond the grids carry the argument for the work itself.
+
+### Today vs what it takes
+
+A single service page section, on the record's `contrast` field: one row per
+line, `What teams run into today | What it actually takes`. Each pair is one
+argument, so the two halves live in one field rather than in two lists that
+could drift apart in length, and every row is placed on a shared grid row — the
+pair stays level however far either line wraps.
+
+The columns are separated by a rift graphic that spans the whole block. It is
+decoration: everything the section says is in the two lists, so it is hidden
+from assistive technology and dropped below 900px, where the columns stack and
+each heading leads its own list again.
+
+A row missing either half is skipped, and the section hides itself when none
+remain — so a half-finished edit degrades to a shorter section, never a broken
+one. Clearing the field restores the wording the theme ships for that service,
+the same as every other structured field.
+
+### The services explorer
+
+On the services archive, below the grid: a tab per service, each panel a
+summary beside the first four capabilities, with a link through to the full
+page and each capability deep-linking to its anchor there.
+
+Ten practices overflow the strip on most screens, so it scrolls horizontally
+with a fade on the right edge as the only clue there is more. The strip follows
+the ARIA tabs pattern — one stop in the tab order, arrow keys to move, Home and
+End to jump — and `assets/js/tabs.js` is loaded only on that one view.
+
+Every panel is rendered server-side. The inactive ones carry `hidden` so the
+page paints in its final state rather than flashing all ten, and a `noscript`
+rule releases them again when the script cannot run: without JavaScript the
+strip is dropped and the whole set is readable as a plain stack.
+
+> One trap worth knowing if you restyle this: `.stack__panel` sets `display`,
+> and a class selector beats the user-agent's `[hidden] { display: none }`. The
+> stylesheet restates that rule, or every panel would render at once.
+
+---
+
 ## Editing a service or industry
 
 Each record has a **Service Details** / **Industry Details** box. List fields
@@ -212,6 +256,7 @@ take one item per line; the two-column fields take `Title | Description` rows.
 | Capabilities | Mobile accordion links and the capability grid (each gets an anchor) |
 | Technology areas | Dark technology section |
 | Business benefits / Solutions | Benefit and solution cards |
+| Today vs what it takes | The contrast section on the service page |
 | Challenges, Use cases | Industry pages |
 | Industries served | Filters the service page's industries block; empty lists them all |
 | Related case studies | Renders a case study block on the service page; empty hides it |
@@ -289,7 +334,7 @@ invergis/
 │   ├── header/   branding, mobile nav
 │   ├── home/     the eleven homepage sections
 │   ├── cards/    service, industry, insight, job, case study
-│   ├── service/  overview, capabilities, technology, approach, benefits…
+│   ├── service/  overview, contrast, capabilities, stack, technology, benefits…
 │   ├── industry/ challenges, solutions, use cases, benefits, related
 │   └── footer/   link column
 ├── inc/

@@ -43,6 +43,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Reduced platform risk', 'invergis' ), 'text' => __( 'Unsupported technology and single points of failure are removed on a planned schedule.', 'invergis' ) ),
 				array( 'title' => __( 'Change the business can absorb', 'invergis' ), 'text' => __( 'Operating model, roles and measures move with the technology, so adoption holds.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Modernization run as a technology project, disconnected from how the business actually works', 'invergis' ), 'text' => __( 'A target operating model that the platform is rebuilt to serve', 'invergis' ) ),
+				array( 'title' => __( 'A big-bang programme whose value lands years after the spend', 'invergis' ), 'text' => __( 'Slices that ship, each retiring cost or risk on its own', 'invergis' ) ),
+				array( 'title' => __( 'Legacy systems documented only by the people who remember them', 'invergis' ), 'text' => __( 'Domain models and interfaces that outlive any individual', 'invergis' ) ),
+				array( 'title' => __( 'Adoption treated as training bolted on at the end', 'invergis' ), 'text' => __( 'Roles, measures and hand-offs moved with the technology', 'invergis' ) ),
+			),
 		),
 		'cloud' => array(
 			'title'      => __( 'Cloud Transformation & Infrastructure', 'invergis' ),
@@ -71,6 +77,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Engineered resilience', 'invergis' ), 'text' => __( 'Multi-zone design and tested recovery paths hold the service level you commit to.', 'invergis' ) ),
 				array( 'title' => __( 'Compliance by default', 'invergis' ), 'text' => __( 'Policy-as-code guardrails keep environments inside your control framework.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Servers lifted into someone else\'s data center, unchanged', 'invergis' ), 'text' => __( 'Workloads modernized where the economics justify it', 'invergis' ) ),
+				array( 'title' => __( 'Cloud spend that drifts with nobody accountable for it', 'invergis' ), 'text' => __( 'Tagging, showback and rightsizing with a named owner', 'invergis' ) ),
+				array( 'title' => __( 'Environments hand-built and impossible to reproduce', 'invergis' ), 'text' => __( 'Landing zones and infrastructure defined as code', 'invergis' ) ),
+				array( 'title' => __( 'Guardrails written as policy documents', 'invergis' ), 'text' => __( 'Guardrails the platform enforces on every deploy', 'invergis' ) ),
+			),
 		),
 		'data-analytics' => array(
 			'title'      => __( 'Data & Analytics', 'invergis' ),
@@ -97,6 +109,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Decisions in hours', 'invergis' ), 'text' => __( 'Self-service models put answers in the hands of the business, not a reporting queue.', 'invergis' ) ),
 				array( 'title' => __( 'AI-ready foundations', 'invergis' ), 'text' => __( 'Clean, lineage-tracked data is the prerequisite every AI initiative eventually meets.', 'invergis' ) ),
 				array( 'title' => __( 'Defensible governance', 'invergis' ), 'text' => __( 'Access, retention and quality controls stand up to audit and regulator scrutiny.', 'invergis' ) ),
+			),
+			'contrast'  => array(
+				array( 'title' => __( 'Dashboards nobody trusts enough to act on', 'invergis' ), 'text' => __( 'Governed pipelines with lineage back to the source', 'invergis' ) ),
+				array( 'title' => __( 'Every new question answered with another extract', 'invergis' ), 'text' => __( 'Modelled domains that answer questions without new plumbing', 'invergis' ) ),
+				array( 'title' => __( 'Data quality discovered by the people downstream', 'invergis' ), 'text' => __( 'Contracts and tests that fail the pipeline, not the report', 'invergis' ) ),
+				array( 'title' => __( 'Analytics that describes what already happened', 'invergis' ), 'text' => __( 'Data products that change what happens next', 'invergis' ) ),
 			),
 		),
 		'artificial-intelligence' => array(
@@ -125,6 +143,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Governed adoption', 'invergis' ), 'text' => __( 'Data boundaries, audit trails and policy controls satisfy risk and legal from day one.', 'invergis' ) ),
 				array( 'title' => __( 'No model lock-in', 'invergis' ), 'text' => __( 'An abstraction layer lets you move to a better or cheaper model as the market shifts.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Pilots that impress in a demo and stall before production', 'invergis' ), 'text' => __( 'Evaluation, guardrails and a path to run it for real', 'invergis' ) ),
+				array( 'title' => __( 'Models with no line back to a business measure', 'invergis' ), 'text' => __( 'Use cases chosen and sized against a stated outcome', 'invergis' ) ),
+				array( 'title' => __( 'Ungoverned prompts and data leaving the perimeter', 'invergis' ), 'text' => __( 'Policy, retention and access enforced at the platform', 'invergis' ) ),
+				array( 'title' => __( 'AI bolted onto a process nobody redesigned', 'invergis' ), 'text' => __( 'The work redesigned around what the model is good at', 'invergis' ) ),
+			),
 			'featured'  => true,
 		),
 		'digital-experience' => array(
@@ -152,6 +176,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Accessible by default', 'invergis' ), 'text' => __( 'WCAG conformance is built into components rather than retrofitted under deadline.', 'invergis' ) ),
 				array( 'title' => __( 'Evidence over opinion', 'invergis' ), 'text' => __( 'Experimentation settles design debates with data from your own users.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Redesigns driven by internal opinion', 'invergis' ), 'text' => __( 'Research that establishes what users actually do', 'invergis' ) ),
+				array( 'title' => __( 'A brand that fragments across web, mobile and internal tools', 'invergis' ), 'text' => __( 'One design system the whole estate draws from', 'invergis' ) ),
+				array( 'title' => __( 'Accessibility handled as a pre-launch audit', 'invergis' ), 'text' => __( 'Accessibility built into the components themselves', 'invergis' ) ),
+				array( 'title' => __( 'Experience measured by launch dates', 'invergis' ), 'text' => __( 'Experience measured by task completion and drop-off', 'invergis' ) ),
+			),
 		),
 		'product-engineering' => array(
 			'title'      => __( 'Product Engineering', 'invergis' ),
@@ -177,6 +207,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Quality that holds', 'invergis' ), 'text' => __( 'Automated coverage keeps regression cost flat as the codebase grows.', 'invergis' ) ),
 				array( 'title' => __( 'Scale without rewrites', 'invergis' ), 'text' => __( 'Architecture sized for the next order of magnitude, not just today\'s load.', 'invergis' ) ),
 				array( 'title' => __( 'Clean handover', 'invergis' ), 'text' => __( 'Documentation, tests and runbooks transfer ownership without a knowledge cliff.', 'invergis' ) ),
+			),
+			'contrast'  => array(
+				array( 'title' => __( 'Delivery speed traded against quality every sprint', 'invergis' ), 'text' => __( 'Automated testing and pipelines that make both routine', 'invergis' ) ),
+				array( 'title' => __( 'Architecture decided implicitly, one ticket at a time', 'invergis' ), 'text' => __( 'Decisions recorded with the trade-off they accepted', 'invergis' ) ),
+				array( 'title' => __( 'Products that work until they meet real users', 'invergis' ), 'text' => __( 'Load, failure and cost behaviour designed for up front', 'invergis' ) ),
+				array( 'title' => __( 'Handover as a document written at the end', 'invergis' ), 'text' => __( 'Teams and runbooks ready before the first release', 'invergis' ) ),
 			),
 		),
 		'erp-crm' => array(
@@ -206,6 +242,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Trustworthy master data', 'invergis' ), 'text' => __( 'Cleansing and stewardship keep the platform accurate after go-live.', 'invergis' ) ),
 				array( 'title' => __( 'Real adoption', 'invergis' ), 'text' => __( 'Role-based enablement turns a delivered system into a used one.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Platforms customized until upgrades become impossible', 'invergis' ), 'text' => __( 'Standard where the process allows, extended where it pays', 'invergis' ) ),
+				array( 'title' => __( 'Master data reconciled by hand every month', 'invergis' ), 'text' => __( 'Ownership, quality rules and integration as first-class work', 'invergis' ) ),
+				array( 'title' => __( 'Integration treated as an afterthought', 'invergis' ), 'text' => __( 'Interfaces designed with the process that crosses them', 'invergis' ) ),
+				array( 'title' => __( 'A configured system nobody uses', 'invergis' ), 'text' => __( 'Adoption designed in from week one', 'invergis' ) ),
+			),
 		),
 		'managed-it-services' => array(
 			'title'      => __( 'Managed IT Services', 'invergis' ),
@@ -233,6 +275,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Cost you can forecast', 'invergis' ), 'text' => __( 'Predictable operating cost with efficiency targets built into the term.', 'invergis' ) ),
 				array( 'title' => __( 'Capacity returned', 'invergis' ), 'text' => __( 'Your engineers move from keeping the lights on to work that differentiates.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Support measured by tickets closed', 'invergis' ), 'text' => __( 'Service levels tied to what the business actually feels', 'invergis' ) ),
+				array( 'title' => __( 'The same incidents reopened month after month', 'invergis' ), 'text' => __( 'Problem management that removes the cause', 'invergis' ) ),
+				array( 'title' => __( 'Continuous improvement promised but never funded', 'invergis' ), 'text' => __( 'Improvement written into the contract with a budget', 'invergis' ) ),
+				array( 'title' => __( 'Security operations held apart from the people who run it', 'invergis' ), 'text' => __( 'One team accountable for running it and keeping it safe', 'invergis' ) ),
+			),
 		),
 		'it-consulting' => array(
 			'title'      => __( 'IT Consulting & Strategy', 'invergis' ),
@@ -259,6 +307,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'An executable sequence', 'invergis' ), 'text' => __( 'Roadmaps ordered by dependency and capacity, not by wish list.', 'invergis' ) ),
 				array( 'title' => __( 'Board-ready framing', 'invergis' ), 'text' => __( 'Technical decisions expressed in the language executives fund.', 'invergis' ) ),
 			),
+			'contrast'  => array(
+				array( 'title' => __( 'Strategy decks that never survive contact with delivery', 'invergis' ), 'text' => __( 'A roadmap sequenced against what teams can absorb', 'invergis' ) ),
+				array( 'title' => __( 'Investment cases built on technology, not outcomes', 'invergis' ), 'text' => __( 'Every initiative tied to a measure the business owns', 'invergis' ) ),
+				array( 'title' => __( 'Architecture standards nobody enforces', 'invergis' ), 'text' => __( 'Governance with the tooling and the mandate to hold', 'invergis' ) ),
+				array( 'title' => __( 'Advice that leaves when the engagement ends', 'invergis' ), 'text' => __( 'Capability left behind with the people who stay', 'invergis' ) ),
+			),
 		),
 		'it-staff-augmentation' => array(
 			'title'      => __( 'IT Staff Augmentation', 'invergis' ),
@@ -282,6 +336,12 @@ function invergis_default_services() {
 				array( 'title' => __( 'Screened by engineers', 'invergis' ), 'text' => __( 'Candidates are assessed on the work they will do, not on résumé keywords.', 'invergis' ) ),
 				array( 'title' => __( 'Flexible commercials', 'invergis' ), 'text' => __( 'Contract, conversion and permanent models with transparent rate structures.', 'invergis' ) ),
 				array( 'title' => __( 'Retention that sticks', 'invergis' ), 'text' => __( 'Consultants stay supported by us, so placements last past the ramp-up.', 'invergis' ) ),
+			),
+			'contrast'  => array(
+				array( 'title' => __( 'CVs forwarded against a keyword match', 'invergis' ), 'text' => __( 'People screened against your architecture and your domain', 'invergis' ) ),
+				array( 'title' => __( 'Contractors who take three months to become useful', 'invergis' ), 'text' => __( 'Onboarding into your stack and standards from day one', 'invergis' ) ),
+				array( 'title' => __( 'Knowledge that walks out when the contract ends', 'invergis' ), 'text' => __( 'Documentation and pairing that keep it in the team', 'invergis' ) ),
+				array( 'title' => __( 'Headcount added to what is really a delivery problem', 'invergis' ), 'text' => __( 'The right shape of team for the constraint you have', 'invergis' ) ),
 			),
 		),
 	);

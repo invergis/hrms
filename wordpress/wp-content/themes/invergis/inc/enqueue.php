@@ -67,6 +67,12 @@ function invergis_enqueue_assets() {
 		wp_script_add_data( 'invergis-reveal', 'defer', true );
 	}
 
+	// The explorer is the only thing that needs it, and it lives on one view.
+	if ( is_post_type_archive( 'service' ) ) {
+		wp_enqueue_script( 'invergis-tabs', INVERGIS_URI . 'assets/js/tabs.js', array(), INVERGIS_VERSION, true );
+		wp_script_add_data( 'invergis-tabs', 'defer', true );
+	}
+
 	if ( invergis_page_has_form() ) {
 		wp_enqueue_script( 'invergis-form', INVERGIS_URI . 'assets/js/form.js', array(), INVERGIS_VERSION, true );
 		wp_script_add_data( 'invergis-form', 'defer', true );

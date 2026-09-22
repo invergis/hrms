@@ -69,6 +69,11 @@ function invergis_run_migrations() {
 		);
 	}
 
+	// Services seeded before the "today vs what it takes" section existed have no
+	// stored rows, so their editor screen would show an empty field while the
+	// page rendered the bundled wording. Write the defaults in once.
+	invergis_backfill_contrast_meta();
+
 	// Sites seeded before the importer set pretty permalinks up front captured
 	// their navigation in the ?post_type= form. Repair any URL still in it —
 	// including the stored Services CTA, which is now resolved live instead.
@@ -77,6 +82,33 @@ function invergis_run_migrations() {
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Write the bundled contrast rows onto services that have none stored.
+ *
+ * Only where the field is absent: a service an editor has already written rows
+ * for, or deliberately emptied, is left exactly as it is.
+ */
+function invergis_backfill_contrast_meta() {
+	foreach ( invergis_default_services() as $slug => $defaults ) {
+		if ( empty( $defaults['contrast'] ) ) {
+			continue;
+		}
+
+		$post = get_page_by_path( $slug, OBJECT, 'service' );
+
+		if ( ! $post || metadata_exists( 'post', $post->ID, '_invergis_contrast' ) ) {
+			continue;
+		}
+
+		$lines = array();
+		foreach ( $defaults['contrast'] as $pair ) {
+			$lines[] = $pair['title'] . ' | ' . $pair['text'];
+		}
+
+		update_post_meta( $post->ID, '_invergis_contrast', implode( "\n", $lines ) );
+	}
+}
 
 /**
  * Rewrite links frozen in a plain-permalink form back to their pretty URLs.
@@ -281,7 +313,7 @@ function invergis_seed_records( $post_type, $records ) {
 			'_invergis_featured'     => ! empty( $record['featured'] ) ? '1' : '',
 		);
 
-		foreach ( array( 'benefits', 'solutions' ) as $key ) {
+		foreach ( array( 'benefits', 'solutions', 'contrast' ) as $key ) {
 			if ( empty( $record[ $key ] ) ) {
 				continue;
 			}
