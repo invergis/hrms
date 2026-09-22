@@ -907,3 +907,225 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 	.section-ai__list { grid-template-columns: 1fr; }
 	.inquiry__actions { flex-direction: column; align-items: stretch; }
 }
+
+/* Today vs what it takes ==================================================== */
+
+/* Two lists read as one argument, so they share a row grid: row n on the left
+   is answered by row n on the right, and both sides keep that alignment
+   however long either line wraps. */
+/* Both columns are cells of one grid — the lists dissolve into it with
+   `display: contents` — so a pair shares a row and stays level however far
+   either line wraps. Each item names its own row, because source order runs
+   down one column and then the other. */
+.contrast {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) clamp(90px, 9vw, 150px) minmax(0, 1fr);
+	align-items: stretch;
+	column-gap: 0;
+	row-gap: 12px;
+}
+
+.contrast__column,
+.contrast__list { display: contents; }
+
+.contrast__label {
+	grid-row: 1;
+	margin: 0 0 4px;
+	padding: 16px clamp(18px, 1.8vw, 26px);
+	font-size: 0.9375rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.contrast__column--today > .contrast__label,
+.contrast__column--today > .contrast__list > .contrast__item { grid-column: 1; }
+
+.contrast__column--needed > .contrast__label,
+.contrast__column--needed > .contrast__list > .contrast__item { grid-column: 3; }
+
+.contrast__column--today .contrast__label { background: var(--iv-navy); color: var(--iv-white); }
+.contrast__column--needed .contrast__label { background: var(--iv-primary-light); color: var(--iv-navy); }
+
+.contrast__list { margin: 0; padding: 0; list-style: none; }
+
+.contrast__item {
+	grid-row: var(--contrast-row, auto);
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+	padding: 18px clamp(18px, 1.8vw, 26px);
+	background: #E7ECF1;
+	border-radius: var(--iv-radius-lg);
+}
+
+.contrast__column--needed .contrast__item { background: #E3EDF8; }
+
+.contrast__mark { display: grid; place-items: center; }
+.contrast__column--today .contrast__mark { color: #B45309; }
+.contrast__column--needed .contrast__mark { color: var(--iv-primary); }
+
+.contrast__text { color: var(--iv-navy); font-size: 0.9375rem; line-height: 1.5; }
+
+/* The gap is decoration: a rift opening between the two columns. */
+.contrast__gap {
+	position: relative;
+	grid-column: 2;
+	grid-row: 1 / span var(--contrast-span, 5);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	align-self: stretch;
+	padding-top: 14px;
+	color: var(--iv-border-strong);
+}
+
+.contrast__arrows { display: flex; gap: 6px; color: var(--iv-primary); opacity: .55; }
+
+.contrast__gap-label {
+	margin-top: 18px;
+	padding: 10px 12px;
+	border: 1px solid var(--iv-border-strong);
+	border-radius: var(--iv-radius);
+	color: var(--iv-muted);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: center;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	background: var(--iv-white);
+}
+
+.contrast__rift { flex: 1; width: 100%; min-height: 120px; margin-top: -4px; }
+
+/* Below this the rift has no room to read as one, so the columns stack. Source
+   order takes over again: the explicit rows and columns are released, and each
+   list follows its own heading. */
+@media (max-width: 900px) {
+	.contrast { grid-template-columns: 1fr; row-gap: 12px; }
+	.contrast__gap { display: none; }
+	.contrast__label { grid-row: auto; margin-top: 16px; }
+	.contrast__column--today > .contrast__label,
+	.contrast__column--today > .contrast__list > .contrast__item,
+	.contrast__column--needed > .contrast__label,
+	.contrast__column--needed > .contrast__list > .contrast__item { grid-column: 1; }
+	.contrast__item { grid-row: auto; }
+}
+
+/* Services explorer ========================================================= */
+
+.stack__tabs {
+	display: flex;
+	gap: clamp(4px, 1vw, 20px);
+	margin-bottom: clamp(28px, 3vw, 44px);
+	border-bottom: 1px solid var(--iv-border);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.stack__tabs::-webkit-scrollbar { display: none; }
+
+/* Ten practices overflow the strip on most screens; the fade is the only clue
+   that there is more to the right. */
+.stack__tabs { mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+.stack__tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+
+.stack__tab {
+	position: relative;
+	flex: 0 0 auto;
+	padding: 14px clamp(8px, 1vw, 16px);
+	background: none;
+	border: 0;
+	color: var(--iv-muted);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: color var(--iv-fast) var(--iv-ease);
+}
+
+.stack__tab::after {
+	content: "";
+	position: absolute;
+	left: clamp(8px, 1vw, 16px);
+	right: clamp(8px, 1vw, 16px);
+	bottom: -1px;
+	height: 2px;
+	background: var(--iv-navy);
+	opacity: 0;
+	transition: opacity var(--iv-fast) var(--iv-ease);
+}
+
+.stack__tab:hover { color: var(--iv-navy); }
+.stack__tab.is-active { color: var(--iv-navy); }
+.stack__tab.is-active::after { opacity: 1; }
+.stack__tab:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: -4px; border-radius: var(--iv-radius); }
+
+.stack__panel {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	gap: clamp(32px, 5vw, 80px);
+	align-items: start;
+}
+
+/* A class selector beats the UA's `[hidden] { display: none }`, so setting
+   `display` on the panel would show every one of them. Restate it. */
+.stack__panel[hidden] { display: none; }
+
+.stack__panel:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: 6px; border-radius: var(--iv-radius-lg); }
+
+.stack__title {
+	margin: 0 0 18px;
+	color: var(--iv-navy);
+	font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.375rem);
+	font-weight: 700;
+	line-height: 1.12;
+	letter-spacing: -0.03em;
+}
+
+.stack__text { margin: 0 0 24px; color: var(--iv-muted); font-size: 0.9375rem; line-height: 1.65; }
+
+.stack__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--iv-navy);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+}
+
+.stack__link:hover { color: var(--iv-primary); }
+.stack__link svg { transition: transform var(--iv-base) var(--iv-ease); }
+.stack__link:hover svg { transform: translate(2px, -2px); }
+
+.stack__list { margin: 0; padding: 0; list-style: none; }
+
+.stack__item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 16px;
+	padding: clamp(16px, 1.6vw, 22px) 0;
+	border-bottom: 1px solid var(--iv-border);
+}
+
+.stack__item:first-child { border-top: 1px solid var(--iv-border); }
+.stack__mark { display: grid; place-items: center; color: var(--iv-navy); transition: color var(--iv-fast) var(--iv-ease); }
+.stack__item:hover .stack__mark { color: var(--iv-primary); }
+
+.stack__item-link {
+	color: var(--iv-navy);
+	font-size: 0.9375rem;
+	font-weight: 500;
+	transition: color var(--iv-fast) var(--iv-ease);
+}
+
+.stack__item-link:hover { color: var(--iv-primary); }
+
+@media (max-width: 900px) {
+	.stack__panel { grid-template-columns: 1fr; gap: 28px; }
+}

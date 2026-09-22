@@ -163,6 +163,7 @@ function invergis_normalize_record( $slug, $defaults, $post = null, $post_type =
 			'benefits'     => array(),
 			'challenges'   => array(),
 			'solutions'    => array(),
+			'contrast'     => array(),
 			'use_cases'    => array(),
 			'industries'   => array(),
 			'case_studies' => array(),
@@ -223,6 +224,7 @@ function invergis_normalize_record( $slug, $defaults, $post = null, $post_type =
 		$pairs = array(
 			'benefits'  => '_invergis_benefits',
 			'solutions' => '_invergis_solutions',
+			'contrast'  => '_invergis_contrast',
 		);
 		foreach ( $pairs as $key => $meta_key ) {
 			$stored         = invergis_lines_to_pairs( get_post_meta( $post->ID, $meta_key, true ) );
@@ -235,6 +237,7 @@ function invergis_normalize_record( $slug, $defaults, $post = null, $post_type =
 		$record['benefits']     = $defaults['benefits'];
 		$record['challenges']   = $defaults['challenges'];
 		$record['solutions']    = $defaults['solutions'];
+		$record['contrast']     = $defaults['contrast'];
 		$record['use_cases']    = $defaults['use_cases'];
 		$record['industries']   = $defaults['industries'];
 		$record['case_studies'] = $defaults['case_studies'];
