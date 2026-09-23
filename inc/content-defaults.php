@@ -657,3 +657,133 @@ function invergis_default_capabilities() {
 		array( 'icon' => 'experience', 'title' => __( 'Digital Experience', 'invergis' ), 'text' => __( 'Research-led design systems across web, mobile and commerce.', 'invergis' ) ),
 	);
 }
+
+/**
+ * The About page's narrative, vision and mission.
+ *
+ * @return array<string,mixed>
+ */
+function invergis_default_about() {
+	$about = array(
+		'story' => array(
+			__( 'We are a technology consulting and digital solutions company helping organizations modernize their businesses, optimize operations, and create meaningful digital experiences. Our expertise spans artificial intelligence, cloud, data, digital engineering, enterprise applications, managed IT services, and technology consulting.', 'invergis' ),
+			__( 'We were built around a straightforward observation: most enterprise technology programs do not fail on technology. They fail on sequencing, on ownership, and on the distance between the people who decide and the people who deliver. So we work the way durable systems actually get built — understand the economics before the architecture, ship in slices that prove value, and stay accountable after go-live, when the benefit is realized rather than forecast.', 'invergis' ),
+			__( 'That means we are as comfortable in a steering committee as in a pull request. The same team that sizes the business case writes the code, runs the platform and answers for the service level. Nothing is handed over a wall, because there is no wall.', 'invergis' ),
+		),
+		'stats' => array(
+			array( 'value' => __( '10', 'invergis' ), 'label' => __( 'Connected practices, one accountable team', 'invergis' ) ),
+			array( 'value' => __( '8', 'invergis' ), 'label' => __( 'Industries with regulation we design for', 'invergis' ) ),
+			array( 'value' => __( '24/7', 'invergis' ), 'label' => __( 'Managed operations against agreed service levels', 'invergis' ) ),
+			array( 'value' => __( '100%', 'invergis' ), 'label' => __( 'Of engagements measured against outcomes set at the start', 'invergis' ) ),
+		),
+		'vision' => array(
+			'statement' => __( 'A world where enterprise technology is an advantage the business can feel, not an estate it has to work around.', 'invergis' ),
+			'text'      => __( 'Most organizations carry more technology than they can use. We want to be the partner that turns that estate into leverage — systems that respond to the market rather than constrain it, and teams that can change them safely.', 'invergis' ),
+		),
+		'mission' => array(
+			'statement' => __( 'To modernize the systems enterprises depend on, and to prove the value of every step while we do it.', 'invergis' ),
+			'text'      => __( 'We bring architecture, engineering and delivery discipline to the work others leave as a slide — and we stay long enough to be measured on whether it worked.', 'invergis' ),
+		),
+	);
+
+	/**
+	 * Filter the About page's narrative, figures, vision and mission.
+	 *
+	 * @param array $about Keys: story, stats, vision, mission.
+	 */
+	return apply_filters( 'invergis_default_about', $about );
+}
+
+/**
+ * The principles the work is held to.
+ *
+ * @return array<int,array<string,string>>
+ */
+function invergis_default_values() {
+	$values = array(
+		array(
+			'icon'  => 'check',
+			'title' => __( 'Outcomes over output', 'invergis' ),
+			'text'  => __( 'A delivered feature is not a result. We agree the measure before the work starts and report against it after go-live, including when it says we were wrong.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'expertise',
+			'title' => __( 'Engineering rigour', 'invergis' ),
+			'text'  => __( 'Tests, pipelines, observability and documented decisions are part of the work, not a phase that gets cut when the date moves.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'partnership',
+			'title' => __( 'Straight answers', 'invergis' ),
+			'text'  => __( 'We say what a plan will cost, what it will not solve, and where the risk actually sits — early, while there is still room to change course.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'security',
+			'title' => __( 'Security and compliance by default', 'invergis' ),
+			'text'  => __( 'Regulated work sets the standard for all of it. Controls, auditability and traceability are designed in rather than evidenced afterwards.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'innovation',
+			'title' => __( 'Curiosity with judgement', 'invergis' ),
+			'text'  => __( 'We adopt new technology when it earns its place against the problem in front of us, and we are happy to argue that the boring option is the right one.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'business',
+			'title' => __( 'Ownership that outlasts us', 'invergis' ),
+			'text'  => __( 'We build so your teams can run it, and we leave the knowledge behind — in the code, the runbooks and the people who stay.', 'invergis' ),
+		),
+	);
+
+	/**
+	 * Filter the core values shown on the About page.
+	 *
+	 * @param array $values Each with icon, title and text.
+	 */
+	return apply_filters( 'invergis_default_values', $values );
+}
+
+/**
+ * How the team works day to day.
+ *
+ * @return array<int,array<string,string>>
+ */
+function invergis_default_culture() {
+	$culture = array(
+		array(
+			'icon'  => 'product',
+			'title' => __( 'Small teams, real ownership', 'invergis' ),
+			'text'  => __( 'Engineers own a service end to end — design, delivery, operation. Decisions are made close to the work by the people who will live with them.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'flexible',
+			'title' => __( 'Remote-first, deliberately', 'invergis' ),
+			'text'  => __( 'Written thinking before meetings, decisions recorded where anyone can find them, and hours that fit the life around them rather than a seating plan.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'consulting',
+			'title' => __( 'Time to go deep', 'invergis' ),
+			'text'  => __( 'Certifications, conference time and a learning budget are funded, and paying down technical debt is scheduled work rather than something done at the weekend.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'expertise',
+			'title' => __( 'Feedback without theatre', 'invergis' ),
+			'text'  => __( 'Reviews are about the work. Disagreement is expected, argued on evidence and settled — then everyone commits to the decision.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'partnership',
+			'title' => __( 'Different rooms, better answers', 'invergis' ),
+			'text'  => __( 'We hire across backgrounds and geographies because the systems we build serve people who are nothing like any one of us.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'scalable',
+			'title' => __( 'Sustainable pace', 'invergis' ),
+			'text'  => __( 'Sequenced delivery and honest estimates exist so the plan holds without crunch. On-call is staffed and compensated, not absorbed.', 'invergis' ),
+		),
+	);
+
+	/**
+	 * Filter the work-culture pillars shown on the About page.
+	 *
+	 * @param array $culture Each with icon, title and text.
+	 */
+	return apply_filters( 'invergis_default_culture', $culture );
+}

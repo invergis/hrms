@@ -1129,3 +1129,185 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 @media (max-width: 900px) {
 	.stack__panel { grid-template-columns: 1fr; gap: 28px; }
 }
+
+/* About page ================================================================ */
+
+/* The narrative sets against its label the way the detail pages do, so About
+   reads as part of the same family rather than a one-off layout. */
+.story {
+	display: grid;
+	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+	gap: clamp(24px, 4vw, 72px);
+	align-items: start;
+}
+
+.story__heading {
+	margin: 10px 0 0;
+	color: var(--iv-navy);
+	font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.03em;
+}
+
+.story__body { font-size: var(--iv-fs-lead); }
+
+.story__body .story__lead {
+	margin: 0 0 1.15em;
+	color: var(--iv-ink);
+	font-size: clamp(1.1875rem, 1.05rem + 0.7vw, 1.5rem);
+	line-height: 1.55;
+	letter-spacing: -0.015em;
+}
+
+/* Figures under the narrative, on one rule rather than in boxes. */
+.stat-band {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: clamp(20px, 2.5vw, 40px);
+	margin: clamp(40px, 5vw, 72px) 0 0;
+	padding-top: clamp(28px, 3vw, 44px);
+	border-top: 1px solid var(--iv-border);
+}
+
+.stat-band__item { margin: 0; }
+
+.stat-band__value {
+	margin: 0 0 8px;
+	color: var(--iv-primary);
+	font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+
+.stat-band__label { margin: 0; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.5; }
+
+/* Vision and mission: a pair, so they share a row and a rule between them. */
+.purpose {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: clamp(28px, 4vw, 72px);
+}
+
+.purpose__panel { position: relative; }
+
+.purpose__panel + .purpose__panel {
+	padding-left: clamp(28px, 4vw, 72px);
+	border-left: 1px solid rgba(255, 255, 255, .16);
+}
+
+.purpose__icon {
+	display: inline-grid;
+	place-items: center;
+	width: 48px; height: 48px;
+	margin-bottom: 20px;
+	background: rgba(255, 255, 255, .08);
+	border: 1px solid rgba(255, 255, 255, .16);
+	border-radius: 12px;
+	color: #7FC0EA;
+}
+
+.purpose__eyebrow {
+	margin: 0 0 14px;
+	color: #7FC0EA;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+}
+
+.purpose__statement {
+	margin: 0 0 16px;
+	color: var(--iv-white);
+	font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.025em;
+}
+
+.purpose__text { margin: 0; color: #B7CADC; font-size: 0.9375rem; line-height: 1.7; }
+
+/* Core values: numbered, because they are a list the team is held to. */
+.value-list {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(16px, 1.8vw, 28px);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: none;
+}
+
+.value-card {
+	position: relative;
+	padding: clamp(24px, 2.4vw, 34px);
+	background: var(--iv-white);
+	border: 1px solid var(--iv-border);
+	border-radius: 14px;
+	transition: border-color 300ms var(--iv-ease), box-shadow 300ms var(--iv-ease), transform 300ms var(--iv-ease);
+}
+
+.value-card:hover {
+	border-color: var(--iv-border-strong);
+	box-shadow: var(--iv-shadow);
+	transform: translateY(-3px);
+}
+
+.value-card__index {
+	position: absolute;
+	top: clamp(20px, 2vw, 28px);
+	right: clamp(20px, 2vw, 28px);
+	color: var(--iv-primary);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: .08em;
+	opacity: .35;
+}
+
+.value-card__icon {
+	display: inline-grid;
+	place-items: center;
+	width: 46px; height: 46px;
+	margin-bottom: 18px;
+	background: var(--iv-primary-light);
+	border-radius: 11px;
+	color: var(--iv-primary);
+	transition: background-color 300ms var(--iv-ease);
+}
+
+.value-card:hover .value-card__icon { background: #D3E6F5; }
+
+.value-card__title {
+	margin: 0 0 10px;
+	color: var(--iv-navy);
+	font-size: 1.0625rem;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+}
+
+.value-card__text { margin: 0; color: var(--iv-muted); font-size: 0.9375rem; line-height: 1.65; }
+
+@media (max-width: 1024px) {
+	.value-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.stat-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+	.story { grid-template-columns: 1fr; }
+
+	.purpose { grid-template-columns: 1fr; }
+
+	/* Stacked, the rule belongs above the second panel, not beside it. */
+	.purpose__panel + .purpose__panel {
+		padding-left: 0;
+		padding-top: clamp(28px, 4vw, 44px);
+		border-left: 0;
+		border-top: 1px solid rgba(255, 255, 255, .16);
+	}
+}
+
+@media (max-width: 640px) {
+	.value-list { grid-template-columns: 1fr; }
+	.stat-band { grid-template-columns: 1fr; gap: 24px; }
+}
