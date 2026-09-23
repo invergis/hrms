@@ -36,7 +36,7 @@ function invergis_elementor_support() {
 		'elementor-default-colors',
 		array(
 			'primary'   => '#0E65A7',
-			'secondary' => '#071A2B',
+			'secondary' => '#1c242c',
 			'text'      => '#111827',
 			'accent'    => '#4FA3DB',
 		)
@@ -113,14 +113,14 @@ function invergis_seed_elementor_kit() {
 
 	$settings['system_colors'] = array(
 		array( '_id' => 'primary',   'title' => __( 'Primary', 'invergis' ),        'color' => get_theme_mod( 'invergis_color_primary', '#0E65A7' ) ),
-		array( '_id' => 'secondary', 'title' => __( 'Dark', 'invergis' ),           'color' => get_theme_mod( 'invergis_color_dark', '#071A2B' ) ),
+		array( '_id' => 'secondary', 'title' => __( 'Dark', 'invergis' ),           'color' => get_theme_mod( 'invergis_color_dark', '#1c242c' ) ),
 		array( '_id' => 'text',      'title' => __( 'Text', 'invergis' ),           'color' => '#111827' ),
 		array( '_id' => 'accent',    'title' => __( 'Accent', 'invergis' ),         'color' => '#4FA3DB' ),
 	);
 
 	$settings['custom_colors'] = array(
 		array( '_id' => 'ivslate',  'title' => __( 'Slate', 'invergis' ),            'color' => '#334155' ),
-		array( '_id' => 'ivmuted',  'title' => __( 'Muted', 'invergis' ),            'color' => '#64748B' ),
+		array( '_id' => 'ivmuted',  'title' => __( 'Muted', 'invergis' ),            'color' => '#61707F' ),
 		array( '_id' => 'ivmist',   'title' => __( 'Light background', 'invergis' ), 'color' => '#F4F7F9' ),
 		array( '_id' => 'ivwhite',  'title' => __( 'White', 'invergis' ),            'color' => '#FFFFFF' ),
 		array( '_id' => 'ivnavy2',  'title' => __( 'Navy elevated', 'invergis' ),    'color' => '#0B2239' ),

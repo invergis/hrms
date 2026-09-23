@@ -51,7 +51,7 @@ function invergis_setup() {
 			array(
 				'name'  => __( 'Deep Navy', 'invergis' ),
 				'slug'  => 'navy',
-				'color' => '#071A2B',
+				'color' => '#1c242c',
 			),
 			array(
 				'name'  => __( 'Navy Elevated', 'invergis' ),
@@ -71,7 +71,7 @@ function invergis_setup() {
 			array(
 				'name'  => __( 'Muted', 'invergis' ),
 				'slug'  => 'muted',
-				'color' => '#64748B',
+				'color' => '#61707F',
 			),
 			array(
 				'name'  => __( 'Mist', 'invergis' ),

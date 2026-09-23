@@ -26,14 +26,14 @@
 	--iv-primary-dark: #0B5288;
 	--iv-primary-light: #E7F1F8;
 	--iv-primary-rgb: 14, 101, 167;
-	--iv-navy: #071A2B;
+	--iv-navy: #1c242c;
 	--iv-navy-raised: #0B2239;
 	--iv-navy-line: #14375A;
 
 	/* Neutrals */
 	--iv-ink: #111827;
 	--iv-slate: #334155;
-	--iv-muted: #64748B;
+	--iv-muted: #61707F;
 	--iv-mist: #F4F7F9;
 	--iv-white: #FFFFFF;
 	--iv-border: #E3E9EF;
@@ -59,9 +59,9 @@
 	/* Surface */
 	--iv-radius: 4px;
 	--iv-radius-lg: 8px;
-	--iv-shadow-sm: 0 1px 2px rgba(7, 26, 43, .06);
-	--iv-shadow: 0 6px 24px -12px rgba(7, 26, 43, .18);
-	--iv-shadow-lg: 0 24px 60px -32px rgba(7, 26, 43, .32);
+	--iv-shadow-sm: 0 1px 2px rgba(28, 36, 44, .06);
+	--iv-shadow: 0 6px 24px -12px rgba(28, 36, 44, .18);
+	--iv-shadow-lg: 0 24px 60px -32px rgba(28, 36, 44, .32);
 
 	/* Motion */
 	--iv-ease: cubic-bezier(.22, .61, .36, 1);
@@ -278,11 +278,20 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	text-transform: uppercase;
 }
 
-.section-header--invert .section-header__eyebrow { color: #6FB3E2; }
-.section-header--invert .section-header__heading { color: var(--iv-white); }
+/* The inverted palette applies wherever the header sits on a dark section,
+   not only where the modifier was passed: brand blue on navy measures 2.6:1,
+   so an eyebrow that misses the modifier is unreadable rather than off-brand. */
+.section-header--invert .section-header__eyebrow,
+.section--dark .section-header__eyebrow { color: #6FB3E2; }
+
+.section-header--invert .section-header__heading,
+.section--dark .section-header__heading { color: var(--iv-white); }
+
 .section-header__heading { margin: 0; }
 .section-header__text { margin: 18px 0 0; font-size: var(--iv-fs-lead); color: var(--iv-muted); }
-.section-header--invert .section-header__text { color: #A8BED2; }
+
+.section-header--invert .section-header__text,
+.section--dark .section-header__text { color: #A8BED2; }
 .section-header__link { margin: 22px 0 0; }
 
 /* 5. Buttons =============================================================== */
@@ -360,7 +369,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 /* A solid header gets a shadow once the page scrolls under it; the transparent
    variant swaps its whole appearance instead (below). */
-.site-header.is-scrolled { box-shadow: 0 1px 20px -10px rgba(7, 26, 43, .3); }
+.site-header.is-scrolled { box-shadow: 0 1px 20px -10px rgba(28, 36, 44, .3); }
 
 .site-header__inner {
 	display: flex;
@@ -385,7 +394,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	position: fixed;
 	background: var(--iv-white);
 	border-bottom-color: var(--iv-border);
-	box-shadow: 0 1px 20px -8px rgba(7, 26, 43, .28);
+	box-shadow: 0 1px 20px -8px rgba(28, 36, 44, .28);
 	animation: iv-header-drop var(--iv-base) var(--iv-ease);
 }
 
@@ -628,7 +637,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	background: var(--iv-white);
 	border: 1px solid var(--iv-border);
 	border-radius: 16px;
-	box-shadow: 0 40px 80px -40px rgba(7, 26, 43, .45);
+	box-shadow: 0 40px 80px -40px rgba(28, 36, 44, .45);
 	overflow: hidden;
 	max-height: min(88vh, 760px);
 	overflow-y: auto;
@@ -958,7 +967,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	position: fixed;
 	inset: 0;
 	z-index: 90;
-	background: rgba(7, 26, 43, .5);
+	background: rgba(28, 36, 44, .5);
 	opacity: 0;
 	transition: opacity var(--iv-base) var(--iv-ease);
 }
@@ -1061,7 +1070,7 @@ input:focus, select:focus, textarea:focus {
 
 select {
 	appearance: none;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2361707F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
 	background-position: right 14px center;
 	padding-right: 40px;
