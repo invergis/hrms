@@ -206,11 +206,21 @@ block has more presence than a flat fill.
 
 ### Artwork
 
-Set a featured image on a service and it fills the card. **Without one the card
-is not broken** — it takes a deeper shade of its own label tint with the service
-mark centred, so the grid still reads as designed. Label tints rotate through
-four soft neutrals, and the fallback panel follows its card's tint, so a grid
-with no images at all still looks composed.
+Every service and industry ships with its own illustration, in
+`assets/images/records/<slug>.svg` — a shared visual language (navy ground,
+faint mesh, a glow) with a motif drawn from the record it belongs to, so a grid
+reads as one family rather than a wall of flat colour.
+
+**They are placeholders, not photography.** They are drawn, not licensed stock,
+so they are safe to ship and to publish — but the intent is that real
+photography replaces them. **Set a featured image on a service or an industry
+and it takes over that record everywhere**: the homepage grids, both archives
+and the related blocks on detail pages. Nothing else changes, and removing the
+image puts the illustration back.
+
+A record the theme ships no artwork for — one an administrator adds — falls back
+to a tinted panel carrying its mark, so a new service never renders an empty
+box. Label tints rotate through four soft neutrals either way.
 
 On the light sections where these cards also appear — the archives and the
 "related" blocks on detail pages — they take a visible border instead of the
@@ -430,7 +440,7 @@ invergis/
 │   ├── elementor.php         Locations, kit seeding, widget registration
 │   ├── elementor-widgets.php Widget classes
 │   └── seed.php              Starter content importer and setup screen
-└── assets/{css,js,images}
+└── assets/{css,js,images}   images/records/ holds one illustration per record
 ```
 
 ---
