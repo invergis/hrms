@@ -8,7 +8,7 @@
 
 .hero {
 	position: relative;
-	background: linear-gradient(165deg, #071A2B 0%, #0B2239 52%, #0E3355 100%);
+	background: linear-gradient(165deg, #1c242c 0%, #0B2239 52%, #0E3355 100%);
 	color: #A8BED2;
 	padding-top: clamp(3rem, 2rem + 4vw, 6rem);
 	padding-bottom: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
@@ -128,7 +128,7 @@
 
 .page-hero {
 	position: relative;
-	background: linear-gradient(160deg, #071A2B 0%, #0B2239 60%, #0D2E4B 100%);
+	background: linear-gradient(160deg, #1c242c 0%, #0B2239 60%, #0D2E4B 100%);
 	color: #A8BED2;
 	padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
 	padding-bottom: clamp(3rem, 2.2rem + 3vw, 5rem);
@@ -225,7 +225,7 @@
    primary blocks have more presence than a flat fill. */
 .section--services,
 .section--industries {
-	background: linear-gradient(158deg, #071A2B 0%, #0A2647 52%, #0C3159 100%);
+	background: linear-gradient(158deg, #1c242c 0%, #0A2647 52%, #0C3159 100%);
 }
 
 .section__arcs {

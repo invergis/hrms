@@ -206,7 +206,7 @@ add_filter( 'wp_resource_hints', 'invergis_resource_hints', 10, 2 );
  */
 function invergis_dynamic_css() {
 	$primary = get_theme_mod( 'invergis_color_primary', '#0E65A7' );
-	$dark    = get_theme_mod( 'invergis_color_dark', '#071A2B' );
+	$dark    = get_theme_mod( 'invergis_color_dark', '#1c242c' );
 	$family  = get_theme_mod( 'invergis_font_family', 'inter' );
 
 	$stacks = array(

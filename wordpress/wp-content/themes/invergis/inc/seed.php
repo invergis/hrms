@@ -69,6 +69,14 @@ function invergis_run_migrations() {
 		);
 	}
 
+	// The dark section colour moved from #071A2B to #1c242c. A site still
+	// holding the old value as a stored setting would keep rendering it, so
+	// move it across — but only where it is exactly the colour this theme used
+	// to ship. A colour the client chose is theirs.
+	if ( '#071a2b' === strtolower( (string) get_theme_mod( 'invergis_color_dark', '' ) ) ) {
+		set_theme_mod( 'invergis_color_dark', '#1c242c' );
+	}
+
 	// The About page used to be plain prose; it now has a template carrying the
 	// narrative, vision, mission, values and culture. Point it at the template,
 	// unless the page has since been given one of its own.
