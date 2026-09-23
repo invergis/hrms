@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img">
+<defs>
+<linearGradient id="g" gradientTransform="rotate(145)"><stop offset="0" stop-color="#16202B"/><stop offset=".55" stop-color="#12324F"/><stop offset="1" stop-color="#15466E"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#8FCBF0" stop-opacity=".30"/><stop offset="1" stop-color="#8FCBF0" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="800" height="500" fill="url(#g)"/>
+<g stroke="#8FCBF0" stroke-opacity=".10" stroke-width="1">
+<path d="M0 50h800"/><path d="M0 100h800"/><path d="M0 150h800"/><path d="M0 200h800"/><path d="M0 250h800"/><path d="M0 300h800"/><path d="M0 350h800"/><path d="M0 400h800"/><path d="M0 450h800"/>
+<path d="M50 0v500"/><path d="M100 0v500"/><path d="M150 0v500"/><path d="M200 0v500"/><path d="M250 0v500"/><path d="M300 0v500"/><path d="M350 0v500"/><path d="M400 0v500"/><path d="M450 0v500"/><path d="M500 0v500"/><path d="M550 0v500"/><path d="M600 0v500"/><path d="M650 0v500"/><path d="M700 0v500"/><path d="M750 0v500"/>
+</g>
+<ellipse cx="400" cy="280" rx="300" ry="230" fill="url(#glow)"/>
+<g fill="none" stroke="#8FCBF0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".85"><path d="M200 380c70-30 84-150 160-150s92 110 160 82 60-140 80-172" stroke-opacity=".7"/><path d="M200 420h400"/><circle cx="200" cy="380" r="9" fill="#8FCBF0" fill-opacity=".75" stroke="none"/><circle cx="360" cy="230" r="9" fill="#8FCBF0" fill-opacity=".75" stroke="none"/><circle cx="520" cy="312" r="9" fill="#8FCBF0" fill-opacity=".75" stroke="none"/><circle cx="600" cy="140" r="9" fill="#8FCBF0" fill-opacity=".75" stroke="none"/></g></svg>

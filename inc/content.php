@@ -247,6 +247,34 @@ function invergis_normalize_record( $slug, $defaults, $post = null, $post_type =
 }
 
 /**
+ * The bundled illustration for a record, if the theme ships one.
+ *
+ * Each service and industry has artwork drawn from its own subject, so a grid
+ * is never a wall of flat colour before anyone has uploaded a photograph. A
+ * featured image always wins: set one and it replaces this everywhere.
+ *
+ * @param array $record Normalized record.
+ * @return string Absolute URL, or an empty string when there is no artwork.
+ */
+function invergis_record_artwork( $record ) {
+	if ( empty( $record['slug'] ) ) {
+		return '';
+	}
+
+	$slug = sanitize_file_name( $record['slug'] );
+	$file = 'assets/images/records/' . $slug . '.svg';
+
+	// Cache the lookup: a grid asks for this once per card.
+	static $exists = array();
+
+	if ( ! isset( $exists[ $slug ] ) ) {
+		$exists[ $slug ] = file_exists( INVERGIS_DIR . $file );
+	}
+
+	return $exists[ $slug ] ? INVERGIS_URI . $file : '';
+}
+
+/**
  * Permalink for a record that has no post yet.
  *
  * @param string $post_type Post type name.

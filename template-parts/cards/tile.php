@@ -31,10 +31,14 @@ $invergis_text = ( 'industry' === $invergis_type && ! empty( $invergis_record['t
 	? $invergis_record['tagline']
 	: $invergis_record['excerpt'];
 
+// A featured image wins; otherwise the bundled illustration for this record
+// stands in, and only a record the theme ships no artwork for falls back to
+// the icon panel.
 $invergis_has_image = ! empty( $invergis_record['image_id'] );
+$invergis_artwork   = $invergis_has_image ? '' : invergis_record_artwork( $invergis_record );
 
 $invergis_classes = array( 'tile-card', $invergis_type . '-card', 'tile-card--' . sanitize_html_class( $invergis_variant ) );
-if ( $invergis_has_image ) {
+if ( $invergis_has_image || $invergis_artwork ) {
 	$invergis_classes[] = 'tile-card--has-image';
 }
 
@@ -65,8 +69,10 @@ $invergis_label = sprintf(
 					)
 				);
 				?>
+			<?php elseif ( $invergis_artwork ) : ?>
+				<img src="<?php echo esc_url( $invergis_artwork ); ?>" alt="" loading="lazy" decoding="async" width="800" height="500">
 			<?php else : ?>
-				<?php // No artwork yet: a branded panel carrying the service mark, so the grid still reads as designed. ?>
+				<?php // Nothing to show: a branded panel carrying the record's mark, so the grid still reads as designed. ?>
 				<span class="tile-card__fallback">
 					<?php invergis_icon( $invergis_record['icon'], array( 'size' => 64 ) ); ?>
 				</span>
@@ -85,20 +91,24 @@ $invergis_label = sprintf(
 
 	<?php else : ?>
 
-		<?php if ( $invergis_has_image ) : ?>
+		<?php if ( $invergis_has_image || $invergis_artwork ) : ?>
 			<span class="tile-card__media" aria-hidden="true">
-				<?php
-				echo wp_get_attachment_image(
-					(int) $invergis_record['image_id'],
-					'invergis-card',
-					false,
-					array(
-						'alt'      => '',
-						'loading'  => 'lazy',
-						'decoding' => 'async',
-					)
-				);
-				?>
+				<?php if ( $invergis_has_image ) : ?>
+					<?php
+					echo wp_get_attachment_image(
+						(int) $invergis_record['image_id'],
+						'invergis-card',
+						false,
+						array(
+							'alt'      => '',
+							'loading'  => 'lazy',
+							'decoding' => 'async',
+						)
+					);
+					?>
+				<?php else : ?>
+					<img src="<?php echo esc_url( $invergis_artwork ); ?>" alt="" loading="lazy" decoding="async" width="800" height="500">
+				<?php endif; ?>
 			</span>
 		<?php endif; ?>
 
