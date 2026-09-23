@@ -614,15 +614,17 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 
 .detail-intro { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(20px, 3vw, 60px); align-items: start; }
 .detail-intro__lead .section-header__eyebrow { margin: 0; }
-.detail-intro__body { font-size: var(--iv-fs-lead); }
+/* The introduction reads at the page's own body size rather than as an
+   enlarged lead, so it sits in the same voice as the copy around it. */
+.detail-intro__body { font-size: inherit; }
 .detail-intro__lead-text, .detail-intro__lead { color: var(--iv-ink); }
 
 .detail-intro__body .detail-intro__lead {
 	margin: 0 0 1.15em;
 	color: var(--iv-ink);
-	font-size: clamp(1.1875rem, 1.05rem + 0.7vw, 1.5rem);
-	line-height: 1.55;
-	letter-spacing: -0.015em;
+	font-size: inherit;
+	line-height: inherit;
+	letter-spacing: inherit;
 }
 
 .capability-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--iv-border); border: 1px solid var(--iv-border); border-radius: var(--iv-radius-lg); overflow: hidden; }

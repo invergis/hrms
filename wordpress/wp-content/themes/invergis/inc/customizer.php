@@ -450,6 +450,8 @@ function invergis_customize_register( $wp_customize ) {
 		'intro_heading'     => array( 'label' => __( 'Introduction heading', 'invergis' )  ),
 		'intro_text'        => array( 'label' => __( 'Introduction text', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field'  ),
 		'services_heading'  => array( 'label' => __( 'Services heading', 'invergis' )  ),
+		'services_overview' => array( 'label' => __( 'Services page introduction', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field', 'description' => __( 'The Overview section on the /services/ landing page.', 'invergis' ) ),
+		'industries_overview' => array( 'label' => __( 'Industries page introduction', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field', 'description' => __( 'The Overview section on the /industries/ landing page.', 'invergis' ) ),
 		'ai_heading'        => array( 'label' => __( 'AI section heading', 'invergis' )  ),
 		'ai_text'           => array( 'label' => __( 'AI section text', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field'  ),
 		'why_heading'       => array( 'label' => __( 'Why-choose-us heading', 'invergis' )  ),

@@ -65,6 +65,8 @@ function invergis_setting_defaults() {
 		'intro_heading'        => __( 'Technology That Moves Your Business Forward', 'invergis' ),
 		'intro_text'           => __( 'We are a technology consulting and digital solutions company helping organizations modernize their businesses, optimize operations, and create meaningful digital experiences. Our expertise spans artificial intelligence, cloud, data, digital engineering, enterprise applications, managed IT services, and technology consulting.', 'invergis' ),
 		'services_heading'     => __( 'End-to-End Technology Solutions', 'invergis' ),
+		'services_overview'    => __( 'Ten practices, run by one accountable team. We start from the economics and the constraints that are real, agree the outcome success will be measured against, then ship in slices that prove it — strategy, architecture and engineering under the same roof, with the people who build it staying to run it.', 'invergis' ),
+		'industries_overview'  => __( 'Sector context changes what good architecture looks like. The regulation you answer to, the systems you inherited and the pace your market moves at are what a design has to hold. We bring the patterns and the constraints of yours, so the work starts from where you already are.', 'invergis' ),
 		'ai_heading'           => __( "Build What's Next With AI", 'invergis' ),
 		'ai_text'              => __( 'From strategy and experimentation to enterprise-scale implementation, we help organizations turn AI into measurable business outcomes.', 'invergis' ),
 		'why_heading'          => __( 'Why Organizations Choose Us', 'invergis' ),
