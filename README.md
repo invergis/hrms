@@ -24,7 +24,7 @@ The importer creates:
 | What | Where it lands |
 | --- | --- |
 | 10 services | `Services` post type, at `/services/<slug>/` |
-| 8 industries | `Industries` post type, at `/industries/<slug>/` |
+| 6 industries | `Industries` post type, at `/industries/<slug>/` |
 | Home, About Us, Contact Us, Careers, Privacy Policy, Terms of Use, Cookie Policy | Pages |
 | 6 insight categories and 3 starter articles | `Insights` post type |
 | 2 sample vacancies | `Careers` post type |
@@ -185,9 +185,9 @@ set against it on the right, with a rule marking the eyebrow. The section
 carries a deeper blue wash and a set of arcs in the corner so the page's primary
 block has more presence than a flat fill.
 
-| Width | Services (10) | Industries (8) |
+| Width | Services (10) | Industries (6) |
 | --- | --- | --- |
-| ≥ 1200px | 4 / 3 / 3 asymmetric | 4 |
+| ≥ 1200px | 4 / 3 / 3 asymmetric | 3 |
 | 641–1200px | 2 | 2 |
 | ≤ 640px | 1 | 1 |
 

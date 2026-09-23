@@ -69,6 +69,12 @@ function invergis_run_migrations() {
 		);
 	}
 
+	// Manufacturing and Professional Services were dropped from the industries
+	// the theme ships. Removing them from the bundled defaults is not enough on
+	// a seeded site: the posts exist, and the read layer merges posts over
+	// defaults, so they would keep appearing.
+	invergis_retire_industries( array( 'manufacturing', 'professional-services' ) );
+
 	// The dark section colour moved from #071A2B to #1c242c. A site still
 	// holding the old value as a stored setting would keep rendering it, so
 	// move it across — but only where it is exactly the colour this theme used
@@ -112,6 +118,40 @@ function invergis_run_migrations() {
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Take industries the theme no longer ships off the site.
+ *
+ * They are moved to draft rather than trashed or deleted: that removes them
+ * from every grid, menu and archive — all of which query published posts —
+ * while leaving the content intact and one click from being restored under
+ * Industries in wp-admin.
+ *
+ * It runs once and records that it has, so an editor who deliberately
+ * publishes one of them again keeps it.
+ *
+ * @param string[] $slugs Industry slugs to retire.
+ */
+function invergis_retire_industries( $slugs ) {
+	if ( get_option( 'invergis_retired_industries' ) ) {
+		return;
+	}
+
+	foreach ( $slugs as $slug ) {
+		$post = get_page_by_path( $slug, OBJECT, 'industry' );
+
+		if ( $post && 'publish' === $post->post_status ) {
+			wp_update_post(
+				array(
+					'ID'          => $post->ID,
+					'post_status' => 'draft',
+				)
+			);
+		}
+	}
+
+	update_option( 'invergis_retired_industries', INVERGIS_VERSION );
+}
 
 /**
  * Write the bundled contrast rows onto services that have none stored.
