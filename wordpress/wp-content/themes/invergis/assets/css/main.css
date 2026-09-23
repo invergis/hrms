@@ -1027,7 +1027,9 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .card-grid--services > * { grid-column: span 4; }
 .card-grid--services > *:nth-child(-n + 4) { grid-column: span 3; }
 .card-grid--services > *:nth-child(n + 5) .tile-card__media { aspect-ratio: 16 / 9; }
-.card-grid--industries { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+/* Three columns divide the six industries into two full rows; four would
+   leave the second row two short. */
+.card-grid--industries { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 .card-grid--insights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card-grid--why { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card-grid--capabilities { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -510,58 +510,6 @@ function invergis_default_industries() {
 				__( 'Billing platform integration simplified behind a stable API layer', 'invergis' ),
 			),
 		),
-		'manufacturing' => array(
-			'title'      => __( 'Manufacturing', 'invergis' ),
-			'icon'       => 'manufacturing',
-			'tagline'    => __( 'Connected plants, visible supply chains, less unplanned downtime.', 'invergis' ),
-			'excerpt'    => __( 'Industrial data platforms, ERP modernization and predictive operations for manufacturers and industrial groups.', 'invergis' ),
-			'overview'   => __( 'Plant data is abundant and rarely usable. We connect operational technology to enterprise systems without compromising either, build the analytics that make maintenance and quality predictive, and modernize the ERP backbone that supply chain planning depends on.', 'invergis' ),
-			'challenges' => array(
-				__( 'Machine and plant data isolated from enterprise systems', 'invergis' ),
-				__( 'Unplanned downtime driving unrecoverable cost', 'invergis' ),
-				__( 'Limited visibility across multi-tier supply chains', 'invergis' ),
-				__( 'Quality issues detected late in the production cycle', 'invergis' ),
-				__( 'Aging ERP constraining planning and scheduling', 'invergis' ),
-			),
-			'solutions'  => array(
-				array( 'title' => __( 'Industrial data platform', 'invergis' ), 'text' => __( 'OT and IT integration that makes plant data usable for the enterprise.', 'invergis' ) ),
-				array( 'title' => __( 'Predictive maintenance', 'invergis' ), 'text' => __( 'Condition models that convert unplanned outages into scheduled work.', 'invergis' ) ),
-				array( 'title' => __( 'Supply chain visibility', 'invergis' ), 'text' => __( 'Multi-tier tracking and exception alerting across suppliers and logistics.', 'invergis' ) ),
-				array( 'title' => __( 'ERP modernization', 'invergis' ), 'text' => __( 'Upgrade-safe core platforms supporting planning, quality and finance.', 'invergis' ) ),
-			),
-			'use_cases'  => array(
-				__( 'Line telemetry unified into a plant-wide performance data platform', 'invergis' ),
-				__( 'Predictive maintenance models reducing unplanned line stoppages', 'invergis' ),
-				__( 'Vision-assisted quality inspection integrated into production flow', 'invergis' ),
-				__( 'ERP migration completed without interrupting production schedules', 'invergis' ),
-			),
-		),
-		'professional-services' => array(
-			'title'      => __( 'Professional Services', 'invergis' ),
-			'icon'       => 'professional',
-			'tagline'    => __( 'Utilization, margin and knowledge — instrumented.', 'invergis' ),
-			'excerpt'    => __( 'Engagement platforms, knowledge automation and analytics for consulting, legal, accounting and engineering firms.', 'invergis' ),
-			'overview'   => __( 'Professional services firms sell expertise measured in hours, so utilization, realization and knowledge reuse determine profitability. We connect the systems that carry the engagement lifecycle, apply AI to the research and drafting load, and give partners live visibility into margin instead of a view a month after the fact.', 'invergis' ),
-			'challenges' => array(
-				__( 'Engagement, time and billing data spread across disconnected tools', 'invergis' ),
-				__( 'Knowledge locked in documents and individual experience', 'invergis' ),
-				__( 'Margin visibility arriving too late in the engagement to act', 'invergis' ),
-				__( 'Manual effort in research, drafting and review', 'invergis' ),
-				__( 'Client expectations of digital collaboration and transparency', 'invergis' ),
-			),
-			'solutions'  => array(
-				array( 'title' => __( 'Engagement platforms', 'invergis' ), 'text' => __( 'Connected delivery, time, resourcing and billing across the engagement lifecycle.', 'invergis' ) ),
-				array( 'title' => __( 'Knowledge automation', 'invergis' ), 'text' => __( 'Retrieval over firm knowledge with citations, permissions and review.', 'invergis' ) ),
-				array( 'title' => __( 'Practice analytics', 'invergis' ), 'text' => __( 'Utilization, realization and pipeline visibility in time to change the outcome.', 'invergis' ) ),
-				array( 'title' => __( 'Client collaboration', 'invergis' ), 'text' => __( 'Secure portals for documents, status and deliverables.', 'invergis' ) ),
-			),
-			'use_cases'  => array(
-				__( 'Firm-wide knowledge assistant answering from permissioned document sets', 'invergis' ),
-				__( 'Engagement profitability dashboard refreshed daily for practice leads', 'invergis' ),
-				__( 'Resourcing and scheduling integrated with time and billing systems', 'invergis' ),
-				__( 'Client portal delivering secure document exchange and status visibility', 'invergis' ),
-			),
-		),
 	);
 }
 
