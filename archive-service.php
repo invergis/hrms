@@ -18,6 +18,12 @@ invergis_page_hero(
 		'secondary_url'   => (string) get_post_type_archive_link( 'industry' ),
 	)
 );
+
+get_template_part(
+	'template-parts/service/overview',
+	null,
+	array( 'overview' => invergis_mod( 'services_overview' ) )
+);
 ?>
 
 <section class="section">

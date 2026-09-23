@@ -45,7 +45,7 @@ Everything below is editable from wp-admin.
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
 | Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
-| Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
+| Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each of the ten sections |
 | About Page | The "About Us", "Our Core Values" and "Work Culture" headings |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
@@ -220,6 +220,26 @@ edge that only reads against navy.
 raised navy and a hairline so they read as layers rather than one block. Sibling
 selectors drive this, so it stays correct however sections are reordered or
 switched off in the Customizer.
+
+---
+
+## The Overview section
+
+One part — `template-parts/service/overview.php` — serves four places: service
+pages, industry pages and the What We Do and Industries landing pages. A label
+set against an introduction, in the page's own body type rather than an enlarged
+lead, so the introduction reads in the same voice as the copy around it.
+
+Detail pages take their copy from the record's **Overview** field and append
+whatever is in the page body underneath. The two landing pages take theirs from
+Customize → Homepage Sections.
+
+**One paragraph, not two.** The importer seeds a service's overview into its
+page body as well, so a page nobody has edited held the same sentence twice —
+once as the styled introduction, once as editor content. The section now
+compares the two with tags stripped, entities decoded and whitespace collapsed,
+and appends the body only when it says something else. A body the client wrote
+always renders.
 
 ---
 
