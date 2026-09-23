@@ -1,0 +1,47 @@
+<?php
+/**
+ * Work culture — how the team actually operates, and the way into careers.
+ *
+ * @package Invergis
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$invergis_culture = invergis_default_culture();
+
+if ( ! $invergis_culture ) {
+	return;
+}
+
+$invergis_careers = get_page_by_path( 'careers' );
+$invergis_url     = $invergis_careers ? get_permalink( $invergis_careers ) : (string) get_post_type_archive_link( 'job' );
+?>
+<section class="section section--muted section--culture" id="culture">
+	<div class="container">
+		<?php
+		invergis_section_header(
+			array(
+				'eyebrow'     => __( 'Work Culture', 'invergis' ),
+				'heading'     => invergis_mod( 'about_culture_heading' ),
+				'text'        => __( 'We are a consultancy, so the work is demanding by nature. What we control is whether it is also sustainable, well-argued and worth doing.', 'invergis' ),
+				'layout'      => 'split',
+				'link_label'  => __( 'See open positions', 'invergis' ),
+				'link_url'    => $invergis_url ? $invergis_url : home_url( '/careers/' ),
+				// `outline` is the dark-section pill — white on white here. The
+				// light-background equivalent is `secondary`.
+				'link_style'  => 'secondary',
+			)
+		);
+		?>
+
+		<div class="card-grid card-grid--why">
+			<?php foreach ( $invergis_culture as $invergis_index => $invergis_item ) : ?>
+				<article class="reason-card" data-reveal data-reveal-delay="<?php echo esc_attr( ( $invergis_index % 3 ) * 60 ); ?>">
+					<span class="reason-card__icon" aria-hidden="true"><?php invergis_icon( $invergis_item['icon'], array( 'size' => 24 ) ); ?></span>
+					<h3 class="reason-card__title"><?php echo esc_html( $invergis_item['title'] ); ?></h3>
+					<p class="reason-card__text"><?php echo esc_html( $invergis_item['text'] ); ?></p>
+				</article>
+			<?php endforeach; ?>
+		</div>
+	</div>
+</section>

@@ -69,6 +69,28 @@ function invergis_run_migrations() {
 		);
 	}
 
+	// The About page used to be plain prose; it now has a template carrying the
+	// narrative, vision, mission, values and culture. Point it at the template,
+	// unless the page has since been given one of its own.
+	$about = get_page_by_path( 'about' );
+
+	if ( $about && ! get_post_meta( $about->ID, '_wp_page_template', true ) ) {
+		update_post_meta( $about->ID, '_wp_page_template', 'page-templates/template-about.php' );
+
+		// That body is now in the template, so leaving it would print the
+		// narrative and the approach steps twice. Clear it only where it is
+		// still the exact text this theme wrote — an edited page is the
+		// client's and stands.
+		if ( trim( $about->post_content ) === trim( invergis_legacy_about_content() ) ) {
+			wp_update_post(
+				array(
+					'ID'           => $about->ID,
+					'post_content' => '',
+				)
+			);
+		}
+	}
+
 	// Services seeded before the "today vs what it takes" section existed have no
 	// stored rows, so their editor screen would show an empty field while the
 	// page rendered the bundled wording. Write the defaults in once.
@@ -350,9 +372,12 @@ function invergis_seed_pages() {
 			'content'  => '',
 		),
 		'about' => array(
-			'title'   => __( 'About Us', 'invergis' ),
-			'excerpt' => __( 'A technology consulting and digital solutions company built around delivery, not slideware.', 'invergis' ),
-			'content' => invergis_seed_about_content(),
+			'title'    => __( 'About Us', 'invergis' ),
+			'excerpt'  => __( 'A technology consulting and digital solutions company built around delivery, not slideware.', 'invergis' ),
+			'template' => 'page-templates/template-about.php',
+			// The template carries the narrative; the body is left for whatever
+			// the client wants to add, and renders inside the About Us section.
+			'content'  => '',
 		),
 		'contact' => array(
 			'title'     => __( 'Contact Us', 'invergis' ),
@@ -447,7 +472,7 @@ function invergis_seed_pages() {
  *
  * @return string
  */
-function invergis_seed_about_content() {
+function invergis_legacy_about_content() {
 	$paragraphs = array(
 		__( 'We are a technology consulting and digital solutions company helping organizations modernize their businesses, optimize operations, and create meaningful digital experiences. Our expertise spans artificial intelligence, cloud, data, digital engineering, enterprise applications, managed IT services, and technology consulting.', 'invergis' ),
 		__( 'We work the way durable technology gets built: understand the economics before the architecture, ship in slices that prove value, and stay accountable after go-live — when the benefit is actually realized rather than forecast.', 'invergis' ),

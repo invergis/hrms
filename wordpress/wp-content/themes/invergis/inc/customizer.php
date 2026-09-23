@@ -150,6 +150,7 @@ function invergis_customize_register( $wp_customize ) {
 		'invergis_header'    => __( 'Header & Calls to Action', 'invergis' ),
 		'invergis_mega'      => __( 'Mega Menus', 'invergis' ),
 		'invergis_home'      => __( 'Homepage Sections', 'invergis' ),
+		'invergis_about'     => __( 'About Page', 'invergis' ),
 		'invergis_form'      => __( 'Contact Form', 'invergis' ),
 		'invergis_footer'    => __( 'Footer', 'invergis' ),
 		'invergis_seo'       => __( 'SEO & Sharing', 'invergis' ),
@@ -486,6 +487,24 @@ function invergis_customize_register( $wp_customize ) {
 			'default' => true,
 		) );
 	}
+
+	/* --------------------------------------------------------------------- */
+	/* About page                                                             */
+	/* --------------------------------------------------------------------- */
+
+	$about_fields = array(
+		'about_heading'         => array( 'label' => __( '"About Us" heading', 'invergis' ) ),
+		'about_values_heading'  => array( 'label' => __( '"Our Core Values" heading', 'invergis' ) ),
+		'about_culture_heading' => array( 'label' => __( '"Work Culture" heading', 'invergis' ) ),
+	);
+
+	foreach ( $about_fields as $id => $field ) {
+		$field['section']   = 'invergis_about';
+		$field['transport'] = 'postMessage';
+		invergis_add_control( $wp_customize, $id, $field );
+	}
+
+	$wp_customize->get_section( 'invergis_about' )->description = __( 'Applies to any page using the About template. The narrative, vision, mission, values and culture copy live in the theme — filter invergis_default_about, invergis_default_values or invergis_default_culture to change them, or use Elementor on the page.', 'invergis' );
 
 	/* --------------------------------------------------------------------- */
 	/* Contact form                                                           */

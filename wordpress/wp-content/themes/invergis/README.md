@@ -46,6 +46,7 @@ Everything below is editable from wp-admin.
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
 | Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
 | Homepage Sections | Every heading and body paragraph, plus a show/hide switch for each of the ten sections |
+| About Page | The "About Us", "Our Core Values" and "Work Culture" headings |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
 | SEO & Sharing | Theme SEO on/off, default sharing image, X handle |
@@ -253,6 +254,38 @@ strip is dropped and the whole set is readable as a plain stack.
 
 ---
 
+## The About page
+
+`page-templates/template-about.php`, assigned to the seeded **About Us** page.
+Five sections, each its own part under `template-parts/about/`, so one can be
+reordered or dropped without touching the others:
+
+| Section | What it carries |
+| --- | --- |
+| **About Us** | Who we are, in three paragraphs, set against its heading — plus the figures that make it concrete, and the page's own editor content |
+| **Our Vision / Our Mission** | One dark section, two panels: they only mean anything as a pair, so they share a row and a rule rather than being two sections |
+| **Our Core Values** | Six numbered commitments, each with an icon and a paragraph |
+| **Our Approach** | The same five-step timeline the homepage uses |
+| **Work Culture** | Six pillars of how the team operates, with a link through to open positions |
+
+The page then closes with the industries grid and a call to action.
+
+**What an editor can change.** The three section headings are in Customize →
+About Page. Anything typed into the page itself renders inside the *About Us*
+section, beneath the narrative — so a client can add paragraphs, blocks or an
+Elementor layout without code. The narrative, figures, vision, mission, values
+and culture copy live in `inc/content-defaults.php` behind three filters —
+`invergis_default_about`, `invergis_default_values` and
+`invergis_default_culture` — so a child theme can replace any of them.
+
+**Upgrading an existing site.** The About page used to be plain prose with the
+approach steps written into the body, which the template now renders itself. A
+migration assigns the template and clears that body — but only where it is
+still the exact text the theme wrote. A page an editor has touched keeps its
+content, and one already given a template of its own is left alone.
+
+---
+
 ## Editing a service or industry
 
 Each record has a **Service Details** / **Industry Details** box. List fields
@@ -340,11 +373,12 @@ invergis/
 ├── single-insight.php archive-insight.php
 ├── single-job.php archive-job.php
 ├── single-case_study.php comments.php sidebar.php searchform.php
-├── page-templates/           Contact, Careers, Full Width
+├── page-templates/           About, Contact, Careers, Full Width
 ├── template-parts/
 │   ├── header/   branding, mobile nav
 │   ├── home/     the eleven homepage sections
 │   ├── cards/    service, industry, insight, job, case study
+│   ├── about/    story, vision & mission, values, culture
 │   ├── service/  overview, contrast, capabilities, stack, technology, benefits…
 │   ├── industry/ challenges, solutions, use cases, benefits, related
 │   └── footer/   link column

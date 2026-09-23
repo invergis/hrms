@@ -22,7 +22,14 @@ function invergis_needs_sections() {
 		|| is_singular( array( 'service', 'industry', 'case_study', 'job' ) )
 		|| is_post_type_archive( array( 'service', 'industry', 'job', 'insight', 'case_study' ) )
 		|| is_tax( array( 'insight_category', 'insight_tag', 'job_department', 'job_location' ) )
-		|| is_page_template( array( 'page-templates/template-contact.php', 'page-templates/template-careers.php', 'page-templates/template-full.php' ) )
+		|| is_page_template(
+			array(
+				'page-templates/template-about.php',
+				'page-templates/template-contact.php',
+				'page-templates/template-careers.php',
+				'page-templates/template-full.php',
+			)
+		)
 		|| is_404();
 
 	/**

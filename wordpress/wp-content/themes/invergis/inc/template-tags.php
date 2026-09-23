@@ -71,6 +71,11 @@ function invergis_setting_defaults() {
 		'capabilities_heading' => __( "Technology Built for What's Next", 'invergis' ),
 		'industries_heading'   => __( 'Technology Solutions Built for Your Industry', 'invergis' ),
 		'approach_heading'     => __( 'Our Approach', 'invergis' ),
+
+		// About page.
+		'about_heading'        => __( 'Built around delivery, not slideware', 'invergis' ),
+		'about_values_heading' => __( 'What we are held to', 'invergis' ),
+		'about_culture_heading' => __( 'How we work with each other', 'invergis' ),
 		'insights_heading'     => __( 'Insights & Perspectives', 'invergis' ),
 		'cta_heading'          => __( 'Ready to Move Your Technology Forward?', 'invergis' ),
 		'cta_text'             => __( 'Tell us where you are and where you need to get to. We will bring the architecture, the engineering and the delivery discipline.', 'invergis' ),
