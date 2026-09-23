@@ -58,6 +58,19 @@ Services, Footer Industries, Footer Resources and Legal. Footer columns fall
 back to generated lists of services and industries when no menu is assigned, so
 they are never empty.
 
+**Appearance → Widgets** — two optional areas: *Footer Extra*, rendered above
+the footer's legal bar, and *Insights Sidebar*, beside single insights. Both are
+empty by design; the footer and the insight pages are fully laid out without
+them.
+
+Activating any theme makes WordPress map the previous theme's widgets into
+whichever of the new theme's areas looks closest, which is how a stock install
+ends up with Archives and Categories in a designed footer. The theme moves those
+back out once, on first run: only the six widgets WordPress itself installs by
+default, in both their legacy and block forms, and only to Inactive Widgets, so
+nothing is lost. A widget you added is left where it is, and one you place
+deliberately afterwards is never swept up.
+
 **Posts screens** — Services, Industries, Insights, Case Studies, Careers,
 Whitepapers and Inquiries each have their own admin menu.
 

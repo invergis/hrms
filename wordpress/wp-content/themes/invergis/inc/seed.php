@@ -69,6 +69,11 @@ function invergis_run_migrations() {
 		);
 	}
 
+	// Activating a theme makes WordPress map the previous theme's widgets into
+	// this one's areas, which drops the stock Archives and Categories into the
+	// designed footer. Take them back out.
+	invergis_clear_mapped_default_widgets();
+
 	// Manufacturing and Professional Services were dropped from the industries
 	// the theme ships. Removing them from the bundled defaults is not enough on
 	// a seeded site: the posts exist, and the read layer merges posts over
@@ -118,6 +123,86 @@ function invergis_run_migrations() {
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Move WordPress's stock widgets out of this theme's widget areas.
+ *
+ * Switching themes runs wp_map_sidebars_widgets(), which moves whatever the
+ * previous theme had into whichever of the new theme's areas looks closest —
+ * so a stock install arrives with Archives, Categories and Meta sitting in a
+ * footer that is already fully designed.
+ *
+ * Only the six widgets WordPress itself installs by default are moved, in both
+ * their legacy and block forms: a widget the client added stays where it is.
+ * They go to Inactive Widgets rather than being deleted, so nothing is lost —
+ * they are in Appearance → Widgets if any of them was actually wanted.
+ *
+ * Runs once and records that it has, so a widget deliberately placed later is
+ * never swept up on a subsequent run.
+ */
+function invergis_clear_mapped_default_widgets() {
+	if ( get_option( 'invergis_widgets_cleared' ) ) {
+		return;
+	}
+
+	update_option( 'invergis_widgets_cleared', INVERGIS_VERSION );
+
+	$defaults = array( 'search', 'recent-posts', 'recent-comments', 'archives', 'categories', 'meta' );
+	$blocks   = array( 'wp:search', 'wp:latest-posts', 'wp:latest-comments', 'wp:archives', 'wp:categories' );
+
+	$sidebars = get_option( 'sidebars_widgets' );
+
+	if ( ! is_array( $sidebars ) ) {
+		return;
+	}
+
+	$block_widgets = get_option( 'widget_block', array() );
+	$inactive      = isset( $sidebars['wp_inactive_widgets'] ) ? (array) $sidebars['wp_inactive_widgets'] : array();
+	$moved         = 0;
+
+	foreach ( array( 'footer-extra', 'insights-sidebar' ) as $sidebar_id ) {
+		if ( empty( $sidebars[ $sidebar_id ] ) || ! is_array( $sidebars[ $sidebar_id ] ) ) {
+			continue;
+		}
+
+		$keep = array();
+
+		foreach ( $sidebars[ $sidebar_id ] as $widget_id ) {
+			// Widget ids are "<base>-<number>"; the base is what identifies the type.
+			$base      = preg_replace( '/-\d+$/', '', (string) $widget_id );
+			$is_stock  = in_array( $base, $defaults, true );
+
+			if ( ! $is_stock && 'block' === $base ) {
+				$number  = (int) preg_replace( '/^.*-/', '', (string) $widget_id );
+				$content = isset( $block_widgets[ $number ]['content'] ) ? $block_widgets[ $number ]['content'] : '';
+
+				foreach ( $blocks as $block ) {
+					if ( false !== strpos( $content, '<!-- ' . $block ) ) {
+						$is_stock = true;
+						break;
+					}
+				}
+			}
+
+			if ( $is_stock ) {
+				$inactive[] = $widget_id;
+				++$moved;
+			} else {
+				$keep[] = $widget_id;
+			}
+		}
+
+		$sidebars[ $sidebar_id ] = $keep;
+	}
+
+	if ( ! $moved ) {
+		return;
+	}
+
+	$sidebars['wp_inactive_widgets'] = array_values( array_unique( $inactive ) );
+
+	update_option( 'sidebars_widgets', $sidebars );
+}
 
 /**
  * Take industries the theme no longer ships off the site.
