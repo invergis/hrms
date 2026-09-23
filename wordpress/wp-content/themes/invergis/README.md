@@ -18,6 +18,8 @@ editor chooses to use it.
    already exists.
 4. Set **Settings → Permalinks** to *Post name* if the importer could not
    (it sets this automatically on a site that still uses plain permalinks).
+5. Optional: install **Elementor** if you want to edit pages visually in the
+   browser — see [Elementor](#elementor--editing-the-site-in-the-browser).
 
 The importer creates:
 
@@ -368,21 +370,67 @@ Place the form anywhere with `[invergis_contact_form heading="…" text="…"]`.
 
 ---
 
-## Elementor
+## Elementor — editing the site in the browser
 
-Elementor is optional. When it is active the theme adds:
+Elementor is optional: every page on this site is already built and will keep
+working without it. Install it when you want to lay pages out visually rather
+than through the Customizer and the page editor.
 
-- **Theme locations** for Elementor Pro's header, footer, single and archive
-  templates.
-- **Global colours and fonts** seeded into the active kit from the theme's brand
-  settings (only if the kit has not already been customised).
-- **Widgets** under the *Invergis* category: Enterprise Hero, Service Cards,
-  Industry Cards, Insight Cards, Job Cards, Approach Timeline, CTA Band and
-  Inquiry Form. Each renders the same template part the PHP templates use, so a
-  page built in Elementor is identical to one rendered by the theme.
+### Setting it up
 
-A page built with Elementor takes over its template automatically — including
-the front page, service pages and industry pages.
+1. In **wp-admin → Plugins → Add New**, search for **Elementor** (by
+   elementor.com) and click *Install Now*, then *Activate*. The free plugin is
+   enough for page editing; Elementor **Pro** is only needed for the header,
+   footer and template locations listed below.
+2. Visit **wp-admin** once after activating. The theme does its own setup on
+   that first admin page load — there is nothing to click.
+3. Open any page and press **Edit with Elementor**.
+
+That first admin load does two things, each exactly once:
+
+- **Seeds the kit.** The theme's brand palette and typography are written into
+  Elementor's Global Colors and Global Fonts, and the container width is set to
+  1320px to match the theme's own container. Change a colour in
+  **Elementor → Site Settings** afterwards and the theme never overwrites it.
+- **Turns on the builder for the theme's own post types**, so services,
+  industries, insights, case studies, jobs and whitepapers all get an *Edit with
+  Elementor* button — not just Pages and Posts. If you would rather some of them
+  stayed out of the builder, untick them under **Elementor → Settings → General
+  → Post Types**; the theme will not turn them back on.
+
+### What happens when you build a page in Elementor
+
+A page built with Elementor takes over its whole template. The theme's own
+sections step aside rather than being squeezed in around the builder's canvas —
+this holds for the front page, service and industry pages, and for the Contact,
+Careers, About and Full-width page templates. Delete the Elementor layout and
+the theme's original page comes back, because the theme's content lives in the
+record's own fields, not in the Elementor layout.
+
+The header and footer stay under the theme's control and keep the mega menu, so
+navigation is consistent across pages whether or not they were built in
+Elementor.
+
+### The theme's own widgets
+
+Search for **Invergis** in the Elementor panel. The category holds Enterprise
+Hero, Service Cards, Industry Cards, Insight Cards, Job Cards, Approach
+Timeline, CTA Band and Inquiry Form. Each one renders the very same template
+part the PHP templates use, reading the same services and industries you edit in
+wp-admin — so a section dropped into Elementor looks identical to one the theme
+rendered, and updating a service updates both.
+
+### With Elementor Pro
+
+Pro adds the Theme Builder, and the theme registers all the core theme
+locations for it: header, footer, single and archive. Build a template there and
+it replaces the theme's version of that part.
+
+### If you would rather not use Elementor
+
+Nothing needs to change. Deactivating the plugin leaves every page as it is,
+except pages you actually built in Elementor — those fall back to the theme's
+own layout for that template.
 
 ---
 
