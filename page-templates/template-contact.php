@@ -15,6 +15,15 @@ get_header();
 while ( have_posts() ) :
 	the_post();
 
+	// A page assembled in Elementor is the whole page: the builder's canvas
+	// replaces this template's own sections rather than being squeezed into the
+	// column they leave for editor content.
+	if ( invergis_page_built_with_elementor( get_the_ID() ) ) {
+		the_content();
+		get_footer();
+		return;
+	}
+
 	invergis_page_hero(
 		array(
 			'eyebrow'       => __( 'Contact Us', 'invergis' ),

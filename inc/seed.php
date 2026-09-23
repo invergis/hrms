@@ -1005,6 +1005,8 @@ function invergis_render_setup_page() {
 			<li><?php esc_html_e( 'Customize → Invergis Theme → What We Do Mega Menu: choose the featured insight.', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Customize → Invergis Theme → Contact Form: set the recipient address, and reCAPTCHA keys if you use them.', 'invergis' ); ?></li>
 		</ol>
+
+		<?php invergis_render_elementor_panel(); ?>
 	</div>
 	<?php
 }

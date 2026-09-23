@@ -92,6 +92,32 @@ add_action( 'elementor/editor/after_enqueue_styles', 'invergis_elementor_editor_
 add_action( 'elementor/preview/enqueue_styles', 'invergis_elementor_editor_styles' );
 
 /**
+ * Offer "Edit with Elementor" on the theme's own post types.
+ *
+ * Elementor enables Pages and Posts and nothing else, so a service or an
+ * industry has no Elementor button until somebody finds the setting under
+ * Elementor → Settings → General. The theme's detail templates already hand
+ * the page over to the builder when one is used, so the button should be
+ * there to press.
+ *
+ * Runs once. An administrator who then switches a post type off keeps it off.
+ */
+function invergis_enable_elementor_post_types() {
+	if ( ! did_action( 'elementor/loaded' ) || get_option( 'invergis_elementor_cpt_enabled' ) ) {
+		return;
+	}
+
+	$supported = get_option( 'elementor_cpt_support' );
+	$supported = is_array( $supported ) ? $supported : array( 'page', 'post' );
+
+	$ours = array( 'service', 'industry', 'insight', 'case_study', 'job', 'whitepaper' );
+
+	update_option( 'elementor_cpt_support', array_values( array_unique( array_merge( $supported, $ours ) ) ) );
+	update_option( 'invergis_elementor_cpt_enabled', INVERGIS_VERSION );
+}
+add_action( 'admin_init', 'invergis_enable_elementor_post_types', 20 );
+
+/**
  * Seed the active Elementor kit with the theme's brand palette and typography.
  *
  * Runs once, and only if the kit has not already been customised, so an
@@ -171,3 +197,65 @@ function invergis_seed_elementor_kit() {
 	}
 }
 add_action( 'admin_init', 'invergis_seed_elementor_kit', 20 );
+
+/**
+ * The Elementor panel on Appearance → Theme Setup.
+ *
+ * Somebody who wants to edit the site in the browser has to find Elementor,
+ * install it, and then discover that the theme already prepared a kit and
+ * switched the builder on for services and industries. That is three pieces of
+ * knowledge in three different screens, so the setup page says it in one, with
+ * the install button right there.
+ */
+function invergis_render_elementor_panel() {
+	$active = did_action( 'elementor/loaded' );
+	?>
+	<h2><?php esc_html_e( 'Editing pages in the browser', 'invergis' ); ?></h2>
+
+	<?php if ( $active ) : ?>
+		<p>
+			<?php esc_html_e( 'Elementor is active. Open any page, service or industry and press “Edit with Elementor” to lay it out visually. A page you build there replaces the theme’s own layout for that page; delete the Elementor layout and the theme’s version comes back.', 'invergis' ); ?>
+		</p>
+		<ul class="ul-disc">
+			<li>
+				<?php
+				printf(
+					/* translators: %s: link to Elementor Site Settings. */
+					esc_html__( 'The brand palette, fonts and container width are already in %s, so Elementor’s global styles match the theme.', 'invergis' ),
+					'<a href="' . esc_url( admin_url( 'admin.php?page=elementor' ) ) . '">' . esc_html__( 'Elementor → Settings', 'invergis' ) . '</a>'
+				);
+				?>
+			</li>
+			<li><?php esc_html_e( 'Services, industries, insights, case studies, jobs and whitepapers all have the Elementor button, not just pages and posts.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'The theme’s own sections are in the Elementor panel under “Invergis” — hero, service cards, industry cards, insight cards, job cards, timeline, CTA band and the inquiry form.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'The header, footer and mega menu stay with the theme, so navigation is the same on every page.', 'invergis' ); ?></li>
+		</ul>
+	<?php else : ?>
+		<p>
+			<?php esc_html_e( 'The site is complete without a page builder. Install Elementor if you would rather arrange pages visually than through the Customizer — the theme will hand each page over to it and seed Elementor’s global colours and fonts from the brand settings, once, on the next admin screen you open.', 'invergis' ); ?>
+		</p>
+
+		<?php
+		$installed = file_exists( WP_PLUGIN_DIR . '/elementor/elementor.php' );
+
+		if ( $installed && current_user_can( 'activate_plugins' ) ) :
+			$url = wp_nonce_url(
+				self_admin_url( 'plugins.php?action=activate&plugin=elementor/elementor.php' ),
+				'activate-plugin_elementor/elementor.php'
+			);
+			?>
+			<p><a class="button button-primary" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Activate Elementor', 'invergis' ); ?></a></p>
+		<?php elseif ( ! $installed && current_user_can( 'install_plugins' ) ) : ?>
+			<?php
+			$url = wp_nonce_url(
+				self_admin_url( 'update.php?action=install-plugin&plugin=elementor' ),
+				'install-plugin_elementor'
+			);
+			?>
+			<p><a class="button button-primary" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Install Elementor', 'invergis' ); ?></a></p>
+		<?php else : ?>
+			<p><?php esc_html_e( 'Ask an administrator to install it from Plugins → Add New.', 'invergis' ); ?></p>
+		<?php endif; ?>
+	<?php endif; ?>
+	<?php
+}
