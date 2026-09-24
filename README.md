@@ -27,7 +27,7 @@ The importer creates:
 | --- | --- |
 | 10 services | `Services` post type, at `/services/<slug>/` |
 | 6 industries | `Industries` post type, at `/industries/<slug>/` |
-| Home, About Us, Contact Us, Careers, Privacy Policy, Terms of Use, Cookie Policy | Pages |
+| Home, About Us, Our Approach, Work Culture, Contact Us, Careers, Privacy Policy, Terms of Use, Cookie Policy | Pages (Our Approach and Work Culture as children of About Us) |
 | 6 insight categories and 3 starter articles | `Insights` post type |
 | 2 sample vacancies | `Careers` post type |
 | Primary and Legal menus, assigned to their locations | Appearance → Menus |
@@ -299,10 +299,30 @@ strip is dropped and the whole set is readable as a plain stack.
 
 ---
 
-## The About page
+## Who We Are
+
+Three pages, grouped under **Who We Are** in the primary navigation:
+
+| Page | URL | Template |
+| --- | --- | --- |
+| **About Us** | `/about/` | `template-about.php` |
+| **Our Approach** | `/about/our-approach/` | `template-approach.php` |
+| **Work Culture** | `/about/work-culture/` | `template-culture.php` |
+
+The two sub-pages are children of About in WordPress, not just in the menu, so
+their URLs nest, their breadcrumbs read *Home › About Us › Our Approach*, and
+**Who We Are** stays lit in the navigation while you are on either of them.
+Careers sits in the same menu group but remains a top-level page, because it is
+linked from the footer and from campaigns as `/careers/`.
+
+Each page takes the page's own title and excerpt for its hero, and renders
+whatever is typed into the page body in an *In practice* section after the main
+content — so all three stay editable without code.
+
+### About Us
 
 `page-templates/template-about.php`, assigned to the seeded **About Us** page.
-Five sections, each its own part under `template-parts/about/`, so one can be
+Each section is its own part under `template-parts/about/`, so one can be
 reordered or dropped without touching the others:
 
 | Section | What it carries |
@@ -310,14 +330,14 @@ reordered or dropped without touching the others:
 | **About Us** | Who we are, in three paragraphs, set against its heading — plus the figures that make it concrete, and the page's own editor content |
 | **Our Vision / Our Mission** | One dark section, two panels: they only mean anything as a pair, so they share a row and a rule rather than being two sections |
 | **Our Core Values** | Six numbered commitments, each with an icon and a paragraph |
-| **Our Approach** | The five delivery phases in full — see below |
-| **Work Culture** | Six pillars of how the team operates, with a link through to open positions |
+| **How We Work** | Two cards linking on to Our Approach and Work Culture, so the page hands off rather than repeating them. A card only appears if its page does |
 
 The page then closes with the industries grid and a call to action.
 
 ### Our Approach
 
-`template-parts/about/approach.php`, at `/about/#our-approach`.
+`page-templates/template-approach.php`, rendering
+`template-parts/about/approach.php`, at `/about/our-approach/`.
 
 The homepage and service pages carry a compact timeline that answers *what are
 the stages*. The About page answers the question a buyer actually has: what
@@ -346,13 +366,38 @@ phase is edited once and the timeline and the detailed section stay in step.
 The timeline reads `number`, `title` and `text`; this section also reads
 `marker`, `lead` and `outputs`. The heading is in Customize → About Page.
 
+### Work Culture
+
+`page-templates/template-culture.php`, rendering
+`template-parts/about/culture.php`, at `/about/work-culture/`.
+
+Six pillars of how the team operates. The hero leads with **See open
+positions**, so the section's own copy of that link is suppressed here — the
+part takes `link => false` for exactly that. Copy lives in
+`invergis_default_culture()`, filtered by `invergis_default_culture`; the
+heading is in Customize → About Page.
+
+### Upgrading a site that predates the split
+
+Our Approach and Work Culture used to be sections of the About page. A
+migration creates both pages, gives them their templates, and adds them to the
+primary menu under whichever top-level item points at the About page — matched
+on that, not on the label, so a renamed item is still found. The Who We Are
+children are then put in reading order.
+
+It runs once and nothing it does overwrites: a page already at either slug is
+left alone, a menu item already pointing at one is not duplicated, a child the
+client added keeps its place after the theme's own, and a menu the theme does
+not recognise is left untouched rather than guessed at.
+
 **What an editor can change.** The three section headings are in Customize →
 About Page. Anything typed into the page itself renders inside the *About Us*
 section, beneath the narrative — so a client can add paragraphs, blocks or an
 Elementor layout without code. The narrative, figures, vision, mission, values
-and culture copy live in `inc/content-defaults.php` behind three filters —
-`invergis_default_about`, `invergis_default_values` and
-`invergis_default_culture` — so a child theme can replace any of them.
+and culture copy live in `inc/content-defaults.php` behind four filters —
+`invergis_default_about`, `invergis_default_values`,
+`invergis_default_culture` and `invergis_default_approach` — so a child theme
+can replace any of them.
 
 **Upgrading an existing site.** The About page used to be plain prose with the
 approach steps written into the body, which the template now renders itself. A
@@ -495,7 +540,7 @@ invergis/
 ├── single-insight.php archive-insight.php
 ├── single-job.php archive-job.php
 ├── single-case_study.php comments.php sidebar.php searchform.php
-├── page-templates/           About, Contact, Careers, Full Width
+├── page-templates/           About, Our Approach, Work Culture, Contact, Careers, Full Width
 ├── template-parts/
 │   ├── header/   branding, mobile nav
 │   ├── home/     the eleven homepage sections

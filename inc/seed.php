@@ -120,9 +120,257 @@ function invergis_run_migrations() {
 	// including the stored Services CTA, which is now resolved live instead.
 	invergis_repair_plain_permalink_urls();
 
+	// Our Approach and Work Culture were sections of the About page; they are
+	// pages of their own now, so a site seeded before that needs them created
+	// and put in the navigation.
+	invergis_add_about_subpages();
+
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Create the pages that now sit under Who We Are, and link them from the menu.
+ *
+ * The About page used to carry Our Approach and Work Culture as sections. They
+ * are pages of their own now, so an existing site needs them made, given their
+ * templates, and added to the primary menu under Who We Are — otherwise the
+ * About page would simply lose two sections and gain nothing.
+ *
+ * Runs once. Nothing here overwrites: a page at either slug is left exactly as
+ * it is, and a menu item already pointing at one is not duplicated.
+ */
+function invergis_add_about_subpages() {
+	if ( get_option( 'invergis_about_subpages' ) ) {
+		return;
+	}
+
+	$about = get_page_by_path( 'about' );
+
+	// No About page means this site was never seeded by this theme; the
+	// importer will create the whole set together.
+	if ( ! $about ) {
+		return;
+	}
+
+	foreach ( invergis_about_subpages() as $slug => $page ) {
+		if ( invergis_about_subpage_url( $slug ) ) {
+			continue;
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => $page['title'],
+				'post_name'    => $slug,
+				'post_parent'  => $about->ID,
+				'post_excerpt' => $page['excerpt'],
+				'post_content' => $page['content'],
+			),
+			true
+		);
+
+		if ( ! is_wp_error( $post_id ) ) {
+			update_post_meta( $post_id, '_wp_page_template', $page['template'] );
+		}
+	}
+
+	invergis_add_about_subpages_to_menu();
+
+	update_option( 'invergis_about_subpages', INVERGIS_VERSION );
+}
+
+/**
+ * Put the two pages in the primary menu, under the Who We Are item.
+ *
+ * The item to nest them under is the top-level one pointing at the About page
+ * — not matched on its label, which a client may well have renamed. If there
+ * is no such item the menu is one somebody has rearranged, and adding to it
+ * would be guessing, so nothing is added.
+ */
+function invergis_add_about_subpages_to_menu() {
+	$locations = get_theme_mod( 'nav_menu_locations' );
+	$menu_id   = is_array( $locations ) && ! empty( $locations['primary'] ) ? (int) $locations['primary'] : 0;
+
+	if ( ! $menu_id || ! wp_get_nav_menu_object( $menu_id ) ) {
+		return;
+	}
+
+	$items = wp_get_nav_menu_items( $menu_id );
+
+	if ( ! $items ) {
+		return;
+	}
+
+	$about = get_page_by_path( 'about' );
+
+	if ( ! $about ) {
+		return;
+	}
+
+	$about_url = untrailingslashit( get_permalink( $about ) );
+	$parent    = 0;
+
+	foreach ( $items as $item ) {
+		if ( 0 === (int) $item->menu_item_parent && untrailingslashit( $item->url ) === $about_url ) {
+			$parent = (int) $item->ID;
+			break;
+		}
+	}
+
+	if ( ! $parent ) {
+		return;
+	}
+
+	$existing = array();
+
+	foreach ( $items as $item ) {
+		$existing[] = untrailingslashit( $item->url );
+	}
+
+	foreach ( invergis_about_subpages() as $slug => $page ) {
+		$url = invergis_about_subpage_url( $slug );
+
+		if ( ! $url || in_array( untrailingslashit( $url ), $existing, true ) ) {
+			continue;
+		}
+
+		invergis_add_menu_item( $menu_id, $page['title'], $url, $parent );
+	}
+
+	invergis_order_about_menu_children( $menu_id, $parent );
+}
+
+/**
+ * Put the Who We Are children in reading order.
+ *
+ * New items are appended, which would leave Careers sitting above the two
+ * pages it should follow. Known items are ordered deliberately; anything else
+ * the client has added keeps its relative position, after them.
+ *
+ * `menu_order` runs across the whole menu rather than within a branch, so
+ * renumbering one branch in place would interleave it with the top-level
+ * items. The whole menu is renumbered instead, depth-first — which is exactly
+ * what WordPress writes when the menu is saved from the admin screen, so on a
+ * menu that already reads correctly this changes nothing.
+ *
+ * @param int $menu_id Menu ID.
+ * @param int $parent  Menu item ID of the Who We Are entry.
+ */
+function invergis_order_about_menu_children( $menu_id, $parent ) {
+	$items = wp_get_nav_menu_items( $menu_id );
+
+	if ( ! $items ) {
+		return;
+	}
+
+	// Children by parent, each list already in the menu's current order.
+	$children = array();
+
+	foreach ( $items as $item ) {
+		$children[ (int) $item->menu_item_parent ][] = $item;
+	}
+
+	if ( ! empty( $children[ (int) $parent ] ) ) {
+		$children[ (int) $parent ] = invergis_sort_menu_items_by_url(
+			$children[ (int) $parent ],
+			invergis_about_menu_order()
+		);
+	}
+
+	$order = 0;
+
+	/**
+	 * Walk the tree, numbering each item before its own children.
+	 *
+	 * @param int $parent_id Parent menu item ID.
+	 */
+	$walk = static function ( $parent_id ) use ( &$walk, &$children, &$order ) {
+		if ( empty( $children[ $parent_id ] ) ) {
+			return;
+		}
+
+		foreach ( $children[ $parent_id ] as $item ) {
+			++$order;
+
+			if ( (int) $item->menu_order !== $order ) {
+				wp_update_post(
+					array(
+						'ID'         => $item->ID,
+						'menu_order' => $order,
+					)
+				);
+			}
+
+			$walk( (int) $item->ID );
+		}
+	};
+
+	$walk( 0 );
+}
+
+/**
+ * The order the Who We Are children should read in, as URLs.
+ *
+ * @return string[]
+ */
+function invergis_about_menu_order() {
+	$urls = array();
+
+	$about = get_page_by_path( 'about' );
+
+	if ( $about ) {
+		$urls[] = untrailingslashit( get_permalink( $about ) );
+	}
+
+	foreach ( array_keys( invergis_about_subpages() ) as $slug ) {
+		$url = invergis_about_subpage_url( $slug );
+
+		if ( $url ) {
+			$urls[] = untrailingslashit( $url );
+		}
+	}
+
+	$careers = get_page_by_path( 'careers' );
+
+	if ( $careers ) {
+		$urls[] = untrailingslashit( get_permalink( $careers ) );
+	}
+
+	return $urls;
+}
+
+/**
+ * Sort menu items into a given order of URLs.
+ *
+ * Items whose URL is not listed keep their relative order and follow the ones
+ * that are, so an item the client added is never dropped or shuffled among
+ * the theme's own.
+ *
+ * @param WP_Post[] $items Menu items.
+ * @param string[]  $urls  Wanted order, as untrailingslashit'd URLs.
+ * @return WP_Post[]
+ */
+function invergis_sort_menu_items_by_url( $items, $urls ) {
+	$sorted = array();
+
+	foreach ( $urls as $url ) {
+		foreach ( $items as $index => $item ) {
+			if ( untrailingslashit( $item->url ) === $url ) {
+				$sorted[] = $item;
+				unset( $items[ $index ] );
+				break;
+			}
+		}
+	}
+
+	foreach ( $items as $item ) {
+		$sorted[] = $item;
+	}
+
+	return $sorted;
+}
 
 /**
  * Move WordPress's stock widgets out of this theme's widget areas.
@@ -494,6 +742,33 @@ function invergis_seed_records( $post_type, $records ) {
 }
 
 /**
+ * The pages that sit under Who We Are.
+ *
+ * Shared by the importer and the migration that adds them to a site seeded
+ * before they existed, so both create the same pages with the same templates.
+ *
+ * @return array<string,array<string,string>>
+ */
+function invergis_about_subpages() {
+	return array(
+		'our-approach' => array(
+			'title'    => __( 'Our Approach', 'invergis' ),
+			'excerpt'  => __( 'Five phases, run in this order on every engagement — and what you are left holding at the end of each one.', 'invergis' ),
+			'template' => 'page-templates/template-approach.php',
+			'parent'   => 'about',
+			'content'  => '',
+		),
+		'work-culture' => array(
+			'title'    => __( 'Work Culture', 'invergis' ),
+			'excerpt'  => __( 'How the team actually operates — what we hold each other to, and what that means for the work you would be doing here.', 'invergis' ),
+			'template' => 'page-templates/template-culture.php',
+			'parent'   => 'about',
+			'content'  => '',
+		),
+	);
+}
+
+/**
  * Create the site's pages and assign the front page.
  *
  * @return int Number created.
@@ -538,10 +813,27 @@ function invergis_seed_pages() {
 		),
 	);
 
+	// Appended, so About exists by the time its children look for their parent.
+	$pages = array_merge( $pages, invergis_about_subpages() );
+
 	$count = 0;
 
 	foreach ( $pages as $slug => $page ) {
-		$existing = get_page_by_path( $slug );
+		$parent_id = 0;
+
+		if ( ! empty( $page['parent'] ) ) {
+			$parent = get_page_by_path( $page['parent'] );
+
+			// A child with no parent would land at the site root under a path
+			// nothing links to. Skip it rather than create it in the wrong place.
+			if ( ! $parent ) {
+				continue;
+			}
+
+			$parent_id = $parent->ID;
+		}
+
+		$existing = get_page_by_path( $parent_id ? $page['parent'] . '/' . $slug : $slug );
 
 		if ( $existing ) {
 			// WordPress ships its own Privacy Policy page as a draft holding
@@ -568,6 +860,7 @@ function invergis_seed_pages() {
 				'post_status'  => 'publish',
 				'post_title'   => $page['title'],
 				'post_name'    => $slug,
+				'post_parent'  => $parent_id,
 				'post_excerpt' => isset( $page['excerpt'] ) ? $page['excerpt'] : '',
 				'post_content' => $page['content'],
 			),
@@ -829,6 +1122,12 @@ function invergis_seed_menus() {
 			$who = invergis_add_menu_item( $menu_id, __( 'Who We Are', 'invergis' ), $about ? get_permalink( $about ) : home_url( '/about/' ) );
 			if ( $about ) {
 				invergis_add_menu_item( $menu_id, __( 'About Us', 'invergis' ), get_permalink( $about ), $who );
+			}
+			foreach ( invergis_about_subpages() as $sub_slug => $sub ) {
+				$sub_url = invergis_about_subpage_url( $sub_slug );
+				if ( $sub_url ) {
+					invergis_add_menu_item( $menu_id, $sub['title'], $sub_url, $who );
+				}
 			}
 			if ( $careers ) {
 				invergis_add_menu_item( $menu_id, __( 'Careers', 'invergis' ), get_permalink( $careers ), $who );

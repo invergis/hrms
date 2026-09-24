@@ -3,6 +3,8 @@
  * Work culture — how the team actually operates, and the way into careers.
  *
  * @package Invergis
+ *
+ * @var array $args link (whether to show the "See open positions" link).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,6 +17,10 @@ if ( ! $invergis_culture ) {
 
 $invergis_careers = get_page_by_path( 'careers' );
 $invergis_url     = $invergis_careers ? get_permalink( $invergis_careers ) : (string) get_post_type_archive_link( 'job' );
+
+// On its own page the hero already carries this link, a few hundred pixels
+// above; saying it twice in one screen is noise, not emphasis.
+$invergis_show_link = isset( $args['link'] ) ? (bool) $args['link'] : true;
 ?>
 <section class="section section--muted section--culture" id="culture">
 	<div class="container">
@@ -24,8 +30,8 @@ $invergis_url     = $invergis_careers ? get_permalink( $invergis_careers ) : (st
 				'eyebrow'     => __( 'Work Culture', 'invergis' ),
 				'heading'     => invergis_mod( 'about_culture_heading' ),
 				'text'        => __( 'We are a consultancy, so the work is demanding by nature. What we control is whether it is also sustainable, well-argued and worth doing.', 'invergis' ),
-				'layout'      => 'split',
-				'link_label'  => __( 'See open positions', 'invergis' ),
+				'layout'      => $invergis_show_link ? 'split' : '',
+				'link_label'  => $invergis_show_link ? __( 'See open positions', 'invergis' ) : '',
 				'link_url'    => $invergis_url ? $invergis_url : home_url( '/careers/' ),
 				// `outline` is the dark-section pill — white on white here. The
 				// light-background equivalent is `secondary`.

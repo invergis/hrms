@@ -25,6 +25,8 @@ function invergis_needs_sections() {
 		|| is_page_template(
 			array(
 				'page-templates/template-about.php',
+				'page-templates/template-approach.php',
+				'page-templates/template-culture.php',
 				'page-templates/template-contact.php',
 				'page-templates/template-careers.php',
 				'page-templates/template-full.php',

@@ -3,9 +3,10 @@
  * Template Name: About
  * Template Post Type: page
  *
- * The About page: who we are, where we are going, what we are held to, and
- * how the team works. Each section is its own part so a client can reorder or
- * drop one without touching the others.
+ * The About page: who we are, where we are going, and what we are held to.
+ * How we work is two pages of its own under Who We Are, linked from here.
+ * Each section is its own part so a client can reorder or drop one without
+ * touching the others.
  *
  * @package Invergis
  */
@@ -40,8 +41,11 @@ while ( have_posts() ) :
 	get_template_part( 'template-parts/about/story' );
 	get_template_part( 'template-parts/about/vision-mission' );
 	get_template_part( 'template-parts/about/values' );
-	get_template_part( 'template-parts/about/approach' );
-	get_template_part( 'template-parts/about/culture' );
+
+	// Our Approach and Work Culture are pages of their own under Who We Are;
+	// this points at them rather than repeating them.
+	get_template_part( 'template-parts/about/more' );
+
 	get_template_part( 'template-parts/home/industries' );
 
 	get_template_part(

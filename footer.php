@@ -97,10 +97,20 @@ $invergis_copyright = str_replace(
 					array(
 						'title'    => __( 'Company', 'invergis' ),
 						'location' => 'footer_company',
-						'fallback' => array(
-							array( 'label' => __( 'About Us', 'invergis' ), 'url' => home_url( '/about/' ) ),
-							array( 'label' => __( 'Careers', 'invergis' ), 'url' => get_post_type_archive_link( 'job' ) ),
-							array( 'label' => __( 'Contact Us', 'invergis' ), 'url' => invergis_cta_url() ),
+						'fallback' => array_values(
+							array_filter(
+								array(
+									array( 'label' => __( 'About Us', 'invergis' ), 'url' => home_url( '/about/' ) ),
+									array( 'label' => __( 'Our Approach', 'invergis' ), 'url' => invergis_about_subpage_url( 'our-approach' ) ),
+									array( 'label' => __( 'Work Culture', 'invergis' ), 'url' => invergis_about_subpage_url( 'work-culture' ) ),
+									array( 'label' => __( 'Careers', 'invergis' ), 'url' => get_post_type_archive_link( 'job' ) ),
+									array( 'label' => __( 'Contact Us', 'invergis' ), 'url' => invergis_cta_url() ),
+								),
+								// A page that does not exist gets no dead link.
+								static function ( $invergis_link ) {
+									return ! empty( $invergis_link['url'] );
+								}
+							)
 						),
 					)
 				);
