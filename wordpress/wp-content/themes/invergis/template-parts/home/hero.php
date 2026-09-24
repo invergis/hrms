@@ -35,19 +35,27 @@ $invergis_eyebrow    = invergis_mod( 'hero_eyebrow', __( 'Enterprise Technology 
 				?>
 			</div>
 
-			<ul class="hero__pillars">
-				<?php
-				$invergis_pillars = array_slice( invergis_get_services(), 0, 4 );
-				foreach ( $invergis_pillars as $invergis_pillar ) :
-					?>
-					<li>
-						<a href="<?php echo esc_url( $invergis_pillar['url'] ); ?>">
-							<?php invergis_icon( $invergis_pillar['icon'], array( 'size' => 18 ) ); ?>
-							<span><?php echo esc_html( $invergis_pillar['menu_title'] ); ?></span>
-						</a>
-					</li>
-				<?php endforeach; ?>
-			</ul>
+			<?php
+			// The row of service links under the buttons. Off by default: the
+			// nav already reaches every service, and the hero reads harder with
+			// a second set of links competing with its own calls to action.
+			$invergis_pillars = invergis_mod( 'show_hero_pillars' )
+				? array_slice( invergis_get_services(), 0, 4 )
+				: array();
+
+			if ( $invergis_pillars ) :
+				?>
+				<ul class="hero__pillars">
+					<?php foreach ( $invergis_pillars as $invergis_pillar ) : ?>
+						<li>
+							<a href="<?php echo esc_url( $invergis_pillar['url'] ); ?>">
+								<?php invergis_icon( $invergis_pillar['icon'], array( 'size' => 18 ) ); ?>
+								<span><?php echo esc_html( $invergis_pillar['menu_title'] ); ?></span>
+							</a>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
 		</div>
 
 		<div class="hero__visual" aria-hidden="true">

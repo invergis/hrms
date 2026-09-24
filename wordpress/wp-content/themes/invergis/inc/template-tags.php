@@ -84,6 +84,7 @@ function invergis_setting_defaults() {
 
 		// Which homepage sections are on. The Customizer checkboxes and the
 		// front page both read these, so the box and the page agree.
+		'show_hero_pillars'    => false,
 		'show_capabilities'    => false,
 		'show_intro'           => true,
 		'show_services'        => true,
