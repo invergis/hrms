@@ -85,8 +85,8 @@ add_action( 'elementor/widgets/register', 'invergis_register_elementor_widgets' 
  * preview exactly as they render.
  */
 function invergis_elementor_editor_styles() {
-	wp_enqueue_style( 'invergis-main', INVERGIS_URI . 'assets/css/main.css', array(), INVERGIS_VERSION );
-	wp_enqueue_style( 'invergis-sections', INVERGIS_URI . 'assets/css/sections.css', array( 'invergis-main' ), INVERGIS_VERSION );
+	wp_enqueue_style( 'invergis-main', INVERGIS_URI . 'assets/css/main.css', array(), invergis_asset_version( 'assets/css/main.css' ) );
+	wp_enqueue_style( 'invergis-sections', INVERGIS_URI . 'assets/css/sections.css', array( 'invergis-main' ), invergis_asset_version( 'assets/css/sections.css' ) );
 }
 add_action( 'elementor/editor/after_enqueue_styles', 'invergis_elementor_editor_styles' );
 add_action( 'elementor/preview/enqueue_styles', 'invergis_elementor_editor_styles' );

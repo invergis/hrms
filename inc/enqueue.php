@@ -13,6 +13,36 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * The cache-busting version for one of the theme's own files.
+ *
+ * The theme version alone is not enough: it changes when a release is cut,
+ * while a stylesheet changes whenever it is edited. Keying on the file's own
+ * modification time means a browser, a page cache or a CDN that is holding the
+ * previous file is handed a new URL the moment the file differs — which is the
+ * difference between a design change appearing and a visitor seeing new markup
+ * styled by old CSS.
+ *
+ * Falls back to the theme version if the file cannot be stat'ed.
+ *
+ * @param string $path Path relative to the theme root, e.g. `assets/css/main.css`.
+ * @return string
+ */
+function invergis_asset_version( $path ) {
+	static $versions = array();
+
+	if ( isset( $versions[ $path ] ) ) {
+		return $versions[ $path ];
+	}
+
+	$file = INVERGIS_DIR . ltrim( $path, '/' );
+	$time = is_readable( $file ) ? filemtime( $file ) : false;
+
+	$versions[ $path ] = $time ? INVERGIS_VERSION . '.' . $time : INVERGIS_VERSION;
+
+	return $versions[ $path ];
+}
+
+/**
  * Whether the current view renders marketing sections.
  *
  * @return bool
@@ -54,14 +84,14 @@ function invergis_enqueue_assets() {
 		wp_enqueue_style( 'invergis-fonts', $fonts_url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts URLs are versioned upstream.
 	}
 
-	wp_enqueue_style( 'invergis-main', INVERGIS_URI . 'assets/css/main.css', array(), INVERGIS_VERSION );
+	wp_enqueue_style( 'invergis-main', INVERGIS_URI . 'assets/css/main.css', array(), invergis_asset_version( 'assets/css/main.css' ) );
 	wp_add_inline_style( 'invergis-main', invergis_dynamic_css() );
 
 	if ( invergis_needs_sections() ) {
-		wp_enqueue_style( 'invergis-sections', INVERGIS_URI . 'assets/css/sections.css', array( 'invergis-main' ), INVERGIS_VERSION );
+		wp_enqueue_style( 'invergis-sections', INVERGIS_URI . 'assets/css/sections.css', array( 'invergis-main' ), invergis_asset_version( 'assets/css/sections.css' ) );
 	}
 
-	wp_enqueue_script( 'invergis-navigation', INVERGIS_URI . 'assets/js/navigation.js', array(), INVERGIS_VERSION, true );
+	wp_enqueue_script( 'invergis-navigation', INVERGIS_URI . 'assets/js/navigation.js', array(), invergis_asset_version( 'assets/js/navigation.js' ), true );
 	wp_script_add_data( 'invergis-navigation', 'defer', true );
 
 	wp_localize_script(
@@ -75,27 +105,27 @@ function invergis_enqueue_assets() {
 	);
 
 	if ( invergis_needs_sections() || is_page() ) {
-		wp_enqueue_script( 'invergis-reveal', INVERGIS_URI . 'assets/js/reveal.js', array(), INVERGIS_VERSION, true );
+		wp_enqueue_script( 'invergis-reveal', INVERGIS_URI . 'assets/js/reveal.js', array(), invergis_asset_version( 'assets/js/reveal.js' ), true );
 		wp_script_add_data( 'invergis-reveal', 'defer', true );
 	}
 
 	// The mega menus are in the header, so they are on every page the header is.
-	wp_enqueue_script( 'invergis-mega', INVERGIS_URI . 'assets/js/mega.js', array(), INVERGIS_VERSION, true );
+	wp_enqueue_script( 'invergis-mega', INVERGIS_URI . 'assets/js/mega.js', array(), invergis_asset_version( 'assets/js/mega.js' ), true );
 	wp_script_add_data( 'invergis-mega', 'defer', true );
 
 	// Registered, not enqueued: the Our Approach section asks for it when it
 	// renders, because an Elementor widget can place that section on any page.
-	wp_register_script( 'invergis-approach', INVERGIS_URI . 'assets/js/approach.js', array(), INVERGIS_VERSION, true );
+	wp_register_script( 'invergis-approach', INVERGIS_URI . 'assets/js/approach.js', array(), invergis_asset_version( 'assets/js/approach.js' ), true );
 	wp_script_add_data( 'invergis-approach', 'defer', true );
 
 	// The explorer is the only thing that needs it, and it lives on one view.
 	if ( is_post_type_archive( 'service' ) ) {
-		wp_enqueue_script( 'invergis-tabs', INVERGIS_URI . 'assets/js/tabs.js', array(), INVERGIS_VERSION, true );
+		wp_enqueue_script( 'invergis-tabs', INVERGIS_URI . 'assets/js/tabs.js', array(), invergis_asset_version( 'assets/js/tabs.js' ), true );
 		wp_script_add_data( 'invergis-tabs', 'defer', true );
 	}
 
 	if ( invergis_page_has_form() ) {
-		wp_enqueue_script( 'invergis-form', INVERGIS_URI . 'assets/js/form.js', array(), INVERGIS_VERSION, true );
+		wp_enqueue_script( 'invergis-form', INVERGIS_URI . 'assets/js/form.js', array(), invergis_asset_version( 'assets/js/form.js' ), true );
 		wp_script_add_data( 'invergis-form', 'defer', true );
 
 		wp_localize_script(

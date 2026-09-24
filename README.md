@@ -8,6 +8,18 @@ editor chooses to use it.
 
 ---
 
+## Upgrading
+
+Upload the new version over the old one (Appearance → Themes → Add New → Upload
+Theme) and load any wp-admin page once. Migrations run there, each gated so it
+happens once and changes nothing on a site that has already had it.
+
+Assets are versioned by file modification time, so nothing needs a cache purge
+for the new CSS to take effect. If the site sits behind a page cache or CDN that
+strips query strings, clear it after upgrading.
+
+---
+
 ## Installation
 
 1. Copy `wp-content/themes/invergis/` into your WordPress installation.
@@ -533,6 +545,10 @@ own layout for that template.
 - Every script is deferred. Only navigation and the mega-menu rail load on
   every page; the form, the reveal observer, the services explorer and the Our
   Approach index each load only where they are used.
+- Stylesheets and scripts are versioned by their own modification time, not by
+  the theme version, so a browser, page cache or CDN holding the previous file
+  is handed a new URL the moment the file changes. Without that, new markup can
+  arrive styled by old CSS after an upgrade.
 - Icons are emitted once as an SVG sprite and referenced by `<use>`.
 - Google Fonts are preconnected and `display=swap`; choosing the system stack in
   the Customizer removes the request entirely.

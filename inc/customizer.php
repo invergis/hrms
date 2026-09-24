@@ -616,7 +616,7 @@ function invergis_customize_preview_js() {
 		'invergis-customizer',
 		INVERGIS_URI . 'assets/js/customizer.js',
 		array( 'customize-preview' ),
-		INVERGIS_VERSION,
+		invergis_asset_version( 'assets/js/customizer.js' ),
 		true
 	);
 }
