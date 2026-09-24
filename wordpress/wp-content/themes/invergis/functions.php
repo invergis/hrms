@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'INVERGIS_VERSION', '1.0.0' );
+define( 'INVERGIS_VERSION', '1.1.0' );
 define( 'INVERGIS_DIR', trailingslashit( get_template_directory() ) );
 define( 'INVERGIS_URI', trailingslashit( get_template_directory_uri() ) );
 
