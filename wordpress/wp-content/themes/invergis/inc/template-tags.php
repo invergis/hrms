@@ -394,6 +394,37 @@ function invergis_breadcrumbs() {
 }
 
 /**
+ * The URL of one of the pages that sit under Who We Are.
+ *
+ * Looks for the page as a child of About first, then at the site root, so a
+ * client who moves it out of the hierarchy does not break the links to it.
+ * Returns an empty string when the page is missing or unpublished, which is
+ * how the sections that link to it know to say nothing.
+ *
+ * @param string $slug Page slug, e.g. `our-approach`.
+ * @return string
+ */
+function invergis_about_subpage_url( $slug ) {
+	$slug = sanitize_title( $slug );
+
+	if ( ! $slug ) {
+		return '';
+	}
+
+	$page = get_page_by_path( 'about/' . $slug );
+
+	if ( ! $page ) {
+		$page = get_page_by_path( $slug );
+	}
+
+	if ( ! $page || 'publish' !== $page->post_status ) {
+		return '';
+	}
+
+	return (string) get_permalink( $page );
+}
+
+/**
  * Build the breadcrumb trail for the current view.
  *
  * @return array<int,array{label:string,url:string}>
