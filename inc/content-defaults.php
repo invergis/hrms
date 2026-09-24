@@ -514,38 +514,89 @@ function invergis_default_industries() {
 }
 
 /**
- * The five-stage delivery approach shown on the homepage and service pages.
+ * The five-stage delivery approach.
  *
- * @return array<int,array<string,string>>
+ * One source for three renderings: the compact timeline on the homepage and
+ * service pages reads `number`, `title` and `text`; the About page's Our
+ * Approach section also reads `marker`, `lead` and `outputs`, so a phase is
+ * edited once and both stay in step.
+ *
+ * `outputs` is what the client is actually left holding at the end of a phase.
+ * It is deliberately concrete — a phase nobody can name the output of is a
+ * phase that cannot be held to anything.
+ *
+ * @return array<int,array<string,mixed>>
  */
 function invergis_default_approach() {
-	return array(
+	$approach = array(
 		array(
-			'number' => '01',
-			'title'  => __( 'Discover', 'invergis' ),
-			'text'   => __( 'We assess the estate, the economics and the constraints that are real, then agree the outcomes success will be measured against.', 'invergis' ),
+			'number'  => '01',
+			'title'   => __( 'Discover', 'invergis' ),
+			'marker'  => __( 'Weeks 1–3', 'invergis' ),
+			'text'    => __( 'We assess the estate, the economics and the constraints that are real, then agree the outcomes success will be measured against.', 'invergis' ),
+			'lead'    => __( 'We start with the estate as it runs, not as the documentation describes it: what is actually deployed, what it costs to keep alive, and which constraints are genuine rather than habit. Then we agree — in writing, in numbers — what this work has to be worth.', 'invergis' ),
+			'outputs' => array(
+				__( 'A mapped estate with its real dependencies and risks', 'invergis' ),
+				__( 'The current run cost, measured rather than estimated', 'invergis' ),
+				__( 'Named outcomes and the figures they will be judged on', 'invergis' ),
+			),
 		),
 		array(
-			'number' => '02',
-			'title'  => __( 'Strategize', 'invergis' ),
-			'text'   => __( 'Architecture, sequencing and a business case sized to your capacity — a plan the delivery team can commit to.', 'invergis' ),
+			'number'  => '02',
+			'title'   => __( 'Strategize', 'invergis' ),
+			'marker'  => __( 'Weeks 3–6', 'invergis' ),
+			'text'    => __( 'Architecture, sequencing and a business case sized to your capacity — a plan the delivery team can commit to.', 'invergis' ),
+			'lead'    => __( 'A target architecture is only useful with a credible route to it. We sequence the work so the early increments fund and de-risk the later ones, and we size the plan against the change your organization can absorb — not against the change a slide can describe.', 'invergis' ),
+			'outputs' => array(
+				__( 'A target architecture and the sequence that reaches it', 'invergis' ),
+				__( 'A business case sized to your capacity to absorb change', 'invergis' ),
+				__( 'A delivery plan the engineers who will build it have agreed to', 'invergis' ),
+			),
 		),
 		array(
-			'number' => '03',
-			'title'  => __( 'Build', 'invergis' ),
-			'text'   => __( 'Short cycles with working software at the end of each, quality engineered in and progress visible throughout.', 'invergis' ),
+			'number'  => '03',
+			'title'   => __( 'Build', 'invergis' ),
+			'marker'  => __( 'Two-week cycles', 'invergis' ),
+			'text'    => __( 'Short cycles with working software at the end of each, quality engineered in and progress visible throughout.', 'invergis' ),
+			'lead'    => __( 'Every cycle ends with something that runs. Tests, pipelines and observability are part of the increment rather than a phase that gets cut when the date tightens, and your team sees the same board we do — so progress is something you can check, not something you are told.', 'invergis' ),
+			'outputs' => array(
+				__( 'Working software at the end of every cycle', 'invergis' ),
+				__( 'Tests, pipelines and observability built in, not retrofitted', 'invergis' ),
+				__( 'Progress against the agreed outcomes, visible on your side', 'invergis' ),
+			),
 		),
 		array(
-			'number' => '04',
-			'title'  => __( 'Transform', 'invergis' ),
-			'text'   => __( 'Rollout, migration and enablement so the change is adopted by the people whose work it alters.', 'invergis' ),
+			'number'  => '04',
+			'title'   => __( 'Transform', 'invergis' ),
+			'marker'  => __( 'Rollout window', 'invergis' ),
+			'text'    => __( 'Rollout, migration and enablement so the change is adopted by the people whose work it alters.', 'invergis' ),
+			'lead'    => __( 'Go-live is the point most risk actually arrives. We rehearse the migration, test the way back as carefully as the way forward, and train the people whose day the system changes — because a platform nobody has adopted has not delivered anything yet.', 'invergis' ),
+			'outputs' => array(
+				__( 'A rehearsed migration with a rollback that has been tested', 'invergis' ),
+				__( 'Your people trained on the work as it now is', 'invergis' ),
+				__( 'Run-books and ownership handed to the team that keeps it running', 'invergis' ),
+			),
 		),
 		array(
-			'number' => '05',
-			'title'  => __( 'Optimize', 'invergis' ),
-			'text'   => __( 'Measure against the outcomes agreed at the start, then tune cost, performance and capability on a continuing cycle.', 'invergis' ),
+			'number'  => '05',
+			'title'   => __( 'Optimize', 'invergis' ),
+			'marker'  => __( 'Continuing', 'invergis' ),
+			'text'    => __( 'Measure against the outcomes agreed at the start, then tune cost, performance and capability on a continuing cycle.', 'invergis' ),
+			'lead'    => __( 'We come back to the numbers set in Discover and report against them, including where we fell short. From there it is a standing cycle: tune what costs too much, harden what breaks, and price the next increment honestly enough that you can decline it.', 'invergis' ),
+			'outputs' => array(
+				__( 'Measurement against the outcomes agreed at the start', 'invergis' ),
+				__( 'Cost, performance and reliability tuned on a regular cycle', 'invergis' ),
+				__( 'A priced roadmap for the next increment', 'invergis' ),
+			),
 		),
 	);
+
+	/**
+	 * Filter the delivery phases.
+	 *
+	 * @param array $approach Each phase: number, title, marker, text, lead, outputs.
+	 */
+	return apply_filters( 'invergis_default_approach', $approach );
 }
 
 /**

@@ -1313,3 +1313,179 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 	.value-list { grid-template-columns: 1fr; }
 	.stat-band { grid-template-columns: 1fr; gap: 24px; }
 }
+
+/* Our Approach (About) ===================================================== */
+
+.section--our-approach { background: var(--iv-mist); }
+
+.approach-detail {
+	display: grid;
+	grid-template-columns: 250px minmax(0, 1fr);
+	gap: clamp(32px, 4vw, 72px);
+	align-items: start;
+}
+
+/* The index tracks a list that is far taller than the viewport, so it rides
+   along rather than scrolling away at the first phase. */
+.approach-detail__index { position: sticky; top: calc(var(--iv-header-h) + 32px); }
+
+.approach-index { margin: 0; padding: 0; list-style: none; }
+
+.approach-index__item { position: relative; padding-left: 22px; }
+
+/* One continuous rule behind the markers, cut short after the last. */
+.approach-index__item::before {
+	content: "";
+	position: absolute;
+	top: 0; bottom: 0; left: 4px;
+	width: 1px;
+	background: var(--iv-border-strong);
+}
+
+.approach-index__item:first-child::before { top: 11px; }
+.approach-index__item:last-child::before { bottom: auto; height: 11px; }
+
+.approach-index__item::after {
+	content: "";
+	position: absolute;
+	top: 7px; left: 0;
+	width: 9px; height: 9px;
+	border-radius: 50%;
+	background: var(--iv-mist);
+	border: 2px solid var(--iv-border-strong);
+	transition: border-color var(--iv-base) var(--iv-ease), background-color var(--iv-base) var(--iv-ease);
+}
+
+.approach-index__item.is-current::after { border-color: var(--iv-primary); background: var(--iv-primary); }
+
+.approach-index__link {
+	display: block;
+	padding: 0 0 26px;
+	color: var(--iv-muted);
+	text-decoration: none;
+	transition: color var(--iv-base) var(--iv-ease);
+}
+
+.approach-index__item:last-child .approach-index__link { padding-bottom: 0; }
+
+.approach-index__item.is-current .approach-index__link,
+.approach-index__link:hover { color: var(--iv-navy); }
+
+.approach-index__number {
+	display: block;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .12em;
+	color: var(--iv-primary);
+}
+
+.approach-index__title {
+	display: block;
+	margin-top: 2px;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.approach-detail__phases {
+	display: grid;
+	gap: clamp(16px, 1.6vw, 24px);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.approach-phase {
+	padding: clamp(24px, 2.6vw, 40px);
+	background: var(--iv-white);
+	border: 1px solid var(--iv-border);
+	border-radius: var(--iv-radius-lg);
+	box-shadow: var(--iv-shadow-sm);
+	/* The index links here; clear the fixed header before the heading. */
+	scroll-margin-top: calc(var(--iv-header-h) + 24px);
+}
+
+.approach-phase__head {
+	display: flex;
+	align-items: baseline;
+	gap: clamp(16px, 1.8vw, 28px);
+	padding-bottom: 20px;
+	border-bottom: 1px solid var(--iv-border);
+}
+
+.approach-phase__number {
+	flex: none;
+	color: var(--iv-primary);
+	font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+.approach-phase__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+
+.approach-phase__title {
+	margin: 0;
+	color: var(--iv-navy);
+	font-size: var(--iv-fs-h3);
+	letter-spacing: -0.02em;
+}
+
+.approach-phase__marker {
+	margin: 0;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--iv-primary-light);
+	color: var(--iv-primary-dark);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: .04em;
+	white-space: nowrap;
+}
+
+.approach-phase__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: clamp(20px, 2.4vw, 40px);
+	padding-top: 20px;
+}
+
+.approach-phase__lead { margin: 0; color: var(--iv-slate); font-size: var(--iv-fs-body); line-height: 1.75; }
+
+.approach-phase__outputs-label {
+	margin: 0 0 12px;
+	color: var(--iv-muted);
+	font-size: var(--iv-fs-eyebrow);
+	font-weight: 600;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+}
+
+.approach-phase__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+
+.approach-phase__output {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 10px;
+	color: var(--iv-slate);
+	font-size: 0.9375rem;
+	line-height: 1.6;
+}
+
+.approach-phase__mark { display: inline-flex; margin-top: 2px; color: var(--iv-primary); }
+
+@media (max-width: 1024px) {
+	/* The index costs a column the phases need more than the orientation is
+	   worth; the phases carry their own numbers anyway. */
+	.approach-detail { grid-template-columns: 1fr; }
+	.approach-detail__index { display: none; }
+}
+
+@media (max-width: 768px) {
+	.approach-phase__body { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+	.approach-phase__head { flex-direction: column; align-items: flex-start; gap: 10px; }
+}

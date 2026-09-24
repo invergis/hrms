@@ -30,7 +30,10 @@ function invergis_needs_sections() {
 				'page-templates/template-full.php',
 			)
 		)
-		|| is_404();
+		|| is_404()
+		// A page built in Elementor can carry any of the theme's section
+		// widgets, whatever template it is on.
+		|| ( is_singular() && invergis_page_built_with_elementor( get_queried_object_id() ) );
 
 	/**
 	 * Filter whether the section stylesheet loads for the current view.
@@ -73,6 +76,11 @@ function invergis_enqueue_assets() {
 		wp_enqueue_script( 'invergis-reveal', INVERGIS_URI . 'assets/js/reveal.js', array(), INVERGIS_VERSION, true );
 		wp_script_add_data( 'invergis-reveal', 'defer', true );
 	}
+
+	// Registered, not enqueued: the Our Approach section asks for it when it
+	// renders, because an Elementor widget can place that section on any page.
+	wp_register_script( 'invergis-approach', INVERGIS_URI . 'assets/js/approach.js', array(), INVERGIS_VERSION, true );
+	wp_script_add_data( 'invergis-approach', 'defer', true );
 
 	// The explorer is the only thing that needs it, and it lives on one view.
 	if ( is_post_type_archive( 'service' ) ) {

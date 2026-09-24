@@ -40,7 +40,7 @@ while ( have_posts() ) :
 	get_template_part( 'template-parts/about/story' );
 	get_template_part( 'template-parts/about/vision-mission' );
 	get_template_part( 'template-parts/about/values' );
-	get_template_part( 'template-parts/home/approach' );
+	get_template_part( 'template-parts/about/approach' );
 	get_template_part( 'template-parts/about/culture' );
 	get_template_part( 'template-parts/home/industries' );
 

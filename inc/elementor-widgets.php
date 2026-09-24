@@ -600,6 +600,51 @@ class Invergis_Widget_Approach extends Invergis_Elementor_Widget_Base {
 }
 
 /**
+ * Our Approach — the same five phases, opened up.
+ *
+ * Separate from the timeline widget rather than an option on it, because the
+ * two answer different questions and a page wants one or the other, not a
+ * toggle between them.
+ */
+class Invergis_Widget_Approach_Detail extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-approach-detail';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Our Approach (detailed)', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-bullet-list';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type' => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'  => esc_html__( 'The five delivery phases in full: what happens in each and what the client is left with. The same phases as the Approach Timeline, so editing one updates both.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/about/approach' );
+	}
+}
+
+/**
  * Inquiry form.
  */
 class Invergis_Widget_Form extends Invergis_Elementor_Widget_Base {
@@ -674,6 +719,7 @@ function invergis_elementor_widget_classes() {
 		'Invergis_Widget_Insights',
 		'Invergis_Widget_Jobs',
 		'Invergis_Widget_Approach',
+		'Invergis_Widget_Approach_Detail',
 		'Invergis_Widget_Cta',
 		'Invergis_Widget_Form',
 	);

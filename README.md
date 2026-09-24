@@ -310,10 +310,41 @@ reordered or dropped without touching the others:
 | **About Us** | Who we are, in three paragraphs, set against its heading — plus the figures that make it concrete, and the page's own editor content |
 | **Our Vision / Our Mission** | One dark section, two panels: they only mean anything as a pair, so they share a row and a rule rather than being two sections |
 | **Our Core Values** | Six numbered commitments, each with an icon and a paragraph |
-| **Our Approach** | The same five-step timeline the homepage uses |
+| **Our Approach** | The five delivery phases in full — see below |
 | **Work Culture** | Six pillars of how the team operates, with a link through to open positions |
 
 The page then closes with the industries grid and a call to action.
+
+### Our Approach
+
+`template-parts/about/approach.php`, at `/about/#our-approach`.
+
+The homepage and service pages carry a compact timeline that answers *what are
+the stages*. The About page answers the question a buyer actually has: what
+happens inside each stage, and what am I holding at the end of it. So each of
+the five phases gets its own card with
+
+- the phase number and how long it typically runs,
+- a paragraph on what the phase actually involves, and
+- **what you leave the phase with** — three concrete outputs, because a phase
+  nobody can name the output of is a phase that cannot be held to anything.
+
+An index runs alongside on desktop, sticky, so the shape of the whole stays
+visible while reading one part of it. It marks the phase you are reading:
+`assets/js/approach.js` tracks the last phase whose card has crossed a reading
+line below the header. The index is decorative — it repeats headings that
+follow it, so it is `aria-hidden` and its links are out of the tab order.
+Below 1024px it steps aside and the phases take the full width.
+
+Nothing here is hidden to begin with, so without JavaScript every phase is
+still on the page and the index links still jump to them; only the marker stops
+moving.
+
+**Editing it.** Both renderings read one list — `invergis_default_approach()`
+in `inc/content-defaults.php`, filtered by `invergis_default_approach` — so a
+phase is edited once and the timeline and the detailed section stay in step.
+The timeline reads `number`, `title` and `text`; this section also reads
+`marker`, `lead` and `outputs`. The heading is in Customize → About Page.
 
 **What an editor can change.** The three section headings are in Customize →
 About Page. Anything typed into the page itself renders inside the *About Us*
@@ -415,7 +446,7 @@ Elementor.
 
 Search for **Invergis** in the Elementor panel. The category holds Enterprise
 Hero, Service Cards, Industry Cards, Insight Cards, Job Cards, Approach
-Timeline, CTA Band and Inquiry Form. Each one renders the very same template
+Timeline, Our Approach (detailed), CTA Band and Inquiry Form. Each one renders the very same template
 part the PHP templates use, reading the same services and industries you edit in
 wp-admin — so a section dropped into Elementor looks identical to one the theme
 rendered, and updating a service updates both.
