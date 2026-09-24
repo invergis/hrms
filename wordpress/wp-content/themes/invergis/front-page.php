@@ -29,45 +29,45 @@ if ( $invergis_builder_owned ) {
 } else {
 	get_template_part( 'template-parts/home/hero' );
 
-	if ( invergis_mod( 'show_capabilities', true ) ) {
+	if ( invergis_mod( 'show_capabilities' ) ) {
 		get_template_part( 'template-parts/home/capabilities-strip' );
 	}
 
-	if ( invergis_mod( 'show_intro', true ) ) {
+	if ( invergis_mod( 'show_intro' ) ) {
 		get_template_part( 'template-parts/home/intro' );
 	}
 
-	if ( invergis_mod( 'show_services', true ) ) {
+	if ( invergis_mod( 'show_services' ) ) {
 		get_template_part( 'template-parts/home/services' );
 	}
 
-	if ( invergis_mod( 'show_ai', true ) ) {
+	if ( invergis_mod( 'show_ai' ) ) {
 		get_template_part( 'template-parts/home/ai' );
 	}
 
-	if ( invergis_mod( 'show_why', true ) ) {
+	if ( invergis_mod( 'show_why' ) ) {
 		get_template_part( 'template-parts/home/why' );
 	}
 
-	if ( invergis_mod( 'show_digital', true ) ) {
+	if ( invergis_mod( 'show_digital' ) ) {
 		get_template_part( 'template-parts/home/capabilities' );
 	}
 
-	if ( invergis_mod( 'show_industries', true ) ) {
+	if ( invergis_mod( 'show_industries' ) ) {
 		get_template_part( 'template-parts/home/industries' );
 	}
 
-	if ( invergis_mod( 'show_approach', true ) ) {
+	if ( invergis_mod( 'show_approach' ) ) {
 		get_template_part( 'template-parts/home/approach' );
 	}
 
-	if ( invergis_mod( 'show_insights', true ) ) {
+	if ( invergis_mod( 'show_insights' ) ) {
 		get_template_part( 'template-parts/home/insights' );
 	}
 
 	get_template_part( 'template-parts/home/cta' );
 
-	if ( invergis_mod( 'show_contact', true ) ) {
+	if ( invergis_mod( 'show_contact' ) ) {
 		get_template_part( 'template-parts/home/contact' );
 	}
 }

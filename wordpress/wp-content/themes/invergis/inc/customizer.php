@@ -481,12 +481,13 @@ function invergis_customize_register( $wp_customize ) {
 		'insights'     => __( 'Insights', 'invergis' ),
 		'contact'      => __( 'Contact form', 'invergis' ),
 	) as $id => $label ) {
+		// No explicit default: an explicit one would bypass the shared map and
+		// let the checkbox disagree with what the front page actually renders.
 		invergis_add_control( $wp_customize, 'show_' . $id, array(
 			'section' => 'invergis_home',
 			'type'    => 'checkbox',
 			/* translators: %s: homepage section name. */
 			'label'   => sprintf( __( 'Show: %s', 'invergis' ), $label ),
-			'default' => true,
 		) );
 	}
 
