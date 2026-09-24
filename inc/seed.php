@@ -125,9 +125,33 @@ function invergis_run_migrations() {
 	// and put in the navigation.
 	invergis_add_about_subpages();
 
+	// The capabilities strip under the hero is off by default now. A site that
+	// stored the old default would otherwise keep showing it.
+	invergis_retire_capabilities_strip();
+
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Turn off the capabilities strip on a site that stored the old default.
+ *
+ * The strip under the hero used to be on out of the box. The theme now ships
+ * with it off, but a site whose Customizer has a stored value for it would
+ * keep the old one — so the stored value is cleared and the new default
+ * applies.
+ *
+ * Runs once and records that it has, so an administrator who switches the
+ * strip back on keeps it.
+ */
+function invergis_retire_capabilities_strip() {
+	if ( get_option( 'invergis_capabilities_strip_retired' ) ) {
+		return;
+	}
+
+	remove_theme_mod( 'invergis_show_capabilities' );
+	update_option( 'invergis_capabilities_strip_retired', INVERGIS_VERSION );
+}
 
 /**
  * Create the pages that now sit under Who We Are, and link them from the menu.

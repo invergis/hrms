@@ -82,6 +82,19 @@ function invergis_setting_defaults() {
 		'cta_heading'          => __( 'Ready to Move Your Technology Forward?', 'invergis' ),
 		'cta_text'             => __( 'Tell us where you are and where you need to get to. We will bring the architecture, the engineering and the delivery discipline.', 'invergis' ),
 
+		// Which homepage sections are on. The Customizer checkboxes and the
+		// front page both read these, so the box and the page agree.
+		'show_capabilities'    => false,
+		'show_intro'           => true,
+		'show_services'        => true,
+		'show_ai'              => true,
+		'show_why'             => true,
+		'show_digital'         => true,
+		'show_industries'      => true,
+		'show_approach'        => true,
+		'show_insights'        => true,
+		'show_contact'         => true,
+
 		// Form and footer.
 		'form_success'         => __( 'Thank you — your inquiry has reached our team. A consultant will respond within one business day.', 'invergis' ),
 		'footer_copyright'     => __( '© %year% %company%. All Rights Reserved.', 'invergis' ),

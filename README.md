@@ -47,11 +47,16 @@ Everything below is editable from wp-admin.
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
 | Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
-| Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each of the ten sections |
-| About Page | The "About Us", "Our Core Values" and "Work Culture" headings |
+| Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each of the ten sections. The technology capabilities strip under the hero ships switched **off**; tick *Show: Technology capabilities strip* to bring it back |
+| About Page | The "About Us", "Our Core Values", "Our Approach" and "Work Culture" headings |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
 | SEO & Sharing | Theme SEO on/off, default sharing image, X handle |
+
+Every default in that panel — including each homepage switch — comes from one
+map, `invergis_setting_defaults()`, which the templates read too. A control
+that states its own default would let the box and the page disagree, so none
+of them does.
 
 **Appearance → Site Identity** — logo, site title, favicon (site icon).
 
