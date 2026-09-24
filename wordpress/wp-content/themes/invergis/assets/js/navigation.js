@@ -74,6 +74,10 @@
 		}
 	}
 
+	// Set while Escape hands focus back to the trigger. That focus move would
+	// otherwise reach `focusin` below and reopen the panel Escape just closed.
+	var restoringFocus = false;
+
 	function closeItem( item, suppressHover ) {
 		item.classList.remove( 'is-open' );
 
@@ -93,6 +97,19 @@
 		var toggle = item.querySelector( ':scope > .nav__toggle' );
 
 		if ( toggle ) {
+			// Pressing the toggle focuses it, and `focusin` below opens the
+			// panel before the click is delivered — so a click that reads the
+			// class would always find the panel open and close what it just
+			// opened. The state from before the press is what the click has to
+			// act on: captured at pointerdown for a press, and for a keyboard
+			// activation (detail 0) the class is right, because focus moved
+			// there in a separate step.
+			var openBeforePress = false;
+
+			toggle.addEventListener( 'pointerdown', function () {
+				openBeforePress = item.classList.contains( 'is-open' );
+			} );
+
 			toggle.addEventListener( 'click', function ( event ) {
 				event.preventDefault();
 
@@ -100,7 +117,11 @@
 					return;
 				}
 
-				if ( item.classList.contains( 'is-open' ) ) {
+				var wasOpen = ( 0 === event.detail )
+					? item.classList.contains( 'is-open' )
+					: openBeforePress;
+
+				if ( wasOpen ) {
 					closeItem( item, true );
 				} else {
 					openItem( item );
@@ -120,7 +141,7 @@
 		} );
 
 		item.addEventListener( 'focusin', function () {
-			if ( isDesktop() ) {
+			if ( isDesktop() && ! restoringFocus ) {
 				openItem( item );
 			}
 		} );
@@ -297,7 +318,11 @@
 
 			var link = openParent.querySelector( '.nav__link' );
 			if ( link && openParent.contains( document.activeElement ) ) {
+				// focus() dispatches focusin synchronously, so the flag only
+				// has to hold across this one call.
+				restoringFocus = true;
 				link.focus();
+				restoringFocus = false;
 			}
 
 			return;

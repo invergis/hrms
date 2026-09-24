@@ -95,47 +95,57 @@ tick **CSS Classes**, and add `mega-menu` (services) or `mega-menu-industries`
 to the item. An item pointing at the services archive opens the services panel
 automatically.
 
-**How many records each menu carries.** The panel is three columns, so a count
-that does not divide by three leaves one short. Customize → Mega Menus →
-*Services shown in the menu* sets the number — **9 by default**, which fills the
-columns evenly and leaves the tenth service to the "Explore all services" link.
-Set it to 0 to show every record; Industries has the same control, set to 0.
+**How many records each menu carries.** Customize → Mega Menus → *Services
+shown in the menu* sets the number — **9 by default**, leaving the tenth service
+to the "Explore all services" link at the foot of the rail. Set it to 0 to show
+every record; Industries has the same control, set to 0.
 
 A record the menu leaves out is not hidden from the site: it keeps its page, its
 card on the archive the CTA points at, its place in the footer, in search and in
 the sitemap. The limit applies to the drawer as well as the panel, so the
 navigation carries the same list at every breakpoint.
 
-**Layout** — an intro rail, three columns of rows and a promo card:
+**Layout** — a rail, a detail panel and a promo card:
 
-- **Left rail** — a tinted panel carrying an eyebrow, a heading, a line of
-  context, a short brand-coloured rule and an outlined pill CTA ("Explore all
-  services" / "Explore all industries"). It is outlined rather than filled
-  because the rail is already tinted, and a solid pill on top of it would
-  compete with the rows.
-- **Centre** — every record the menu carries, at once, as a row: a tinted icon
-  tile, the record's name with an arrow set against the right edge of its line,
-  and a summary clamped to four lines. Hairlines divide the three columns and separate the
-  rows inside each. The whole row is the link, and the panel never scrolls at
-  any desktop width.
+- **Left rail** — every record the menu carries, as a row: its icon, its name
+  and a chevron. The row you are on is tinted and carries a brand-coloured edge.
+  Below the list, separated by a hairline, is the way to everything:
+  "Explore all services" / "Explore all industries".
+- **Centre** — what the highlighted record actually contains: its icon and name
+  as a link to its page, then its capabilities (services) or solutions
+  (industries) in two columns, each deep-linking to its anchor on that page. A
+  record with nothing itemised yet shows its summary instead of an empty column.
 - **Right** — a promo card: artwork above an eyebrow, heading, line of copy and
   a link, all editable in the Customizer. Set no image and it falls back to a
-  branded panel rather than a hole. It yields its column below 1500px so the
-  rows keep their width.
+  branded panel rather than a hole. It yields its column below 1500px, where the
+  detail's two columns of links also become one.
 
-**Balanced columns.** Even at nine, rows are not all the same height — a long
-name wraps to two lines, a short summary fills fewer — so three-each by count
-still leaves one column trailing the others. `invergis_balanced_columns()`
-partitions the list into three *contiguous* runs that minimise the tallest
-column, weighing each row by its wrapped line count. The columns finish close to
-flush and the menu still reads in the order the records are arranged in — down
-each column, then across.
+**The rail is navigation first.** Every entry is a real link to its record's
+page, so the menu works as navigation before any switching does. The detail
+beside it is a preview of what that page holds: `assets/js/mega.js` swaps it as
+the pointer or the keyboard moves down the rail, and leaving the menu resets it,
+so it opens the same way every time rather than wherever the last visit stopped.
+Only the visible panel's links are in the tab order — the rest carry `hidden`,
+which takes them out of the accessibility tree entirely.
+
+With no scripting the first record's panel stands and the rail still links
+every record, so nothing is unreachable: the capabilities of the others are on
+the pages the rail points at.
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded` and `aria-controls` are maintained by
 `assets/js/navigation.js`. Below 1200px neither mega menu is used: the drawer
 renders the same records as a nested accordion, each expanding to that record's
 capabilities (services) or solutions (industries).
+
+**Two things the trigger used to get wrong**, both from `focusin` opening the
+panel before the event that was meant to control it arrived. Pressing the
+chevron focuses it, which opened the panel, and the click that followed found it
+open and closed it again — so a click did nothing, and left the panel suppressed
+until the pointer moved away. Escape had the mirror problem: it closed the panel
+and handed focus back to the trigger, which reopened it. The click now acts on
+the state from before the press, and the Escape focus hand-back is flagged so it
+does not count as a fresh focus.
 
 ---
 
@@ -520,8 +530,9 @@ own layout for that template.
 - Two stylesheets. `main.css` (design system, header, mega menu, footer, cards)
   loads everywhere; `sections.css` loads only on templates that render marketing
   sections.
-- Three scripts, all deferred, and the form and reveal scripts only load where
-  they are used.
+- Every script is deferred. Only navigation and the mega-menu rail load on
+  every page; the form, the reveal observer, the services explorer and the Our
+  Approach index each load only where they are used.
 - Icons are emitted once as an SVG sprite and referenced by `<use>`.
 - Google Fonts are preconnected and `display=swap`; choosing the system stack in
   the Customizer removes the request entirely.

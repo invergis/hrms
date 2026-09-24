@@ -629,9 +629,9 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 .nav__item--mega.nav__item--suppressed:hover > .mega { opacity: 0; visibility: hidden; }
 
-.mega__panel-shell {
+.mega__shell {
 	display: grid;
-	grid-template-columns: 17% minmax(0, 1fr) 19%;
+	grid-template-columns: 23% minmax(0, 1fr) 22%;
 	max-width: min(1680px, 100%);
 	margin-inline: auto;
 	background: var(--iv-white);
@@ -640,180 +640,171 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	box-shadow: 0 40px 80px -40px rgba(28, 36, 44, .45);
 	overflow: hidden;
 	max-height: min(88vh, 760px);
-	overflow-y: auto;
-	overscroll-behavior: contain;
 }
 
 .mega__col { min-width: 0; }
 
-/* Intro rail */
-.mega__col--intro {
-	position: relative;
+/* The rail: the index of everything the menu covers. */
+.mega__rail {
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
-	/* Less padding on the sides than the top: the rail is narrow, and the call
-	   to action has to hold its label on one line. */
-	padding: clamp(24px, 1.9vw, 34px) clamp(18px, 1.3vw, 24px);
-	background: linear-gradient(170deg, #F6FAFD 0%, #E9F2FA 100%);
-	overflow: hidden;
+	min-width: 0;
+	padding: 22px 0 18px;
+	background: var(--iv-white);
+	border-right: 1px solid var(--iv-border);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
-.mega__intro { position: relative; z-index: 1; }
-
 .mega__eyebrow {
-	margin: 0 0 14px;
-	color: var(--iv-primary);
-	font-size: 0.75rem;
+	margin: 0 0 12px;
+	padding-inline: 22px;
+	color: var(--iv-muted);
+	font-size: var(--iv-fs-eyebrow);
 	font-weight: 600;
-	letter-spacing: .14em;
+	letter-spacing: .12em;
 	text-transform: uppercase;
 }
 
-.mega__heading {
-	margin: 0 0 14px;
-	color: var(--iv-navy);
-	font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
-	font-weight: 700;
-	line-height: 1.18;
-	letter-spacing: -0.03em;
+.mega-rail { margin: 0; padding: 0; list-style: none; }
+.mega-rail__row { display: block; }
+
+.mega-rail__item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	padding: 11px 18px 11px 22px;
+	color: var(--iv-slate);
+	text-decoration: none;
+	border-left: 3px solid transparent;
+	transition: background-color var(--iv-fast) var(--iv-ease), color var(--iv-fast) var(--iv-ease), border-color var(--iv-fast) var(--iv-ease);
 }
 
-.mega__text { margin: 0; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.6; }
-
-/* A short bar sets the copy off from the call to action. */
-.mega__rule {
-	display: block;
-	width: 44px; height: 3px;
-	margin: 20px 0;
-	background: var(--iv-primary);
-	border-radius: 2px;
+/* Active and hover are one state: the rail entry you are on is the one the
+   detail beside it is showing. */
+.mega-rail__item.is-active,
+.mega-rail__item:hover {
+	background: var(--iv-primary-light);
+	border-left-color: var(--iv-primary);
+	color: var(--iv-primary);
 }
 
-/* Outlined rather than solid: the rail is already tinted, and a filled pill on
-   top of it would compete with the rows for attention. The label and its arrow
-   flow as one line box rather than as flex siblings, so a label too long for
-   the rail wraps with the arrow still against its last word instead of being
-   pushed out to the pill's right edge. */
+.mega-rail__item:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: -2px; }
+
+.mega-rail__icon { display: inline-flex; color: var(--iv-primary); }
+
+.mega-rail__title {
+	min-width: 0;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.35;
+	letter-spacing: -0.01em;
+}
+
+.mega-rail__arrow {
+	color: var(--iv-border-strong);
+	transition: color var(--iv-fast) var(--iv-ease), transform var(--iv-fast) var(--iv-ease);
+}
+
+.mega-rail__item.is-active .mega-rail__arrow,
+.mega-rail__item:hover .mega-rail__arrow { color: var(--iv-primary); transform: translateX(2px); }
+
 .mega__explore {
-	display: inline-block;
-	padding: 11px 16px;
-	background: var(--iv-white);
-	border: 1px solid rgba(var(--iv-primary-rgb), .45);
-	border-radius: 100px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	/* Pushed to the foot so it sits below the list however long the list is. */
+	margin: 18px 22px 0;
+	padding-top: 16px;
+	border-top: 1px solid var(--iv-border);
 	color: var(--iv-primary);
 	font-size: 0.8125rem;
 	font-weight: 600;
-	line-height: 1.4;
-	transition: background-color var(--iv-fast) var(--iv-ease), border-color var(--iv-fast) var(--iv-ease), color var(--iv-fast) var(--iv-ease);
 }
 
-.mega__explore:hover { background: var(--iv-primary); border-color: var(--iv-primary); color: var(--iv-white); }
-
-.mega__explore svg {
-	display: inline-block;
-	vertical-align: -3px;
-	margin-left: 8px;
-	transition: transform var(--iv-base) var(--iv-ease);
-}
-
+.mega__explore svg { transition: transform var(--iv-base) var(--iv-ease); }
 .mega__explore:hover svg { transform: translateX(4px); }
 
-.mega__wave { position: absolute; left: 0; right: 0; bottom: -10px; height: 190px; }
-.mega__wave svg { width: 100%; height: 100%; }
-
-/* Three columns of rows */
-.mega__col--list {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	padding: clamp(14px, 1.4vw, 22px) clamp(10px, 1vw, 16px);
+/* The detail: what the highlighted record actually contains. */
+.mega__detail {
+	min-width: 0;
+	padding: 26px clamp(20px, 2vw, 34px) 30px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
-/* Hairlines divide the columns; the last one carries none. */
-.mega__group {
-	display: flex;
-	flex-direction: column;
-	padding-inline: clamp(12px, 1.2vw, 20px);
-	border-right: 1px solid var(--iv-border);
+/* A grid beats `block` here: `[hidden]` from the UA stylesheet is a single
+   `display: none`, and any display we set would outrank it. */
+.mega-detail[hidden] { display: none; }
+
+.mega-detail__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 24px;
+	text-decoration: none;
 }
 
-.mega__group:last-child { border-right: 0; }
-
-/* Rows keep their natural height rather than stretching to fill the column:
-   ten records across three columns leave one column a row longer, and padding
-   that out would give the short columns a visibly looser rhythm than the
-   long one. */
-.mega-item {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	align-content: start;
-	gap: 14px;
-	flex: 0 0 auto;
-	padding: clamp(12px, 1.1vw, 16px) 0;
-	border-bottom: 1px solid var(--iv-border);
-	color: inherit;
-}
-
-.mega__group > .mega-item:last-child { border-bottom: 0; }
-
-.mega-item__icon {
-	display: grid;
-	place-items: center;
-	width: 42px; height: 42px;
+.mega-detail__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 52px; height: 52px;
+	border-radius: 12px;
 	background: var(--iv-primary-light);
-	border-radius: 11px;
 	color: var(--iv-primary);
-	transition: background-color var(--iv-base) var(--iv-ease), transform var(--iv-base) var(--iv-ease);
+	transition: background-color var(--iv-base) var(--iv-ease);
 }
 
-.mega-item:hover .mega-item__icon { background: #D3E6F5; transform: translateY(-2px); }
+.mega-detail__head:hover .mega-detail__icon { background: #D3E6F5; }
 
-.mega-item__body { min-width: 0; }
-
-/* The arrow is pinned to the right of the title's line, not the row's, so it
-   sits level with the first line however long the name runs. */
-.mega-item__head {
-	display: flex;
-	align-items: flex-start;
-	gap: 12px;
-	justify-content: space-between;
-}
-
-.mega-item__title {
+.mega-detail__title {
 	color: var(--iv-navy);
-	font-size: 0.9375rem;
+	font-size: 1.375rem;
 	font-weight: 700;
-	line-height: 1.3;
-	letter-spacing: -0.01em;
+	line-height: 1.25;
+	letter-spacing: -0.02em;
 	transition: color var(--iv-fast) var(--iv-ease);
 }
 
-.mega-item__arrow {
-	flex: none;
-	margin-top: 2px;
-	color: var(--iv-primary);
-	opacity: .55;
-	transition: transform var(--iv-base) var(--iv-ease), opacity var(--iv-base) var(--iv-ease);
+.mega-detail__head:hover .mega-detail__title { color: var(--iv-primary); }
+
+.mega-detail__list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px clamp(20px, 2.4vw, 48px);
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
-.mega-item:hover .mega-item__title { color: var(--iv-primary); }
-.mega-item:hover .mega-item__arrow { opacity: 1; transform: translateX(4px); }
-.mega-item:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: 2px; border-radius: 8px; }
-
-/* Four lines keeps a long summary from pushing the column past the panel. */
-.mega-item__text {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 4;
-	line-clamp: 4;
-	overflow: hidden;
-	margin-top: 6px;
-	color: var(--iv-muted);
-	font-size: 0.8125rem;
-	line-height: 1.55;
+.mega-detail__link {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 10px 10px 0;
+	color: var(--iv-slate);
+	font-size: 0.9375rem;
+	line-height: 1.4;
+	text-decoration: none;
+	border-radius: 6px;
+	transition: color var(--iv-fast) var(--iv-ease);
 }
 
-/* Promo rail */
+.mega-detail__link svg {
+	color: var(--iv-border-strong);
+	transition: color var(--iv-fast) var(--iv-ease), transform var(--iv-fast) var(--iv-ease);
+}
+
+.mega-detail__link:hover { color: var(--iv-primary); }
+.mega-detail__link:hover svg { color: var(--iv-primary); transform: translateX(3px); }
+.mega-detail__link:focus-visible { outline: 2px solid var(--iv-primary); outline-offset: 2px; }
+
+.mega-detail__text { margin: 0; color: var(--iv-muted); font-size: 0.9375rem; line-height: 1.7; }
+
 .mega__col--promo { background: linear-gradient(180deg, #F4F9FD 0%, #E9F2FA 100%); }
 
 .mega-promo {
@@ -879,25 +870,25 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .mega-promo__cta svg { transition: transform var(--iv-base) var(--iv-ease); }
 .mega-promo:hover .mega-promo__cta svg { transform: translateX(4px); }
 
-/* Below this the promo yields its column first, then the rail and the rows
-   tighten. Three columns are kept all the way down: two would need a fourth
-   row and the panel would start to scroll. */
+/* The promo yields its column first: it is an invitation, while the rail and
+   the detail are the navigation the menu exists for. The detail drops to one
+   column of links before anything starts to scroll. */
 @media (max-width: 1500px) {
-	.mega__panel-shell { grid-template-columns: 18% minmax(0, 1fr); }
+	.mega__shell { grid-template-columns: 26% minmax(0, 1fr); }
 	.mega__col--promo { display: none; }
 }
 
 @media (max-width: 1340px) {
-	.mega__panel-shell { grid-template-columns: 21% minmax(0, 1fr); }
-	.mega__col--intro { padding: 24px 16px; }
-	.mega__heading { font-size: 1.3125rem; }
-	.mega__text { font-size: 0.8125rem; }
-	.mega__rule { margin: 16px 0; }
-	.mega__wave { display: none; }
-	.mega__group { padding-inline: 12px; }
-	.mega-item { gap: 10px; }
-	.mega-item__icon { width: 36px; height: 36px; border-radius: 9px; }
-	.mega-item__text { -webkit-line-clamp: 3; line-clamp: 3; }
+	.mega__shell { grid-template-columns: 30% minmax(0, 1fr); }
+	.mega__rail { padding-top: 18px; }
+	.mega-rail__item { padding: 9px 14px 9px 18px; gap: 10px; }
+	.mega-rail__title { font-size: 0.875rem; }
+	.mega__eyebrow { padding-inline: 18px; }
+	.mega__explore { margin-inline: 18px; }
+	.mega__detail { padding: 22px 20px 24px; }
+	.mega-detail__list { grid-template-columns: 1fr; }
+	.mega-detail__icon { width: 44px; height: 44px; }
+	.mega-detail__title { font-size: 1.1875rem; }
 }
 
 /* 8. Mobile navigation ===================================================== */
