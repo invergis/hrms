@@ -470,6 +470,7 @@ function invergis_customize_register( $wp_customize ) {
 	}
 
 	foreach ( array(
+		'hero_pillars' => __( 'Hero service links', 'invergis' ),
 		'capabilities' => __( 'Technology capabilities strip', 'invergis' ),
 		'intro'        => __( 'Company introduction', 'invergis' ),
 		'services'     => __( 'Services grid', 'invergis' ),

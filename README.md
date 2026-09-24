@@ -47,7 +47,7 @@ Everything below is editable from wp-admin.
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
 | Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
-| Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each of the ten sections. The technology capabilities strip under the hero ships switched **off**; tick *Show: Technology capabilities strip* to bring it back |
+| Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each section. Two ship switched **off** — the row of service links inside the hero (*Show: Hero service links*) and the technology capabilities strip beneath it (*Show: Technology capabilities strip*) — because the navigation already reaches every service and both competed with the hero's own calls to action. Tick either to bring it back |
 | About Page | The "About Us", "Our Core Values", "Our Approach" and "Work Culture" headings |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
 | Footer | Copyright line (`%year%` and `%company%` placeholders), footer CTA heading |
@@ -548,7 +548,7 @@ invergis/
 ├── page-templates/           About, Our Approach, Work Culture, Contact, Careers, Full Width
 ├── template-parts/
 │   ├── header/   branding, mobile nav
-│   ├── home/     the eleven homepage sections
+│   ├── home/     the homepage sections, each individually switchable
 │   ├── cards/    service, industry, insight, job, case study
 │   ├── about/    story, vision & mission, values, culture
 │   ├── service/  overview, contrast, capabilities, stack, technology, benefits…
