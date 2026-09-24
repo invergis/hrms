@@ -79,6 +79,10 @@ function invergis_enqueue_assets() {
 		wp_script_add_data( 'invergis-reveal', 'defer', true );
 	}
 
+	// The mega menus are in the header, so they are on every page the header is.
+	wp_enqueue_script( 'invergis-mega', INVERGIS_URI . 'assets/js/mega.js', array(), INVERGIS_VERSION, true );
+	wp_script_add_data( 'invergis-mega', 'defer', true );
+
 	// Registered, not enqueued: the Our Approach section asks for it when it
 	// renders, because an Elementor widget can place that section on any page.
 	wp_register_script( 'invergis-approach', INVERGIS_URI . 'assets/js/approach.js', array(), INVERGIS_VERSION, true );
