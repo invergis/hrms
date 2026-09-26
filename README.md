@@ -58,7 +58,7 @@ Everything below is editable from wp-admin.
 | Company Information | Legal name, phone, email, address, city/region/postcode/country, short description, LocalBusiness schema toggle |
 | Social Profiles | LinkedIn, X, YouTube, Facebook |
 | Header & Calls to Action | Button label and link, "Explore Our Services" target, header button toggle, header search toggle (both off by default), sticky header toggle, transparent-over-hero toggle |
-| Mega Menus | Enable/disable, and for both panels: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries — plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
+| Mega Menus | Enable/disable; for What We Do and Industries: eyebrow, heading, intro paragraph, CTA label and how many records the menu carries; for Who We Are: heading, supporting line, link label and which insight to feature; plus the shared promo card (eyebrow, heading, text, CTA label and link, artwork). Clearing the promo heading hides that column. |
 | Homepage Sections | Every heading and body paragraph, the introductions on the What We Do and Industries landing pages, plus a show/hide switch for each section. Two ship switched **off** — the row of service links inside the hero (*Show: Hero service links*) and the technology capabilities strip beneath it (*Show: Technology capabilities strip*) — because the navigation already reaches every service and both competed with the hero's own calls to action. Tick either to bring it back |
 | About Page | The "About Us", "Our Core Values", "Our Approach" and "Work Culture" headings |
 | Contact Form | Recipient address, success message, reCAPTCHA v3 keys, or a Contact Form 7 / WPForms / Elementor shortcode to use instead of the built-in form |
@@ -97,15 +97,23 @@ Whitepapers and Inquiries each have their own admin menu.
 
 ## The mega menus
 
-Two panels — **What We Do** and **Industries** — share one renderer. Both are
+Three panels. **What We Do** and **Industries** share one renderer and are
 generated from their post type rather than from menu items, so editing a service
 or an industry updates the menu, the homepage grid, the footer and the mobile
 accordion at once. There is nothing to keep in sync by hand.
 
+**Who We Are** is the exception, and deliberately so: its links are pages that
+belong together rather than a post type, so it is built from the menu itself —
+whatever children that item has in Appearance → Menus. Add, rename, reorder or
+remove one there and the panel follows. Out of the box that is About Us, Our
+Approach, Work Culture and Careers.
+
 **Attaching them to a menu item:** in Appearance → Menus, open *Screen Options*,
-tick **CSS Classes**, and add `mega-menu` (services) or `mega-menu-industries`
-to the item. An item pointing at the services archive opens the services panel
-automatically.
+tick **CSS Classes**, and add `mega-menu` (services), `mega-menu-industries` or
+`mega-menu-about` to the item. None of that is usually needed: an item pointing
+at the services or industries archive opens that panel automatically, and an
+item pointing at the About page opens the Who We Are panel as long as it has
+children. A bare link to `/about/` with nothing under it stays a bare link.
 
 **How many records each menu carries.** Customize → Mega Menus → *Services
 shown in the menu* sets the number — **9 by default**, leaving the tenth service
@@ -143,6 +151,25 @@ which takes them out of the accessibility tree entirely.
 With no scripting the first record's panel stands and the rail still links
 every record, so nothing is unreachable: the capabilities of the others are on
 the pages the rail points at.
+
+### The Who We Are panel
+
+Three regions, all from places an administrator already edits:
+
+- **Left** — a heading, a line of supporting copy and a *Learn more* link to the
+  About page. All three are in Customize → Mega Menus.
+- **Centre** — the menu item's own children, laid out in columns sized to how
+  many there are, so the last row is never a single orphan: four go two-by-two,
+  five or more go three across. A menu item's Description, if one is written,
+  renders under its label.
+- **Right** — a featured insight: its title, image, category and a link. By
+  default this is the most recently published insight, so the menu stays current
+  on its own; pin a specific one in Customize → Mega Menus → *Featured insight*.
+  A pinned insight that is later unpublished falls back to the most recent
+  rather than leaving a hole, and an insight with no image gets a branded panel.
+
+The drawer does not repeat any of this: below 1200px Who We Are is an ordinary
+accordion of the same four links, because they are real menu items already.
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded` and `aria-controls` are maintained by

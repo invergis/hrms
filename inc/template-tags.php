@@ -53,6 +53,10 @@ function invergis_setting_defaults() {
 		// reached through "Explore all services".
 		'mega_limit'           => 9,
 		'mega_ind_limit'       => 0,
+		'mega_about_heading'   => __( 'Who we are', 'invergis' ),
+		'mega_about_text'      => __( 'Built around delivery, not slideware.', 'invergis' ),
+		'mega_about_cta_label' => __( 'Learn more', 'invergis' ),
+		'mega_insight'         => 0,
 		'mega_promo_eyebrow'   => __( 'Your Success', 'invergis' ),
 		'mega_promo_heading'   => __( 'Accelerating what’s next — together', 'invergis' ),
 		'mega_promo_text'      => __( 'Technology. Talent. Expertise. One partner.', 'invergis' ),
