@@ -26,6 +26,36 @@ class Invergis_Nav_Walker extends Walker_Nav_Menu {
 	protected $in_mega = false;
 
 	/**
+	 * The children of the item currently being rendered.
+	 *
+	 * The Who We Are panel is built from them, and `start_el` has no other way
+	 * to reach them — `display_element` is where the walker is handed the tree.
+	 *
+	 * @var WP_Post[]
+	 */
+	protected $current_children = array();
+
+	/**
+	 * Note an element's children before it is rendered.
+	 *
+	 * @param object $element           The element.
+	 * @param array  $children_elements Children keyed by parent id, by reference.
+	 * @param int    $max_depth         Maximum depth.
+	 * @param int    $depth             Current depth.
+	 * @param array  $args              Menu arguments.
+	 * @param string $output            Menu HTML, by reference.
+	 */
+	public function display_element( $element, &$children_elements, $max_depth, $depth, $args, &$output ) {
+		if ( $element ) {
+			$this->current_children = ( 0 === $depth && ! empty( $children_elements[ $element->ID ] ) )
+				? $children_elements[ $element->ID ]
+				: array();
+		}
+
+		parent::display_element( $element, $children_elements, $max_depth, $depth, $args, $output );
+	}
+
+	/**
 	 * Open a submenu list.
 	 *
 	 * @param string   $output Menu HTML, by reference.
@@ -77,8 +107,19 @@ class Invergis_Nav_Walker extends Walker_Nav_Menu {
 
 		$classes   = empty( $item->classes ) ? array() : (array) $item->classes;
 		$has_children = in_array( 'menu-item-has-children', $classes, true );
-		$mega_type = ( 0 === $depth ) ? invergis_menu_item_mega_type( $item, $classes ) : '';
+		$mega_type = ( 0 === $depth ) ? invergis_menu_item_mega_type( $item, $classes, $has_children ) : '';
 		$is_mega   = '' !== $mega_type;
+
+		// The Who We Are panel is its children; with none to show, the item
+		// falls back to an ordinary dropdown rather than opening an empty card.
+		$about_panel = ( 'about' === $mega_type )
+			? invergis_get_about_mega( 'invergis-mega-' . $item->ID, $this->current_children, $item->url )
+			: '';
+
+		if ( 'about' === $mega_type && '' === $about_panel ) {
+			$mega_type = '';
+			$is_mega   = false;
+		}
 
 		$this->in_mega = $is_mega;
 
@@ -88,6 +129,9 @@ class Invergis_Nav_Walker extends Walker_Nav_Menu {
 		}
 		if ( $is_mega ) {
 			$item_classes[] = 'nav__item--mega';
+			// Which panel this is, so custom CSS can reach one without
+			// counting positions in the menu.
+			$item_classes[] = 'nav__item--mega-' . $mega_type;
 		}
 		foreach ( array( 'current-menu-item', 'current-menu-ancestor', 'current-menu-parent', 'current_page_item', 'current_page_ancestor' ) as $state ) {
 			if ( in_array( $state, $classes, true ) ) {
@@ -140,7 +184,9 @@ class Invergis_Nav_Walker extends Walker_Nav_Menu {
 		}
 
 		if ( $is_mega ) {
-			$output .= invergis_get_mega_menu( $panel_id, $mega_type );
+			$output .= ( 'about' === $mega_type )
+				? $about_panel
+				: invergis_get_mega_menu( $panel_id, $mega_type );
 		}
 	}
 
@@ -176,7 +222,7 @@ class Invergis_Nav_Walker extends Walker_Nav_Menu {
  * @param string[] $classes Item CSS classes.
  * @return string 'service', 'industry', or '' for a normal item.
  */
-function invergis_menu_item_mega_type( $item, $classes = array() ) {
+function invergis_menu_item_mega_type( $item, $classes = array(), $has_children = false ) {
 	if ( ! invergis_mod( 'mega_enabled', true ) ) {
 		return '';
 	}
@@ -185,6 +231,10 @@ function invergis_menu_item_mega_type( $item, $classes = array() ) {
 
 	if ( array_intersect( array( 'mega-menu-industries', 'invergis-mega-industries' ), $classes ) ) {
 		return 'industry';
+	}
+
+	if ( array_intersect( array( 'mega-menu-about', 'invergis-mega-about' ), $classes ) ) {
+		return 'about';
 	}
 
 	if ( array_intersect( array( 'mega-menu', 'invergis-mega', 'mega-menu-services' ), $classes ) ) {
@@ -207,6 +257,17 @@ function invergis_menu_item_mega_type( $item, $classes = array() ) {
 		return 'industry';
 	}
 
+	// The Who We Are panel is built from the item's own children, so an item
+	// pointing at the About page only earns a panel when it has some. A bare
+	// link to /about/ stays a bare link.
+	if ( $has_children ) {
+		$about = get_page_by_path( 'about' );
+
+		if ( $about && untrailingslashit( (string) get_permalink( $about ) ) === $url ) {
+			return 'about';
+		}
+	}
+
 	return '';
 }
 
@@ -217,8 +278,8 @@ function invergis_menu_item_mega_type( $item, $classes = array() ) {
  * @param string[] $classes Item CSS classes.
  * @return bool
  */
-function invergis_menu_item_is_mega( $item, $classes = array() ) {
-	return '' !== invergis_menu_item_mega_type( $item, $classes );
+function invergis_menu_item_is_mega( $item, $classes = array(), $has_children = false ) {
+	return '' !== invergis_menu_item_mega_type( $item, $classes, $has_children );
 }
 
 /**
@@ -283,8 +344,11 @@ class Invergis_Mobile_Nav_Walker extends Walker_Nav_Menu {
 
 		$classes      = empty( $item->classes ) ? array() : (array) $item->classes;
 		$has_children = in_array( 'menu-item-has-children', $classes, true );
+		// The drawer already renders real children as an accordion, and the Who
+		// We Are panel is nothing but its children — so only the post-type
+		// panels, which have no menu items behind them, are generated here.
 		$mega_type    = ( 0 === $depth ) ? invergis_menu_item_mega_type( $item, $classes ) : '';
-		$is_mega      = '' !== $mega_type;
+		$is_mega      = in_array( $mega_type, array( 'service', 'industry' ), true );
 
 		$this->in_mega = $is_mega;
 
@@ -360,8 +424,23 @@ function invergis_primary_menu_fallback( $args = array() ) {
 			<?php
 			$mega_type = ! empty( $item['mega'] ) && invergis_mod( 'mega_enabled', true ) ? $item['mega'] : '';
 			$is_mega   = '' !== $mega_type;
-			$children  = $is_mega ? array() : ( ! empty( $item['children'] ) ? $item['children'] : array() );
-			$panel_id  = 'invergis-mega-fallback-' . $index;
+
+			// The About panel is its children, so they are kept rather than
+			// cleared the way a post-type panel's would be.
+			$children = ( $is_mega && 'about' !== $mega_type )
+				? array()
+				: ( ! empty( $item['children'] ) ? $item['children'] : array() );
+
+			$panel_id = 'invergis-mega-fallback-' . $index;
+
+			$about_panel = ( 'about' === $mega_type )
+				? invergis_get_about_mega( $panel_id, $children, $item['url'] )
+				: '';
+
+			if ( 'about' === $mega_type && '' === $about_panel ) {
+				$mega_type = '';
+				$is_mega   = false;
+			}
 			$classes  = array( 'nav__item', 'nav__item--depth-0' );
 
 			if ( $is_mega || $children ) {
@@ -369,6 +448,7 @@ function invergis_primary_menu_fallback( $args = array() ) {
 			}
 			if ( $is_mega ) {
 				$classes[] = 'nav__item--mega';
+				$classes[] = 'nav__item--mega-' . $mega_type;
 			}
 			?>
 			<li class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>">
@@ -389,7 +469,9 @@ function invergis_primary_menu_fallback( $args = array() ) {
 					</button>
 				<?php endif; ?>
 
-				<?php if ( $is_mega ) : ?>
+				<?php if ( 'about' === $mega_type ) : ?>
+					<?php echo $about_panel; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the renderer. ?>
+				<?php elseif ( $is_mega ) : ?>
 					<?php echo invergis_get_mega_menu( $panel_id, $mega_type ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the renderer. ?>
 				<?php elseif ( $children ) : ?>
 					<ul class="nav__submenu">
@@ -415,8 +497,10 @@ function invergis_mobile_menu_fallback() {
 	<ul class="mobile-nav__list">
 		<?php foreach ( $items as $index => $item ) : ?>
 			<?php
+			// Only the post-type panels are generated for the drawer; the
+			// About group already has real children to list as an accordion.
 			$mega_type = ! empty( $item['mega'] ) && invergis_mod( 'mega_enabled', true ) ? $item['mega'] : '';
-			$is_mega   = '' !== $mega_type;
+			$is_mega   = in_array( $mega_type, array( 'service', 'industry' ), true );
 			$children  = $is_mega ? array() : ( ! empty( $item['children'] ) ? $item['children'] : array() );
 			$panel_id  = 'mobile-fallback-' . $index;
 			?>
@@ -473,15 +557,32 @@ function invergis_fallback_menu_items() {
 		array(
 			'label'    => __( 'Who We Are', 'invergis' ),
 			'url'      => $about ? get_permalink( $about ) : home_url( '/about/' ),
-			'children' => array(
-				array(
-					'label' => __( 'About Us', 'invergis' ),
-					'url'   => $about ? get_permalink( $about ) : home_url( '/about/' ),
-				),
-				array(
-					'label' => __( 'Careers', 'invergis' ),
-					'url'   => $careers ? $careers : home_url( '/careers/' ),
-				),
+			'mega'     => 'about',
+			'children' => array_values(
+				array_filter(
+					array(
+						array(
+							'label' => __( 'About Us', 'invergis' ),
+							'url'   => $about ? get_permalink( $about ) : home_url( '/about/' ),
+						),
+						array(
+							'label' => __( 'Our Approach', 'invergis' ),
+							'url'   => invergis_about_subpage_url( 'our-approach' ),
+						),
+						array(
+							'label' => __( 'Work Culture', 'invergis' ),
+							'url'   => invergis_about_subpage_url( 'work-culture' ),
+						),
+						array(
+							'label' => __( 'Careers', 'invergis' ),
+							'url'   => $careers ? $careers : home_url( '/careers/' ),
+						),
+					),
+					// A page that has not been created yet gets no dead link.
+					static function ( $child ) {
+						return ! empty( $child['url'] );
+					}
+				)
 			),
 		),
 		array(

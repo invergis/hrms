@@ -126,6 +126,35 @@ function invergis_add_control( $wp_customize, $id, $args ) {
 }
 
 /**
+ * Published insights, as choices for the featured-insight control.
+ *
+ * Zero means "whatever was published most recently", which is the useful
+ * default: the menu stays current without anyone revisiting this setting.
+ *
+ * @return array<int,string>
+ */
+function invergis_insight_choices() {
+	$choices = array( 0 => __( 'Most recent', 'invergis' ) );
+
+	$posts = get_posts(
+		array(
+			'post_type'        => 'insight',
+			'posts_per_page'   => 50,
+			'post_status'      => 'publish',
+			'orderby'          => 'date',
+			'order'            => 'DESC',
+			'suppress_filters' => false,
+		)
+	);
+
+	foreach ( $posts as $post ) {
+		$choices[ $post->ID ] = $post->post_title;
+	}
+
+	return $choices;
+}
+
+/**
  * Build the panel, its sections and every control.
  *
  * @param WP_Customize_Manager $wp_customize Customizer manager.
@@ -402,6 +431,33 @@ function invergis_customize_register( $wp_customize ) {
 	/* --------------------------------------------------------------------- */
 	/* Mega menu promo rail                                                   */
 	/* --------------------------------------------------------------------- */
+
+	invergis_add_control( $wp_customize, 'mega_about_heading', array(
+		'section'     => 'invergis_mega',
+		'label'       => __( 'Who We Are: heading', 'invergis' ),
+		'description' => __( 'The Who We Are panel. Its links are the children of that item in Appearance → Menus, so add, rename or reorder them there.', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_about_text', array(
+		'section'  => 'invergis_mega',
+		'type'     => 'textarea',
+		'label'    => __( 'Who We Are: supporting line', 'invergis' ),
+		'sanitize' => 'sanitize_textarea_field',
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_about_cta_label', array(
+		'section' => 'invergis_mega',
+		'label'   => __( 'Who We Are: link label', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'mega_insight', array(
+		'section'     => 'invergis_mega',
+		'type'        => 'select',
+		'label'       => __( 'Featured insight', 'invergis' ),
+		'description' => __( 'Shown in the Who We Are panel. Left on “Most recent” it follows whatever you publish next.', 'invergis' ),
+		'choices'     => invergis_insight_choices(),
+		'sanitize'    => 'absint',
+	) );
 
 	invergis_add_control( $wp_customize, 'mega_promo_eyebrow', array(
 		'section'     => 'invergis_mega',

@@ -351,3 +351,203 @@ function invergis_get_mobile_mega( $panel_id, $type = 'service' ) {
 function invergis_get_mobile_services( $panel_id ) {
 	return invergis_get_mobile_mega( $panel_id, 'service' );
 }
+
+/**
+ * The insight the Who We Are panel features.
+ *
+ * An administrator can pin one in Customize → Mega Menus; left unset, the most
+ * recent published insight is used, so the panel stays current on its own.
+ *
+ * @return array{title:string,url:string,image:string,caption:string}|null
+ */
+function invergis_mega_featured_insight() {
+	$pinned = (int) invergis_mod( 'mega_insight' );
+	$post   = null;
+
+	if ( $pinned ) {
+		$candidate = get_post( $pinned );
+
+		// A pinned insight that has since been unpublished or deleted falls
+		// back rather than leaving a hole in the menu.
+		if ( $candidate && 'insight' === $candidate->post_type && 'publish' === $candidate->post_status ) {
+			$post = $candidate;
+		}
+	}
+
+	if ( ! $post ) {
+		$recent = get_posts(
+			array(
+				'post_type'        => 'insight',
+				'posts_per_page'   => 1,
+				'post_status'      => 'publish',
+				'suppress_filters' => false,
+			)
+		);
+
+		$post = $recent ? $recent[0] : null;
+	}
+
+	if ( ! $post ) {
+		return null;
+	}
+
+	$image = (string) get_the_post_thumbnail_url( $post, 'medium_large' );
+
+	$terms   = get_the_terms( $post, 'insight_category' );
+	$caption = ( $terms && ! is_wp_error( $terms ) ) ? $terms[0]->name : '';
+
+	return array(
+		'title'   => get_the_title( $post ),
+		'url'     => (string) get_permalink( $post ),
+		'image'   => $image,
+		'caption' => $caption,
+	);
+}
+
+/**
+ * Build the Who We Are panel.
+ *
+ * Unlike the service and industry panels, this one is driven by the menu
+ * itself: its links are the children an administrator arranged in Appearance →
+ * Menus. There is no post type behind "About Us, Our Approach, Work Culture,
+ * Careers" — they are pages that happen to belong together — so the menu is
+ * the right source, and reordering or renaming them there moves them here.
+ *
+ * @param string    $panel_id DOM id used by aria-controls on the trigger.
+ * @param WP_Post[] $children The menu item's own children.
+ * @param string    $url      Where the panel's own heading link points.
+ * @return string
+ */
+function invergis_get_about_mega( $panel_id, $children, $url = '' ) {
+	$links = array();
+
+	// Menu items when a menu is assigned, plain arrays from the fallback
+	// navigation before one is — the panel is the same either way.
+	foreach ( (array) $children as $child ) {
+		if ( is_array( $child ) ) {
+			$child_url   = isset( $child['url'] ) ? $child['url'] : '';
+			$label       = isset( $child['label'] ) ? $child['label'] : '';
+			$description = isset( $child['description'] ) ? $child['description'] : '';
+		} else {
+			$child_url   = isset( $child->url ) ? $child->url : '';
+			$label       = isset( $child->title ) ? $child->title : '';
+			$description = isset( $child->description ) ? $child->description : '';
+		}
+
+		if ( '' === $child_url || '' === $label ) {
+			continue;
+		}
+
+		// Which one you are on. WordPress marks a matching menu item itself;
+		// the fallback navigation has no menu items, so its links are compared
+		// against the page being viewed.
+		$classes = ( ! is_array( $child ) && ! empty( $child->classes ) ) ? (array) $child->classes : array();
+		$current = (bool) array_intersect( array( 'current-menu-item', 'current_page_item' ), $classes );
+
+		if ( ! $current && untrailingslashit( $child_url ) === untrailingslashit( (string) invergis_current_url() ) ) {
+			$current = true;
+		}
+
+		$links[] = array(
+			'label'       => $label,
+			'url'         => $child_url,
+			'description' => trim( (string) $description ),
+			'current'     => $current,
+		);
+	}
+
+	// With nothing under it the item is a plain link, and the walker falls back
+	// to an ordinary dropdown rather than opening an empty panel.
+	if ( ! $links ) {
+		return '';
+	}
+
+	$insight = invergis_mega_featured_insight();
+	$url     = $url ? $url : home_url( '/about/' );
+
+	ob_start();
+	?>
+	<div class="mega" id="<?php echo esc_attr( $panel_id ); ?>">
+		<div class="mega__shell mega__shell--about">
+
+			<div class="mega__lead">
+				<p class="mega__lead-heading"><?php echo esc_html( invergis_mod( 'mega_about_heading' ) ); ?></p>
+
+				<?php if ( invergis_mod( 'mega_about_text' ) ) : ?>
+					<p class="mega__lead-text"><?php echo esc_html( invergis_mod( 'mega_about_text' ) ); ?></p>
+				<?php endif; ?>
+
+				<a class="mega__lead-cta" href="<?php echo esc_url( $url ); ?>">
+					<?php echo esc_html( invergis_mod( 'mega_about_cta_label' ) ); ?>
+					<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
+				</a>
+			</div>
+
+			<div class="mega__links">
+				<?php
+				// Column count from the number of links, so the last row is
+				// never a single orphan: four go two-by-two, five or more go
+				// three across, and three or fewer sit on one row.
+				$invergis_count = count( $links );
+
+				if ( $invergis_count <= 3 ) {
+					$invergis_cols = $invergis_count;
+				} elseif ( 0 === $invergis_count % 3 || 0 !== $invergis_count % 2 ) {
+					$invergis_cols = 3;
+				} else {
+					$invergis_cols = 2;
+				}
+				?>
+				<ul class="mega-links" style="--mega-links-cols: <?php echo esc_attr( (string) $invergis_cols ); ?>">
+					<?php foreach ( $links as $invergis_link ) : ?>
+						<li>
+							<a
+								class="mega-links__item<?php echo $invergis_link['current'] ? ' is-current' : ''; ?>"
+								href="<?php echo esc_url( $invergis_link['url'] ); ?>"
+								<?php echo $invergis_link['current'] ? ' aria-current="page"' : ''; ?>
+							>
+								<span class="mega-links__label"><?php echo esc_html( $invergis_link['label'] ); ?></span>
+
+								<?php if ( $invergis_link['description'] ) : ?>
+									<span class="mega-links__text"><?php echo esc_html( $invergis_link['description'] ); ?></span>
+								<?php endif; ?>
+							</a>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+
+			<?php if ( $insight ) : ?>
+				<div class="mega__col mega__col--insight">
+					<p class="mega-insight__eyebrow"><?php esc_html_e( 'Featured insight', 'invergis' ); ?></p>
+
+					<a class="mega-insight" href="<?php echo esc_url( $insight['url'] ); ?>">
+						<span class="mega-insight__title"><?php echo esc_html( $insight['title'] ); ?></span>
+
+						<span class="mega-insight__media" aria-hidden="true">
+							<?php if ( $insight['image'] ) : ?>
+								<img src="<?php echo esc_url( $insight['image'] ); ?>" alt="" loading="lazy" decoding="async">
+							<?php else : ?>
+								<?php // No image on the post: a branded panel rather than a gap. ?>
+								<span class="mega-insight__placeholder"><?php invergis_icon( 'quote', array( 'size' => 36 ) ); ?></span>
+							<?php endif; ?>
+						</span>
+
+						<?php if ( $insight['caption'] ) : ?>
+							<span class="mega-insight__caption"><?php echo esc_html( $insight['caption'] ); ?></span>
+						<?php endif; ?>
+
+						<span class="mega-insight__cta">
+							<?php esc_html_e( 'Read insight', 'invergis' ); ?>
+							<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
+						</span>
+					</a>
+				</div>
+			<?php endif; ?>
+
+		</div>
+	</div>
+	<?php
+
+	return (string) ob_get_clean();
+}

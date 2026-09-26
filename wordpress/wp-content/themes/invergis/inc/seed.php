@@ -1325,7 +1325,7 @@ function invergis_render_setup_page() {
 			<li><?php esc_html_e( 'Appearance → Customize → Invergis Theme: set the company details, phone, email, address, social profiles and brand colour.', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Appearance → Customize → Site Identity: upload the logo and site icon (favicon).', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Appearance → Menus: adjust the primary navigation. Give a menu item the CSS class "mega-menu" to open the What We Do mega menu from it.', 'invergis' ); ?></li>
-			<li><?php esc_html_e( 'Customize → Invergis Theme → What We Do Mega Menu: choose the featured insight.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'Customize → Invergis Theme → Mega Menus: the Who We Are copy, and which insight the panel features.', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Customize → Invergis Theme → Contact Form: set the recipient address, and reCAPTCHA keys if you use them.', 'invergis' ); ?></li>
 		</ol>
 
