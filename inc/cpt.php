@@ -32,6 +32,26 @@ function invergis_register_post_types() {
 		)
 	);
 
+	// Capabilities live under the service they belong to: one page each, at
+	// /services/<service>/<capability>/. They are their own post type rather
+	// than child services, so nothing that lists services has to filter them
+	// out. `has_archive` is false — the service page is their index.
+	register_post_type(
+		'capability',
+		array(
+			'labels'        => invergis_cpt_labels( __( 'Capability', 'invergis' ), __( 'Capabilities', 'invergis' ) ),
+			'public'        => true,
+			'show_in_rest'  => true,
+			'menu_icon'     => 'dashicons-list-view',
+			'menu_position' => 25,
+			'has_archive'   => false,
+			// Placeholder: the real URL is built by invergis_capability_link().
+			'rewrite'       => false,
+			'supports'      => $common_supports,
+			'hierarchical'  => false,
+		)
+	);
+
 	register_post_type(
 		'industry',
 		array(
@@ -261,3 +281,47 @@ function invergis_switch_theme_cleanup() {
 	flush_rewrite_rules();
 }
 add_action( 'switch_theme', 'invergis_switch_theme_cleanup' );
+
+/**
+ * Route /services/<service>/<capability>/ to the capability post.
+ *
+ * A capability's slug is stored prefixed with its service — `cloud-cloud-
+ * strategy` — because post names are unique per post type, and the same
+ * capability can genuinely belong to two services (Cloud Strategy is offered
+ * by both Cloud Transformation and IT Consulting). The prefix keeps them
+ * distinct in the database while the URL shows only the readable half.
+ *
+ * The rule is added at the top so it beats the page catch-all, and skips the
+ * segments WordPress reserves, so archive pagination and feeds still work.
+ */
+function invergis_capability_rewrite() {
+	add_rewrite_rule(
+		'^services/([^/]+)/(?!page/|feed/|embed/|attachment/)([^/]+)/?$',
+		'index.php?capability=$matches[1]-$matches[2]',
+		'top'
+	);
+}
+add_action( 'init', 'invergis_capability_rewrite' );
+
+/**
+ * Build a capability's permalink from the service it belongs to.
+ *
+ * @param string  $url  Default URL.
+ * @param WP_Post $post Post object.
+ * @return string
+ */
+function invergis_capability_link( $url, $post ) {
+	if ( ! $post || 'capability' !== $post->post_type ) {
+		return $url;
+	}
+
+	$service = get_post_meta( $post->ID, '_invergis_service', true );
+	$slug    = get_post_meta( $post->ID, '_invergis_cap_slug', true );
+
+	if ( ! $service || ! $slug ) {
+		return $url;
+	}
+
+	return home_url( user_trailingslashit( 'services/' . $service . '/' . $slug ) );
+}
+add_filter( 'post_type_link', 'invergis_capability_link', 10, 2 );

@@ -100,7 +100,7 @@ function invergis_mega_links( $record, $type ) {
 	foreach ( $record['capabilities'] as $capability ) {
 		$links[] = array(
 			'label' => $capability,
-			'url'   => $record['url'] . '#cap-' . sanitize_title( $capability ),
+			'url'   => invergis_capability_url( $record, $capability ),
 		);
 	}
 

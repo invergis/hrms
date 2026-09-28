@@ -475,6 +475,43 @@ content, and one already given a template of its own is left alone.
 
 ---
 
+## Capability pages
+
+Every capability a service lists has a page of its own at
+`/services/<service>/<capability>/` — 93 of them — reached from the numbered
+list on the service page, from the What We Do mega menu, and from the services
+explorer. Each carries a summary, an overview paragraph, what the engagement
+covers, what the client is left with, and links across to the rest of that
+practice.
+
+**Why a post type rather than child services.** Capabilities are the
+`capability` post type, so nothing that lists services has to filter them out.
+Their post names are stored prefixed with the service (`cloud-cloud-strategy`)
+because post names are unique per type and a capability can genuinely belong to
+two services — Cloud Strategy is offered by both Cloud Transformation and IT
+Consulting. Six capabilities are shared that way, and each gets its own page
+written from that service's angle. The URL shows only the readable half.
+
+**Routing.** A rewrite rule maps `/services/<service>/<capability>/` to the
+prefixed name, added at the top so it beats the page catch-all, and skipping
+the segments WordPress reserves so archive pagination, feeds and attachments
+still work. Permalinks are built by `invergis_capability_link()`.
+
+**Content** lives in `inc/capabilities.php`, keyed by service slug then by
+capability name exactly as the service lists it — so the two cannot drift. A
+capability renamed in the service's list but not here simply has no page, and
+every link to it falls back to its anchor on the service page, which is what
+those links did before these pages existed. Filter it with
+`invergis_capability_content`.
+
+**Seeding** is idempotent in both directions: `invergis_seed_capabilities()`
+creates only what is missing, so editorial changes stand and a capability whose
+detail is written later gets its page on the next admin load. Nothing is
+deleted — a capability dropped from a service keeps its page until somebody
+removes it deliberately.
+
+---
+
 ## Editing a service or industry
 
 Each record has a **Service Details** / **Industry Details** box. List fields
@@ -609,6 +646,7 @@ invergis/
 ├── front-page.php            Homepage section flow
 ├── page.php single.php archive.php index.php search.php 404.php
 ├── single-service.php archive-service.php
+├── single-capability.php  One page per capability, under its service
 ├── single-industry.php archive-industry.php
 ├── single-insight.php archive-insight.php
 ├── single-job.php archive-job.php
@@ -618,13 +656,14 @@ invergis/
 │   ├── header/   branding, mobile nav
 │   ├── home/     the homepage sections, each individually switchable
 │   ├── cards/    service, industry, insight, job, case study
-│   ├── about/    story, vision & mission, values, culture
+│   ├── about/    story, vision & mission, values, culture, approach, more
 │   ├── service/  overview, contrast, capabilities, stack, technology, benefits…
 │   ├── industry/ challenges, solutions, use cases, benefits, related
 │   └── footer/   link column
 ├── inc/
 │   ├── content-defaults.php  Seed data for services and industries
 │   ├── content.php           Normalized read layer over the CPTs
+│   ├── capabilities.php      What sits behind each capability name
 │   ├── cpt.php               Post types and taxonomies
 │   ├── customizer.php        Settings
 │   ├── template-tags.php     Shared helpers and the settings default map

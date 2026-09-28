@@ -458,6 +458,27 @@ function invergis_breadcrumb_items() {
 	if ( is_singular() ) {
 		$post_type = get_post_type();
 
+		// A capability sits under its service, which sits under the services
+		// archive — the trail should say so rather than jumping from Home.
+		if ( 'capability' === $post_type ) {
+			$archive = get_post_type_archive_link( 'service' );
+
+			if ( $archive ) {
+				$object = get_post_type_object( 'service' );
+				$items[] = array( 'label' => $object->labels->name, 'url' => $archive );
+			}
+
+			$service = invergis_capability_service( get_the_ID() );
+
+			if ( $service ) {
+				$items[] = array( 'label' => $service['title'], 'url' => $service['url'] );
+			}
+
+			$items[] = array( 'label' => get_the_title(), 'url' => get_permalink() );
+
+			return $items;
+		}
+
 		if ( 'page' !== $post_type && 'post' !== $post_type ) {
 			$object  = get_post_type_object( $post_type );
 			$archive = get_post_type_archive_link( $post_type );

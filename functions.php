@@ -20,6 +20,7 @@ $invergis_includes = array(
 	'inc/setup.php',            // Theme supports, menus, sidebars, image sizes.
 	'inc/enqueue.php',          // Conditional style and script loading.
 	'inc/cpt.php',              // Custom post types and taxonomies.
+	'inc/capabilities.php',     // What sits behind each capability name.
 	'inc/content.php',          // Service/industry data access layer.
 	'inc/meta-boxes.php',       // Editorial fields for CPTs.
 	'inc/customizer.php',       // Brand, contact, social and CTA settings.
