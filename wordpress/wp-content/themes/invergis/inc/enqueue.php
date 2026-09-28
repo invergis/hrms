@@ -49,7 +49,7 @@ function invergis_asset_version( $path ) {
  */
 function invergis_needs_sections() {
 	$needed = is_front_page()
-		|| is_singular( array( 'service', 'industry', 'case_study', 'job' ) )
+		|| is_singular( array( 'service', 'capability', 'industry', 'case_study', 'job' ) )
 		|| is_post_type_archive( array( 'service', 'industry', 'job', 'insight', 'case_study' ) )
 		|| is_tax( array( 'insight_category', 'insight_tag', 'job_department', 'job_location' ) )
 		|| is_page_template(

@@ -125,6 +125,11 @@ function invergis_run_migrations() {
 	// and put in the navigation.
 	invergis_add_about_subpages();
 
+	// Capabilities have pages of their own now. Safe to call on every upgrade:
+	// it only creates the ones that are missing.
+	invergis_seed_capabilities();
+	flush_rewrite_rules( false );
+
 	// The capabilities strip under the hero is off by default now. A site that
 	// stored the old default would otherwise keep showing it.
 	invergis_retire_capabilities_strip();
@@ -1332,4 +1337,58 @@ function invergis_render_setup_page() {
 		<?php invergis_render_elementor_panel(); ?>
 	</div>
 	<?php
+}
+
+/**
+ * Create a page for every capability that has detail written for it.
+ *
+ * Idempotent in both directions: a capability that already has a post is left
+ * alone, so editorial changes stand, and one whose detail is added later gets
+ * its page on the next run. Nothing is deleted — a capability dropped from a
+ * service keeps its page until somebody removes it deliberately.
+ *
+ * @return int Number created.
+ */
+function invergis_seed_capabilities() {
+	$count = 0;
+
+	foreach ( invergis_get_services() as $service ) {
+		foreach ( $service['capabilities'] as $name ) {
+			$detail = invergis_capability_detail( $service['slug'], $name );
+
+			if ( ! $detail ) {
+				continue;
+			}
+
+			if ( invergis_capability_post( $service['slug'], $name ) ) {
+				continue;
+			}
+
+			$post_id = wp_insert_post(
+				array(
+					'post_type'    => 'capability',
+					'post_status'  => 'publish',
+					'post_title'   => $name,
+					'post_name'    => invergis_capability_post_name( $service['slug'], $name ),
+					'post_excerpt' => $detail['summary'],
+					'post_content' => "<!-- wp:paragraph -->\n<p>" . esc_html( $detail['overview'] ) . "</p>\n<!-- /wp:paragraph -->",
+				),
+				true
+			);
+
+			if ( is_wp_error( $post_id ) ) {
+				continue;
+			}
+
+			update_post_meta( $post_id, '_invergis_service', $service['slug'] );
+			update_post_meta( $post_id, '_invergis_cap_slug', sanitize_title( $name ) );
+			update_post_meta( $post_id, '_invergis_cap_name', $name );
+			update_post_meta( $post_id, '_invergis_includes', implode( "\n", $detail['includes'] ) );
+			update_post_meta( $post_id, '_invergis_outcomes', implode( "\n", $detail['outcomes'] ) );
+
+			++$count;
+		}
+	}
+
+	return $count;
 }

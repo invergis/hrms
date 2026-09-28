@@ -100,7 +100,7 @@ $invergis_heading = isset( $args['heading'] ) ? $args['heading'] : __( 'Explore 
 							<?php foreach ( $invergis_items as $invergis_item ) : ?>
 								<li class="stack__item">
 									<span class="stack__mark" aria-hidden="true"><?php invergis_icon( $invergis_record['icon'], array( 'size' => 20 ) ); ?></span>
-									<a class="stack__item-link" href="<?php echo esc_url( $invergis_record['url'] . '#cap-' . sanitize_title( $invergis_item ) ); ?>">
+									<a class="stack__item-link" href="<?php echo esc_url( invergis_capability_url( $invergis_record, $invergis_item ) ); ?>">
 										<?php echo esc_html( $invergis_item ); ?>
 									</a>
 								</li>
