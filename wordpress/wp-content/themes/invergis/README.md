@@ -169,12 +169,11 @@ Three regions, all from places an administrator already edits:
 - **Left** — a heading, a line of supporting copy and a link to the full list
   (*Learn more* / *Explore all industries*). All three are in Customize → Mega
   Menus.
-- **Centre** — the links, in columns sized to how many there are, so the last
-  row is never a single orphan: four go two-by-two, five or more go three
-  across, three or fewer sit on one row. Each carries a line under its label —
-  for Who We Are that is the menu item's Description, if one is written; for
-  Industries it is the sector's tagline. The link you are on is marked, with
-  `aria-current`.
+- **Centre** — the links and nothing else: names, in columns sized to how many
+  there are, so the last row is never a single orphan — four go two-by-two,
+  five or more go three across, three or fewer sit on one row. The link you are
+  on is marked, with `aria-current`. A Who We Are menu item with a Description
+  written in Appearance → Menus shows it under the label; nothing else does.
 - **Right** — a featured insight: its title, image, category and a link. By
   default this is the most recently published insight, so the menu stays current
   on its own; pin a specific one in Customize → Mega Menus → *Featured insight*.

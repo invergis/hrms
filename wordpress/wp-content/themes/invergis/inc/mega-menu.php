@@ -590,9 +590,9 @@ function invergis_get_about_mega( $panel_id, $children, $url = '' ) {
 /**
  * Build the Industries panel.
  *
- * Six sectors, each a link with the line that says what we do there. The
- * solutions behind each one are on its page; the menu's job is to get you to
- * the right sector, not to unfold all four of them here.
+ * Six sector names, and nothing else under them. The tagline, the solutions
+ * and the rest are on each sector's own page; the menu's job is to get you to
+ * the right one, not to summarise it on the way.
  *
  * @param string $panel_id DOM id used by aria-controls on the trigger.
  * @return string
@@ -605,10 +605,9 @@ function invergis_get_industry_mega( $panel_id ) {
 
 	foreach ( $records as $record ) {
 		$links[] = array(
-			'label'       => $record['title'],
-			'url'         => $record['url'],
-			'description' => $record['tagline'],
-			'current'     => untrailingslashit( $record['url'] ) === $current,
+			'label'   => $record['title'],
+			'url'     => $record['url'],
+			'current' => untrailingslashit( $record['url'] ) === $current,
 		);
 	}
 
