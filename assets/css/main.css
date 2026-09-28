@@ -807,7 +807,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 
 /* Who We Are: a lead pane, the links it groups, and a featured insight. The
    links come from the menu, so the grid sizes to however many there are. */
-.mega__shell--about { grid-template-columns: 23% minmax(0, 1fr) 26%; }
+.mega__shell--list { grid-template-columns: 23% minmax(0, 1fr) 26%; }
 
 .mega__lead {
 	display: flex;
@@ -1017,7 +1017,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	.mega__shell { grid-template-columns: 26% minmax(0, 1fr); }
 	.mega__col--promo { display: none; }
 
-	.mega__shell--about { grid-template-columns: 26% minmax(0, 1fr); }
+	.mega__shell--list { grid-template-columns: 26% minmax(0, 1fr); }
 	.mega__col--insight { display: none; }
 }
 
@@ -1033,7 +1033,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 	.mega-detail__icon { width: 44px; height: 44px; }
 	.mega-detail__title { font-size: 1.1875rem; }
 
-	.mega__shell--about { grid-template-columns: 30% minmax(0, 1fr); }
+	.mega__shell--list { grid-template-columns: 30% minmax(0, 1fr); }
 	.mega__lead { padding: 22px 18px; }
 	.mega__lead-heading { font-size: 1.1875rem; }
 	.mega__links { padding: 22px 20px; }
