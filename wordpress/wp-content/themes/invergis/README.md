@@ -97,10 +97,20 @@ Whitepapers and Inquiries each have their own admin menu.
 
 ## The mega menus
 
-Three panels. **What We Do** and **Industries** share one renderer and are
-generated from their post type rather than from menu items, so editing a service
-or an industry updates the menu, the homepage grid, the footer and the mobile
-accordion at once. There is nothing to keep in sync by hand.
+Three panels, in two shapes.
+
+**What We Do** is a rail: ten practices, each with capabilities worth opening
+up, so the menu names them all down one side and shows what the highlighted one
+contains beside it.
+
+**Industries** and **Who We Are** are lists: six sectors and four pages, short
+and flat enough that a rail would be machinery around nothing. One layout
+serves both — a lead pane naming the group, the links, and a featured insight.
+
+What We Do and Industries are generated from their post type rather than from
+menu items, so editing a service or an industry updates the menu, the homepage
+grid, the footer and the mobile accordion at once. There is nothing to keep in
+sync by hand.
 
 **Who We Are** is the exception, and deliberately so: its links are pages that
 belong together rather than a post type, so it is built from the menu itself —
@@ -118,29 +128,29 @@ children. A bare link to `/about/` with nothing under it stays a bare link.
 **How many records each menu carries.** Customize → Mega Menus → *Services
 shown in the menu* sets the number — **9 by default**, leaving the tenth service
 to the "Explore all services" link at the foot of the rail. Set it to 0 to show
-every record; Industries has the same control, set to 0.
+every record; Industries has the same control, set to 0 so all six sectors are
+listed.
 
 A record the menu leaves out is not hidden from the site: it keeps its page, its
 card on the archive the CTA points at, its place in the footer, in search and in
 the sitemap. The limit applies to the drawer as well as the panel, so the
 navigation carries the same list at every breakpoint.
 
-**Layout** — a rail, a detail panel and a promo card:
+### The What We Do panel — a rail, a detail panel and a promo card
 
-- **Left rail** — every record the menu carries, as a row: its icon, its name
+- **Left rail** — every service the menu carries, as a row: its icon, its name
   and a chevron. The row you are on is tinted and carries a brand-coloured edge.
-  Below the list, separated by a hairline, is the way to everything:
-  "Explore all services" / "Explore all industries".
-- **Centre** — what the highlighted record actually contains: its icon and name
-  as a link to its page, then its capabilities (services) or solutions
-  (industries) in two columns, each deep-linking to its anchor on that page. A
-  record with nothing itemised yet shows its summary instead of an empty column.
+  Below the list, separated by a hairline, is "Explore all services".
+- **Centre** — what the highlighted service actually contains: its icon and name
+  as a link to its page, then its capabilities in two columns, each deep-linking
+  to its anchor on that page. A service with nothing itemised yet shows its
+  summary instead of an empty column.
 - **Right** — a promo card: artwork above an eyebrow, heading, line of copy and
   a link, all editable in the Customizer. Set no image and it falls back to a
   branded panel rather than a hole. It yields its column below 1500px, where the
   detail's two columns of links also become one.
 
-**The rail is navigation first.** Every entry is a real link to its record's
+**The rail is navigation first.** Every entry is a real link to its service's
 page, so the menu works as navigation before any switching does. The detail
 beside it is a preview of what that page holds: `assets/js/mega.js` swaps it as
 the pointer or the keyboard moves down the rail, and leaving the menu resets it,
@@ -152,24 +162,29 @@ With no scripting the first record's panel stands and the rail still links
 every record, so nothing is unreachable: the capabilities of the others are on
 the pages the rail points at.
 
-### The Who We Are panel
+### The list panels — Who We Are and Industries
 
 Three regions, all from places an administrator already edits:
 
-- **Left** — a heading, a line of supporting copy and a *Learn more* link to the
-  About page. All three are in Customize → Mega Menus.
-- **Centre** — the menu item's own children, laid out in columns sized to how
-  many there are, so the last row is never a single orphan: four go two-by-two,
-  five or more go three across. A menu item's Description, if one is written,
-  renders under its label.
+- **Left** — a heading, a line of supporting copy and a link to the full list
+  (*Learn more* / *Explore all industries*). All three are in Customize → Mega
+  Menus.
+- **Centre** — the links, in columns sized to how many there are, so the last
+  row is never a single orphan: four go two-by-two, five or more go three
+  across, three or fewer sit on one row. Each carries a line under its label —
+  for Who We Are that is the menu item's Description, if one is written; for
+  Industries it is the sector's tagline. The link you are on is marked, with
+  `aria-current`.
 - **Right** — a featured insight: its title, image, category and a link. By
   default this is the most recently published insight, so the menu stays current
   on its own; pin a specific one in Customize → Mega Menus → *Featured insight*.
   A pinned insight that is later unpublished falls back to the most recent
   rather than leaving a hole, and an insight with no image gets a branded panel.
 
-The drawer does not repeat any of this: below 1200px Who We Are is an ordinary
-accordion of the same four links, because they are real menu items already.
+**The drawer is unchanged by either.** Who We Are is an ordinary accordion of
+the same four links, because they are real menu items already; Industries still
+expands each sector to its solutions, which is worth keeping where there is room
+to scroll even though the panel no longer shows them.
 
 **Behaviour** — opens on hover and on focus, closes on Escape, on outside click
 and when focus leaves. `aria-expanded` and `aria-controls` are maintained by
