@@ -70,7 +70,7 @@ function invergis_capability_content() {
 function invergis_capabilities_digital_transformation() {
 	return array(
 		'Digital Strategy' => array(
-			'summary'  => __( 'Decide what to change, in what order, and what it has to be worth.', 'invergis' ),
+			'summary'  => __( 'Turn your vision into a clear digital roadmap.', 'invergis' ),
 			'overview' => __( 'Most transformation programmes fail on sequencing rather than on technology. We start from the economics — what the estate costs to run, where revenue is lost to friction, what the business has the capacity to absorb — and turn that into an ordered plan with a number against each step. The output is short enough to be argued with and specific enough to fund.', 'invergis' ),
 			'includes' => array(
 				__( 'A current-state read of the estate, its run cost and its constraints', 'invergis' ),
@@ -86,7 +86,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Legacy Modernization' => array(
-			'summary'  => __( 'Move off systems that still work but cost too much to keep.', 'invergis' ),
+			'summary'  => __( 'Modernize your core systems for greater agility and efficiency.', 'invergis' ),
 			'overview' => __( 'A legacy system is rarely broken — it is expensive, slow to change, and known to fewer people every year. We treat modernization as risk management: establish what the system actually does (including the behaviour nobody documented), choose per component between rehosting, rewriting and retiring, and move in slices that can each be reversed. The business keeps running throughout.', 'invergis' ),
 			'includes' => array(
 				__( 'Behavioural discovery: what the system does, including the undocumented parts', 'invergis' ),
@@ -102,7 +102,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Application Modernization' => array(
-			'summary'  => __( 'Rebuild the applications the business depends on, without a big-bang release.', 'invergis' ),
+			'summary'  => __( 'Reimagine applications for speed, scale and innovation.', 'invergis' ),
 			'overview' => __( 'Applications age in specific ways: a framework nobody upgrades, a deployment that takes a weekend, tests that were never written. We modernize against those specifics rather than rewriting wholesale — separating the parts worth keeping from the parts that are holding everything else back, and getting each one to a state where changing it is routine.', 'invergis' ),
 			'includes' => array(
 				__( 'An assessment of each application against change cost, risk and business value', 'invergis' ),
@@ -118,7 +118,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Process Automation' => array(
-			'summary'  => __( 'Take the manual steps out of the work, starting with the ones that cost most.', 'invergis' ),
+			'summary'  => __( 'Streamline operations and boost productivity.', 'invergis' ),
 			'overview' => __( 'Automation goes wrong when it encodes a bad process. We map what actually happens — including the spreadsheets and the emails that are load-bearing — fix the process where it is the problem, and automate what remains. The bar for automating a step is that it is repetitive, rule-based and high enough volume that the automation pays for its own maintenance.', 'invergis' ),
 			'includes' => array(
 				__( 'Process mapping from what people do, not from what the manual says', 'invergis' ),
@@ -134,7 +134,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Technology Modernization' => array(
-			'summary'  => __( 'Bring the platform underneath the applications up to something current.', 'invergis' ),
+			'summary'  => __( 'Adopt modern tech to build future-ready solutions.', 'invergis' ),
 			'overview' => __( 'Applications can only be as modern as what they run on. This is the work below them: operating systems and runtimes still receiving patches, databases on supported versions, networking and identity that a current security posture assumes. It is unglamorous and it is what makes everything above it possible.', 'invergis' ),
 			'includes' => array(
 				__( 'An inventory of versions, support dates and what depends on each', 'invergis' ),
@@ -150,7 +150,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Digital Operating Models' => array(
-			'summary'  => __( 'Change how teams are organised, so the technology change holds.', 'invergis' ),
+			'summary'  => __( 'Increase flexibility, collaboration and business value.', 'invergis' ),
 			'overview' => __( 'New platforms delivered into an old operating model revert. This is the organisational side of transformation: who owns a service end to end, how funding works when the work is continuous rather than project-shaped, what a team needs to be able to ship without asking three other teams first. It is usually the part that decides whether the rest lasts.', 'invergis' ),
 			'includes' => array(
 				__( 'Team design around services and products rather than around technologies', 'invergis' ),
@@ -166,7 +166,7 @@ function invergis_capabilities_digital_transformation() {
 			),
 		),
 		'Enterprise Transformation' => array(
-			'summary'  => __( 'Run the whole programme — technology, process and people — to a measured end.', 'invergis' ),
+			'summary'  => __( 'Build a smarter, more resilient enterprise for the future.', 'invergis' ),
 			'overview' => __( 'When the change spans platforms, processes and several parts of the business at once, the hard part is coherence: keeping the workstreams pointed at the same outcomes, sequencing them so they do not block each other, and reporting honestly enough that problems surface while they are still cheap. We run the programme and stay accountable for the numbers agreed at the start.', 'invergis' ),
 			'includes' => array(
 				__( 'A programme structure with the dependencies between workstreams made explicit', 'invergis' ),
@@ -1791,12 +1791,12 @@ function invergis_capabilities_it_staff_augmentation() {
 function invergis_capability_icon_map() {
 	return array(
 		'digital-transformation' => array(
-			'Digital Strategy'          => 'consulting',
-			'Legacy Modernization'      => 'transform',
-			'Application Modernization' => 'product',
+			'Digital Strategy'          => 'strategy',
+			'Legacy Modernization'      => 'layers',
+			'Application Modernization' => 'cloud',
 			'Process Automation'        => 'automation',
 			'Technology Modernization'  => 'technology',
-			'Digital Operating Models'  => 'business',
+			'Digital Operating Models'  => 'network',
 			'Enterprise Transformation' => 'scalable',
 		),
 		'cloud' => array(

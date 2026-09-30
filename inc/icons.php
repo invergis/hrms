@@ -54,6 +54,12 @@ function invergis_icon_paths() {
 		'automation'     => '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
 		'security'       => '<path d="M12 3 5 6v6c0 4.4 3 8.2 7 9 4-.8 7-4.6 7-9V6z"/><path d="M12 11v3.5"/><circle cx="12" cy="9" r="0.6" fill="currentColor" stroke="none"/>',
 
+		// Capability tiles. Drawn to the same 24-grid and 1.5 stroke as the rest,
+		// so the set still reads as one family.
+		'strategy'       => '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 21h6"/><path d="M12 18v3"/><path d="m7 13.5 3-3 2.2 2.2L17 8"/><path d="M17 11V8h-3"/>',
+		'layers'         => '<path d="m12 3 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4"/><path d="m4 16.5 8 4 8-4"/>',
+		'network'        => '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.4 6.7 6.2 15.9M13.6 6.7l4.2 9.2M7.2 18h9.6"/>',
+
 		// Industries.
 		'finance'        => '<path d="M3 9 12 4l9 5"/><path d="M5 9v9M10 9v9M14 9v9M19 9v9"/><path d="M3 20h18"/>',
 		'technology'     => '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',

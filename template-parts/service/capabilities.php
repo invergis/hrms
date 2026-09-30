@@ -20,8 +20,16 @@ $invergis_service = isset( $args['service'] ) ? $args['service'] : null;
 if ( ! $invergis_service || ! $invergis_service['capabilities'] ) {
 	return;
 }
+
+/*
+ * Four cards a row, and whatever is left over closes the grid rather than
+ * trailing off to the left: three stretch to fill the width, one or two centre.
+ * Services carry between seven and eleven capabilities, so every remainder
+ * happens somewhere on the site.
+ */
+$invergis_tail = count( $invergis_service['capabilities'] ) % 4;
 ?>
-<section class="section section--muted section--capability-list" id="capabilities">
+<section class="section section--capability-list" id="capabilities">
 	<div class="container">
 		<?php
 		invergis_section_header(
@@ -33,12 +41,26 @@ if ( ! $invergis_service || ! $invergis_service['capabilities'] ) {
 		);
 		?>
 
-		<ul class="cap-grid">
+		<ul class="cap-grid<?php echo $invergis_tail ? ' cap-grid--tail-' . (int) $invergis_tail : ''; ?>">
 			<?php foreach ( $invergis_service['capabilities'] as $invergis_index => $invergis_capability ) : ?>
 				<?php
-				$invergis_cap_post = invergis_capability_post( $invergis_service['slug'], $invergis_capability );
-				$invergis_cap_url  = $invergis_cap_post ? get_permalink( $invergis_cap_post ) : '';
-				$invergis_cap_text = $invergis_cap_post ? trim( (string) $invergis_cap_post->post_excerpt ) : '';
+				$invergis_cap_post   = invergis_capability_post( $invergis_service['slug'], $invergis_capability );
+				$invergis_cap_detail = invergis_capability_detail( $invergis_service['slug'], $invergis_capability );
+				$invergis_cap_url    = $invergis_cap_post ? get_permalink( $invergis_cap_post ) : '';
+
+				/*
+				 * The summary comes from the content layer first. Seeding never
+				 * rewrites a post that already exists, so an edited line would
+				 * otherwise never reach a site that was seeded on an earlier
+				 * release; the stored excerpt is the fallback for a capability
+				 * with no detail written for it.
+				 */
+				$invergis_cap_text = '';
+				if ( $invergis_cap_detail && ! empty( $invergis_cap_detail['summary'] ) ) {
+					$invergis_cap_text = $invergis_cap_detail['summary'];
+				} elseif ( $invergis_cap_post ) {
+					$invergis_cap_text = trim( (string) $invergis_cap_post->post_excerpt );
+				}
 
 				$invergis_cap_icon = invergis_capability_icon(
 					$invergis_capability,
@@ -46,13 +68,24 @@ if ( ! $invergis_service || ! $invergis_service['capabilities'] ) {
 					$invergis_service['slug']
 				);
 
-				// Five accents, cycled, so neighbouring cards never share one.
-				$invergis_accent = ( $invergis_index % 5 ) + 1;
+				// Seven accents, cycled, so neighbouring cards never share one.
+				$invergis_accent = ( $invergis_index % 7 ) + 1;
 
 				$invergis_tag = $invergis_cap_url ? 'a' : 'div';
+
+				$invergis_classes = array(
+					'cap-card',
+					'cap-card--accent-' . $invergis_accent,
+				);
+
+				// The first card carries the raised state, so the grid shows
+				// what a card looks like when you reach it.
+				if ( 0 === $invergis_index ) {
+					$invergis_classes[] = 'cap-card--active';
+				}
 				?>
 				<li
-					class="cap-card cap-card--accent-<?php echo esc_attr( (string) $invergis_accent ); ?>"
+					class="<?php echo esc_attr( implode( ' ', $invergis_classes ) ); ?>"
 					id="cap-<?php echo esc_attr( sanitize_title( $invergis_capability ) ); ?>"
 					data-reveal
 					data-reveal-delay="<?php echo esc_attr( ( $invergis_index % 4 ) * 60 ); ?>"
@@ -62,7 +95,7 @@ if ( ! $invergis_service || ! $invergis_service['capabilities'] ) {
 						<?php echo $invergis_cap_url ? 'href="' . esc_url( $invergis_cap_url ) . '"' : ''; ?>
 					>
 						<span class="cap-card__icon" aria-hidden="true">
-							<?php invergis_icon( $invergis_cap_icon, array( 'size' => 26 ) ); ?>
+							<?php invergis_icon( $invergis_cap_icon, array( 'size' => 34 ) ); ?>
 						</span>
 
 						<span class="cap-card__body">
