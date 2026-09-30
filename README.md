@@ -478,9 +478,24 @@ content, and one already given a template of its own is left alone.
 ## Capability pages
 
 Every capability a service lists has a page of its own at
-`/services/<service>/<capability>/` — 93 of them — reached from the numbered
-list on the service page, from the What We Do mega menu, and from the services
-explorer. Each carries a summary, an overview paragraph, what the engagement
+`/services/<service>/<capability>/` — 93 of them — reached from the card grid
+on the service page, from the What We Do mega menu, and from the services
+explorer.
+
+**The grid** (*Capabilities — What we deliver*) is one card per capability:
+its icon, its number, its name and the summary line, with an arrow marking it
+as a way through. Five accent colours cycle so neighbouring cards never match;
+each is dark enough to carry its own number on white and a white icon on its
+tile, which the contrast suite checks for all five. A capability with no page
+written for it still gets a card — without the link and the arrow — and keeps
+the anchor id the mega menu used before these pages existed.
+
+**Icons** are assigned per capability in `invergis_capability_icon_map()`.
+They are not derived, because deriving them does not work: a service's
+capabilities all share its vocabulary, so keyword matching gave Managed IT
+Services the same icon ten times. A capability that is not in the map falls
+back to a keyword match and then to the service's own icon, so one added later
+still gets something sensible. Each carries a summary, an overview paragraph, what the engagement
 covers, what the client is left with, and links across to the rest of that
 practice.
 

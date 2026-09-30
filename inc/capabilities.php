@@ -1775,3 +1775,184 @@ function invergis_capabilities_it_staff_augmentation() {
 		),
 	);
 }
+
+/**
+ * The icon assigned to each capability, by service.
+ *
+ * Chosen one at a time rather than derived, because deriving them does not
+ * work: a service's capabilities all share its vocabulary, so Managed IT
+ * Services matched the same icon ten times and IT Consulting nine. The cards
+ * are meant to be told apart at a glance, which needs a choice per card.
+ *
+ * A capability missing here still gets an icon — see invergis_capability_icon().
+ *
+ * @return array<string,array<string,string>>
+ */
+function invergis_capability_icon_map() {
+	return array(
+		'digital-transformation' => array(
+			'Digital Strategy'          => 'consulting',
+			'Legacy Modernization'      => 'transform',
+			'Application Modernization' => 'product',
+			'Process Automation'        => 'automation',
+			'Technology Modernization'  => 'technology',
+			'Digital Operating Models'  => 'business',
+			'Enterprise Transformation' => 'scalable',
+		),
+		'cloud' => array(
+			'Cloud Strategy'            => 'consulting',
+			'Cloud Migration'           => 'transform',
+			'Cloud Modernization'       => 'innovation',
+			'AWS'                       => 'cloud',
+			'Microsoft Azure'           => 'cloud',
+			'Google Cloud'              => 'cloud',
+			'DevOps'                    => 'automation',
+			'Infrastructure Automation' => 'flexible',
+			'Cloud Management'          => 'managed',
+			'Infrastructure Monitoring' => 'level',
+			'Cloud Optimization'        => 'scalable',
+		),
+		'data-analytics' => array(
+			'Data Strategy'               => 'consulting',
+			'Data Engineering'            => 'data',
+			'Data Warehousing'            => 'business',
+			'Business Intelligence'       => 'expertise',
+			'Data Visualization'          => 'level',
+			'Predictive Analytics'        => 'innovation',
+			'Data Governance'             => 'security',
+			'Reporting'                   => 'professional',
+			'Big Data'                    => 'scalable',
+			'Machine Learning Analytics'  => 'ai',
+		),
+		'artificial-intelligence' => array(
+			'AI Strategy & Consulting'   => 'consulting',
+			'Generative AI'              => 'ai',
+			'Large Language Models'      => 'communications',
+			'Machine Learning'           => 'innovation',
+			'Natural Language Processing' => 'quote',
+			'AI Automation'              => 'automation',
+			'AI-Powered Applications'    => 'product',
+			'Intelligent Assistants'     => 'user',
+			'Predictive Analytics'       => 'level',
+			'AI Integration'             => 'transform',
+		),
+		'digital-experience' => array(
+			'UX/UI Design'            => 'experience',
+			'Web Applications'        => 'product',
+			'Mobile Applications'     => 'flexible',
+			'Customer Experience'     => 'partnership',
+			'Employee Experience'     => 'user',
+			'Digital Commerce'        => 'retail',
+			'Personalization'         => 'innovation',
+			'Experience Platforms'    => 'technology',
+			'Omnichannel Experiences' => 'communications',
+		),
+		'product-engineering' => array(
+			'Product Strategy'          => 'consulting',
+			'Product Development'       => 'product',
+			'Software Engineering'      => 'technology',
+			'Application Development'   => 'innovation',
+			'Application Modernization' => 'transform',
+			'Quality Engineering'       => 'check',
+			'DevOps'                    => 'automation',
+			'Product Maintenance'       => 'managed',
+			'Product Scalability'       => 'scalable',
+		),
+		'erp-crm' => array(
+			'ERP Implementation' => 'erp',
+			'ERP Modernization'  => 'transform',
+			'ERP Integration'    => 'partnership',
+			'ERP Customization'  => 'flexible',
+			'ERP Support'        => 'managed',
+			'ERP Migration'      => 'scalable',
+			'CRM Implementation' => 'user',
+			'CRM Integration'    => 'communications',
+			'CRM Customization'  => 'experience',
+			'CRM Analytics'      => 'data',
+			'CRM Support'        => 'professional',
+		),
+		'managed-it-services' => array(
+			'Infrastructure Management' => 'managed',
+			'Application Support'       => 'product',
+			'Cloud Management'          => 'cloud',
+			'Network Management'        => 'communications',
+			'IT Monitoring'             => 'level',
+			'Help Desk'                 => 'user',
+			'Security Operations'       => 'security',
+			'IT Operations'             => 'business',
+			'24/7 Support'              => 'clock',
+			'Managed Infrastructure'    => 'partnership',
+		),
+		'it-consulting' => array(
+			'IT Strategy'               => 'consulting',
+			'Technology Consulting'     => 'expertise',
+			'Enterprise Architecture'   => 'business',
+			'Cloud Strategy'            => 'cloud',
+			'Digital Strategy'          => 'innovation',
+			'Technology Assessment'     => 'search',
+			'IT Roadmap'                => 'calendar',
+			'Solution Architecture'     => 'technology',
+			'Transformation Consulting' => 'transform',
+		),
+		'it-staff-augmentation' => array(
+			'Contract Staffing'             => 'staffing',
+			'Contract-to-Hire'              => 'partnership',
+			'Direct Placement'              => 'user',
+			'Dedicated Teams'               => 'expertise',
+			'Technical Consultants'         => 'consulting',
+			'Project-Based Resources'       => 'briefcase',
+			'Specialized Technology Talent' => 'level',
+		),
+	);
+}
+
+/**
+ * The icon a capability card shows.
+ *
+ * The assigned one where there is one; otherwise a keyword match on what the
+ * capability is about, so a capability an administrator adds later still gets
+ * something sensible; otherwise the service's own icon, which is always a
+ * defensible answer for one of its capabilities.
+ *
+ * Keyword matching is on whole words: "Enterprise Transformation" is not an
+ * ERP project because "enterprise" happens to contain those three letters.
+ *
+ * @param string $name         Capability name.
+ * @param string $service_icon The parent service's icon.
+ * @param string $service_slug Service slug, for the assigned map.
+ * @return string
+ */
+function invergis_capability_icon( $name, $service_icon = 'default', $service_slug = '' ) {
+	$assigned = invergis_capability_icon_map();
+
+	if ( $service_slug && isset( $assigned[ $service_slug ][ $name ] ) ) {
+		return $assigned[ $service_slug ][ $name ];
+	}
+
+	$map = array(
+		'staffing'   => array( 'staffing', 'contract', 'placement', 'teams', 'consultants', 'talent', 'resources' ),
+		'managed'    => array( 'managed', 'management', 'support', 'help desk', '24/7', 'operations', 'monitoring', 'network' ),
+		'consulting' => array( 'strategy', 'consulting', 'roadmap', 'assessment', 'architecture', 'advisory' ),
+		'security'   => array( 'security', 'governance', 'compliance' ),
+		'automation' => array( 'automation', 'devops', 'pipelines' ),
+		'erp'        => array( 'erp', 'crm' ),
+		'experience' => array( 'experience', 'ux', 'ui', 'personalization', 'personalisation', 'omnichannel', 'commerce', 'customer', 'employee' ),
+		'data'       => array( 'data', 'warehousing', 'analytics', 'intelligence', 'reporting', 'visualization', 'visualisation' ),
+		'ai'         => array( 'ai', 'generative', 'learning', 'language', 'assistants' ),
+		'technology' => array( 'technology' ),
+		'cloud'      => array( 'cloud', 'aws', 'azure', 'infrastructure' ),
+		'product'    => array( 'product', 'application', 'applications', 'software', 'engineering', 'development', 'quality', 'scalability', 'maintenance', 'web', 'mobile' ),
+		'business'   => array( 'operating models', 'process', 'workflow' ),
+		'transform'  => array( 'modernization', 'modernisation', 'transformation', 'migration', 'integration' ),
+	);
+
+	foreach ( $map as $icon => $needles ) {
+		foreach ( $needles as $needle ) {
+			if ( preg_match( '/\b' . preg_quote( $needle, '/' ) . '\b/i', $name ) ) {
+				return $icon;
+			}
+		}
+	}
+
+	return $service_icon ? $service_icon : 'default';
+}
