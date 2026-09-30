@@ -629,13 +629,16 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 
 /* Capability cards. Each is the way into that capability's own page; the five
    accents cycle so neighbouring cards are never the same colour. Every accent
-   is dark enough to carry 13px text on white and to take a white icon. */
+   is dark enough to take a white icon and to carry its own number on white. */
+
+/* Four across needs more room than the site container gives, so this section
+   widens the way the mega-menu panel does — the cards are the content here. */
+.section--capability-list .container { max-width: min(1680px, 100%); }
+
 .cap-grid {
 	display: grid;
-	/* Three across the 1320px container: four would leave the copy about
-	   190px wide beside the icon, which wraps every title onto two lines. */
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: clamp(14px, 1.4vw, 22px);
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: clamp(16px, 1.4vw, 24px);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -656,28 +659,28 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: start;
-	gap: 16px;
+	gap: 20px;
 	width: 100%;
-	padding: clamp(18px, 1.6vw, 24px);
+	padding: clamp(22px, 1.8vw, 28px);
 	/* Room for the arrow, which sits in the bottom-right corner. */
-	padding-bottom: 56px;
+	padding-bottom: 64px;
 	background: var(--iv-white);
-	border: 1px solid var(--iv-border);
-	border-radius: var(--iv-radius-lg);
-	box-shadow: var(--iv-shadow-sm);
+	/* No border: a soft shadow separates the card from the page, which is what
+	   keeps a grid this size feeling light. */
+	border-radius: 18px;
+	box-shadow: 0 2px 4px -2px rgba(28, 36, 44, .06), 0 12px 28px -16px rgba(28, 36, 44, .22);
 	text-decoration: none;
-	transition: border-color 300ms var(--iv-ease), box-shadow 300ms var(--iv-ease), transform 300ms var(--iv-ease);
+	transition: box-shadow 300ms var(--iv-ease), transform 300ms var(--iv-ease), background-color 300ms var(--iv-ease);
 }
 
-/* The accent rule under the card, drawn on hover the way the design shows the
-   card you are pointing at. */
+/* The accent rule under the card you are pointing at. */
 .cap-card__inner::after {
 	content: "";
 	position: absolute;
-	inset-inline: -1px;
-	bottom: -1px;
+	inset-inline: 0;
+	bottom: 0;
 	height: 3px;
-	border-radius: 0 0 var(--iv-radius-lg) var(--iv-radius-lg);
+	border-radius: 0 0 18px 18px;
 	background: var(--cap-accent);
 	opacity: 0;
 	transition: opacity 300ms var(--iv-ease);
@@ -685,8 +688,8 @@ body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
 
 a.cap-card__inner:hover,
 a.cap-card__inner:focus-visible {
-	border-color: rgba(var(--iv-primary-rgb), .28);
-	box-shadow: var(--iv-shadow);
+	background: color-mix(in srgb, var(--cap-accent) 4%, white);
+	box-shadow: 0 4px 8px -4px rgba(28, 36, 44, .08), 0 24px 48px -24px rgba(28, 36, 44, .3);
 	transform: translateY(-3px);
 }
 
@@ -699,31 +702,33 @@ a.cap-card__inner:focus-visible { outline: 2px solid var(--cap-accent); outline-
 	align-items: center;
 	justify-content: center;
 	flex: none;
-	width: 52px; height: 52px;
-	border-radius: 14px;
-	background: var(--cap-accent);
+	width: 68px; height: 68px;
+	border-radius: 20px;
+	/* Lit from the top-left, which is what gives the tiles their depth. */
+	background: linear-gradient(145deg, color-mix(in srgb, var(--cap-accent) 86%, white) 0%, var(--cap-accent) 100%);
 	color: var(--iv-white);
+	box-shadow: 0 8px 18px -10px var(--cap-accent);
 }
 
 .cap-card__body { display: block; min-width: 0; }
 
 .cap-card__index {
 	display: block;
-	margin-bottom: 4px;
+	margin-bottom: 6px;
 	color: var(--cap-accent);
-	font-size: 0.8125rem;
-	font-weight: 700;
-	letter-spacing: .06em;
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: .04em;
 	font-variant-numeric: tabular-nums;
 }
 
 .cap-card__name {
 	display: block;
 	color: var(--iv-navy);
-	font-size: 1.0625rem;
-	font-weight: 600;
-	line-height: 1.3;
-	letter-spacing: -0.015em;
+	font-size: 1.1875rem;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.02em;
 	transition: color var(--iv-fast) var(--iv-ease);
 }
 
@@ -735,25 +740,25 @@ a.cap-card__inner:hover .cap-card__name { color: var(--cap-accent); }
 	line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	margin-top: 8px;
+	margin-top: 10px;
 	color: var(--iv-muted);
-	font-size: 0.875rem;
-	line-height: 1.55;
+	font-size: 0.9375rem;
+	line-height: 1.6;
 }
 
 .cap-card__go {
 	position: absolute;
-	right: clamp(18px, 1.6vw, 24px);
-	bottom: clamp(18px, 1.6vw, 24px);
+	right: clamp(22px, 1.8vw, 28px);
+	bottom: clamp(20px, 1.6vw, 24px);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 34px; height: 34px;
+	width: 40px; height: 40px;
 	border-radius: 50%;
 	/* The accent at low alpha, so the circle reads as a tint of the card. */
 	background: color-mix(in srgb, var(--cap-accent) 12%, white);
 	color: var(--cap-accent);
-	transition: background-color 300ms var(--iv-ease), transform 300ms var(--iv-ease);
+	transition: background-color 300ms var(--iv-ease), color 300ms var(--iv-ease), transform 300ms var(--iv-ease);
 }
 
 a.cap-card__inner:hover .cap-card__go {
@@ -991,6 +996,10 @@ a.cap-card__inner:hover .cap-card__go {
 
 /* Responsive =============================================================== */
 
+@media (max-width: 1400px) {
+	.cap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1200px) {
 	.cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.approach { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
@@ -1019,7 +1028,6 @@ a.cap-card__inner:hover .cap-card__go {
 
 	.approach__step:last-child::before { display: none; }
 	.approach__step::after { top: 4px; left: 0; }
-	.cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.challenge-list { grid-template-columns: 1fr; }
 	.job-card { grid-template-columns: 1fr; }
 	.job-card__action .btn { width: 100%; justify-content: center; }
