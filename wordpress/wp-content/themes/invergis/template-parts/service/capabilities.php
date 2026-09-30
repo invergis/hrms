@@ -1,9 +1,12 @@
 <?php
 /**
- * Service capabilities.
+ * Service capabilities, as cards.
  *
- * Each capability carries the anchor id the mega menu links to, so a visitor
- * arriving from the menu lands on the exact capability they clicked.
+ * Each card is the way into that capability's own page: an icon, its number,
+ * its name and the line that says what it is for. A capability with no page
+ * written for it keeps its anchor id and renders as a card without a link, so
+ * the grid never points at something that does not exist — and the anchor the
+ * mega menu used before these pages existed still works.
  *
  * @package Invergis
  *
@@ -25,35 +28,58 @@ if ( ! $invergis_service || ! $invergis_service['capabilities'] ) {
 			array(
 				'eyebrow' => __( 'Capabilities', 'invergis' ),
 				'heading' => __( 'What we deliver', 'invergis' ),
+				'text'    => __( 'We combine technology, people and process to help you build, modernize and scale your business for what’s next.', 'invergis' ),
 			)
 		);
 		?>
 
-		<ul class="capability-list">
+		<ul class="cap-grid">
 			<?php foreach ( $invergis_service['capabilities'] as $invergis_index => $invergis_capability ) : ?>
 				<?php
-				// A capability with a page of its own becomes a link to it; one
-				// without stays the plain row it has always been, so the list
-				// never points at a page that does not exist.
 				$invergis_cap_post = invergis_capability_post( $invergis_service['slug'], $invergis_capability );
 				$invergis_cap_url  = $invergis_cap_post ? get_permalink( $invergis_cap_post ) : '';
+				$invergis_cap_text = $invergis_cap_post ? trim( (string) $invergis_cap_post->post_excerpt ) : '';
+
+				$invergis_cap_icon = invergis_capability_icon(
+					$invergis_capability,
+					$invergis_service['icon'],
+					$invergis_service['slug']
+				);
+
+				// Five accents, cycled, so neighbouring cards never share one.
+				$invergis_accent = ( $invergis_index % 5 ) + 1;
+
+				$invergis_tag = $invergis_cap_url ? 'a' : 'div';
 				?>
 				<li
-					class="capability-list__item<?php echo $invergis_cap_url ? ' capability-list__item--linked' : ''; ?>"
+					class="cap-card cap-card--accent-<?php echo esc_attr( (string) $invergis_accent ); ?>"
 					id="cap-<?php echo esc_attr( sanitize_title( $invergis_capability ) ); ?>"
 					data-reveal
-					data-reveal-delay="<?php echo esc_attr( ( $invergis_index % 3 ) * 50 ); ?>"
+					data-reveal-delay="<?php echo esc_attr( ( $invergis_index % 4 ) * 60 ); ?>"
 				>
-					<?php if ( $invergis_cap_url ) : ?>
-						<a class="capability-list__link" href="<?php echo esc_url( $invergis_cap_url ); ?>">
-							<span class="capability-list__index"><?php echo esc_html( str_pad( (string) ( $invergis_index + 1 ), 2, '0', STR_PAD_LEFT ) ); ?></span>
-							<span class="capability-list__name"><?php echo esc_html( $invergis_capability ); ?></span>
-							<?php invergis_icon( 'arrow-up-right', array( 'size' => 16, 'class' => 'capability-list__arrow' ) ); ?>
-						</a>
-					<?php else : ?>
-						<span class="capability-list__index"><?php echo esc_html( str_pad( (string) ( $invergis_index + 1 ), 2, '0', STR_PAD_LEFT ) ); ?></span>
-						<span class="capability-list__name"><?php echo esc_html( $invergis_capability ); ?></span>
-					<?php endif; ?>
+					<<?php echo esc_attr( $invergis_tag ); ?>
+						class="cap-card__inner"
+						<?php echo $invergis_cap_url ? 'href="' . esc_url( $invergis_cap_url ) . '"' : ''; ?>
+					>
+						<span class="cap-card__icon" aria-hidden="true">
+							<?php invergis_icon( $invergis_cap_icon, array( 'size' => 26 ) ); ?>
+						</span>
+
+						<span class="cap-card__body">
+							<span class="cap-card__index"><?php echo esc_html( str_pad( (string) ( $invergis_index + 1 ), 2, '0', STR_PAD_LEFT ) ); ?></span>
+							<span class="cap-card__name"><?php echo esc_html( $invergis_capability ); ?></span>
+
+							<?php if ( $invergis_cap_text ) : ?>
+								<span class="cap-card__text"><?php echo esc_html( $invergis_cap_text ); ?></span>
+							<?php endif; ?>
+						</span>
+
+						<?php if ( $invergis_cap_url ) : ?>
+							<span class="cap-card__go" aria-hidden="true">
+								<?php invergis_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
+							</span>
+						<?php endif; ?>
+					</<?php echo esc_attr( $invergis_tag ); ?>>
 				</li>
 			<?php endforeach; ?>
 		</ul>
