@@ -5,8 +5,9 @@
 @layer base {
   body {
     @apply bg-bg text-ink;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 14px;
+    font-weight: 400;
     line-height: 1.45;
   }
 }
@@ -20,7 +21,7 @@
     @apply flex items-center justify-between gap-2.5 px-5 pt-5 pb-3.5;
   }
   .panel-title {
-    @apply text-[15px] font-semibold tracking-[-.2px] m-0;
+    @apply text-[16px] font-semibold tracking-[-.2px] text-ink m-0;
   }
   /* Flat variant: no card chrome — sits directly on a white surface. */
   .panel-flat {
@@ -39,13 +40,13 @@
     @apply grid h-10 w-10 shrink-0 place-items-center rounded-[8px];
   }
   .metric-label {
-    @apply text-[11.5px] font-semibold uppercase tracking-[.4px] text-label break-words;
+    @apply text-[11px] font-semibold uppercase tracking-[.4px] text-label break-words;
   }
   .metric-value {
-    @apply mt-1.5 mb-1 text-[24px] font-semibold leading-none tracking-[-.6px];
+    @apply mt-1.5 mb-1 text-[28px] font-bold leading-none tracking-[-.6px] text-ink;
   }
   .metric-note {
-    @apply text-[12px] font-semibold text-good;
+    @apply text-[12px] font-medium text-good;
   }
   .metric-note-neutral {
     @apply text-[12px] text-muted;
@@ -63,7 +64,7 @@
     @apply px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[.5px] text-label;
   }
   .sidebar-link {
-    @apply flex items-center gap-2.5 rounded-[8px] px-3 py-[8px] text-[13.5px] no-underline transition-colors;
+    @apply flex items-center gap-2.5 rounded-[8px] px-3 py-[8px] text-[13.5px] font-medium no-underline transition-colors;
   }
   .sidebar-link-idle {
     @apply text-nav hover:bg-blue-soft hover:text-ink;
@@ -72,12 +73,12 @@
     @apply bg-blue-soft font-semibold text-link;
   }
   .sidebar-sublink {
-    @apply block rounded-[8px] px-3 py-[6px] text-[13px] no-underline transition-colors;
+    @apply block rounded-[8px] px-3 py-[6px] text-[13px] font-medium no-underline transition-colors;
   }
 
   /* --- Buttons --- */
   .btn {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-[14px] py-[9px] text-[13.5px] font-semibold border-0 transition-colors;
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-[14px] py-[9px] text-[13px] font-semibold border-0 transition-colors;
   }
   .btn-primary {
     @apply btn bg-blue text-white hover:bg-blue-dark;
@@ -153,10 +154,10 @@
 
   /* --- Page header --- */
   .page-title {
-    @apply mb-1 text-[22px] font-semibold tracking-[-.5px];
+    @apply mb-1 text-[26px] font-bold tracking-[-.5px] text-ink;
   }
   .subtitle {
-    @apply text-muted;
+    @apply text-[13px] text-muted;
   }
 }
 

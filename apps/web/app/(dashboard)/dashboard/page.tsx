@@ -68,7 +68,7 @@ export default function DashboardPage() {
       {/* Header: title left, filters right */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="m-0 text-[22px] font-semibold tracking-[-.5px]">Profitability dashboard</h1>
+          <h1 className="m-0 text-[26px] font-bold tracking-[-.5px] text-ink">Profitability dashboard</h1>
           <p className="m-0 mt-1 text-[13px] text-muted">Track your people costs, revenue, and performance in one place.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

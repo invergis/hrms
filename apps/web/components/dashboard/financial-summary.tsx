@@ -72,8 +72,8 @@ export function FinancialSummary({ summary, monthly }: {
             // Vertical hairlines between figures on wide screens.
             `xl:border-l xl:border-line xl:first:border-l-0`}
         >
-          <div className="text-[12px] font-medium text-muted">{f.label}</div>
-          <div className={`mt-1 text-[24px] font-semibold leading-tight tracking-[-.5px] tabular-nums ${
+          <div className="text-[12px] font-medium text-label">{f.label}</div>
+          <div className={`mt-1 text-[28px] font-bold leading-tight tracking-[-.6px] tabular-nums ${
             f.tone === "bad" ? "text-bad" : "text-ink"}`}>
             {f.value}
           </div>

@@ -35,7 +35,7 @@ export function PerformanceChart({ series }: { series: MonthlyPerformance[] }) {
   return (
     <section aria-labelledby="perf-title" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="perf-title" className="text-[15px] font-semibold tracking-[-.2px]">Monthly performance</h2>
+        <h2 id="perf-title" className="m-0 text-[16px] font-semibold tracking-[-.2px] text-ink">Monthly performance</h2>
         <div className="flex items-center gap-4 text-[12px]">
           <ul className="flex items-center gap-3.5 text-muted" aria-label="Legend">
             {SERIES.map((s) => (
