@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useDashboardSummary, useMonthlyPerformance, useTopPerformers } from "@/hooks/use-dashboard";
 import { useEmployeeProfitability } from "@/hooks/use-employee-profitability";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, EmptyRow } from "@/components/ui";
+import { OperationsChecklistPanel } from "@/components/operations-checklist";
 import {
   IconUsers, IconWallet, IconGraduation, IconTrendingUp, IconDollar,
   IconDownload, IconPlus, IconSearch, IconCalendar, IconRefresh,
@@ -255,35 +256,40 @@ export default function DashboardPage() {
           </div>
         </Panel>
 
-        {(topPerformers === undefined || topPerformers.length > 0) && <Panel
-          title="Top profitable employees"
-          action={
-            <Link href="/employees" className="btn-link inline-flex items-center gap-1.5">
-              View all <IconArrowRight size={14} />
-            </Link>
-          }
-        >
-          <div className="grid gap-1 px-5 pb-5">
-            {!topPerformers?.length ? (
-              <p className="py-6 text-center text-muted">No profitable employees yet</p>
-            ) : topPerformers.map((p) => (
-              <Link
-                key={p.id}
-                href={`/employees/${p.id}`}
-                className="grid grid-cols-[38px_1fr_auto] items-center gap-3 rounded-[10px] px-2 py-2.5 no-underline transition-colors hover:bg-[#f5f8fc]"
-              >
-                <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-blue-soft text-[12px] font-bold text-blue">
-                  {p.initials}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-ink">{p.name}</span>
-                  <span className="block text-[12px] text-muted">{p.department} · {p.margin.toFixed(0)}% margin</span>
-                </span>
-                <span className="font-bold text-good">{money(p.profit)}</span>
+        {/* Right column: Top performers (when it has data) above the
+            operations checklist, which fills the column on its own otherwise. */}
+        <div className="grid content-start gap-4">
+          {(topPerformers === undefined || topPerformers.length > 0) && <Panel
+            title="Top profitable employees"
+            action={
+              <Link href="/employees" className="btn-link inline-flex items-center gap-1.5">
+                View all <IconArrowRight size={14} />
               </Link>
-            ))}
-          </div>
-        </Panel>}
+            }
+          >
+            <div className="grid gap-1 px-5 pb-5">
+              {!topPerformers?.length ? (
+                <p className="py-6 text-center text-muted">No profitable employees yet</p>
+              ) : topPerformers.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/employees/${p.id}`}
+                  className="grid grid-cols-[38px_1fr_auto] items-center gap-3 rounded-[10px] px-2 py-2.5 no-underline transition-colors hover:bg-[#f5f8fc]"
+                >
+                  <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-blue-soft text-[12px] font-bold text-blue">
+                    {p.initials}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-ink">{p.name}</span>
+                    <span className="block text-[12px] text-muted">{p.department} · {p.margin.toFixed(0)}% margin</span>
+                  </span>
+                  <span className="font-bold text-good">{money(p.profit)}</span>
+                </Link>
+              ))}
+            </div>
+          </Panel>}
+          <OperationsChecklistPanel />
+        </div>
       </section>
 
       <Panel

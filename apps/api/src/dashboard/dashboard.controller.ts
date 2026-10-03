@@ -28,6 +28,12 @@ export class DashboardController {
     return this.dashboardService.monthlyPerformance(user.companyId, user.permissions);
   }
 
+  @Get("operations-checklist")
+  @RequirePermission(AppModule.DASHBOARD, "view")
+  operationsChecklist(@CurrentUser() user: AuthedUser) {
+    return this.dashboardService.operationsChecklist(user.companyId, user.permissions);
+  }
+
   @Get("top-performers")
   @RequirePermission(AppModule.DASHBOARD, "view")
   topPerformers(@CurrentUser() user: AuthedUser) {

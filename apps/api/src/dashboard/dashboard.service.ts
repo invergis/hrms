@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { calcPayroll } from "@invergis/shared";
+import { buildChecklist, monthBounds } from "./operations-checklist";
 
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
 // logic 1:1 — same bucketing (last 6 months), same profit/margin math — but
@@ -111,6 +112,43 @@ export class DashboardService {
         revenue: d.revenue,
         profit: d.revenue - d.payroll - d.expense,
       };
+    });
+  }
+
+  /** This month's operations checklist, derived entirely from existing
+   *  records. Items for modules the caller can't view are left out. */
+  async operationsChecklist(companyId: string, permissions: ModulePermission[] = []) {
+    const canSee = (m: string) => permissions.length === 0 || permissions.some((p) => p.module === m && p.canView);
+    const now = new Date();
+    const { start, end } = monthBounds(now);
+
+    const [payroll, revenue, expenses] = await Promise.all([
+      canSee("PAYROLL")
+        ? this.prisma.client.payrollRecord.findMany({
+            // Pay period overlaps the month, so a period straddling a month
+            // boundary counts toward both months.
+            where: { employee: { companyId }, periodStart: { lte: end }, periodEnd: { gte: start } },
+            select: { employeeId: true, hours: true, status: true },
+          })
+        : null,
+      canSee("REVENUE")
+        ? this.prisma.client.revenueRecord.findMany({
+            where: { employee: { companyId }, invoiceDate: { gte: start, lte: end } },
+            select: { amountReceived: true },
+          })
+        : null,
+      canSee("EXPENSES")
+        ? this.prisma.client.expenseRecord.findMany({
+            where: { companyId, expenseDate: { gte: start, lte: end } },
+            select: { approvalStatus: true },
+          })
+        : null,
+    ]);
+
+    return buildChecklist(now, {
+      payroll: payroll?.map((p) => ({ employeeId: p.employeeId, hours: Number(p.hours), status: p.status })) ?? null,
+      revenue: revenue?.map((r) => ({ amountReceived: Number(r.amountReceived) })) ?? null,
+      expenses: expenses ?? null,
     });
   }
 

@@ -155,6 +155,10 @@ export const IconX = ({ className, size = 20 }: IconProps) => (
   <svg {...base(size)} className={className}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
 );
 
+export const IconCheck = ({ className, size = 16 }: IconProps) => (
+  <svg {...base(size)} className={className}><polyline points="20 6 9 17 4 12" /></svg>
+);
+
 export const IconGraduation = ({ className, size = 18 }: IconProps) => (
   <svg {...base(size)} className={className}>
     <path d="M22 10L12 5 2 10l10 5 10-5z" /><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5" />

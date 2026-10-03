@@ -30,6 +30,22 @@ export interface TopPerformer {
   revenue: number;
 }
 
+export interface ChecklistItem {
+  key: string;
+  label: string;
+  done: boolean;
+  detail: string;
+  href: string;
+}
+
+export interface OperationsChecklist {
+  month: string;
+  label: string;
+  completed: number;
+  total: number;
+  items: ChecklistItem[];
+}
+
 export function useDashboardSummary() {
   return useQuery({
     queryKey: ["dashboard", "summary"],
@@ -48,5 +64,12 @@ export function useTopPerformers() {
   return useQuery({
     queryKey: ["dashboard", "top-performers"],
     queryFn: () => apiFetchClient.get<TopPerformer[]>("/api/dashboard/top-performers"),
+  });
+}
+
+export function useOperationsChecklist() {
+  return useQuery({
+    queryKey: ["dashboard", "operations-checklist"],
+    queryFn: () => apiFetchClient.get<OperationsChecklist>("/api/dashboard/operations-checklist"),
   });
 }
