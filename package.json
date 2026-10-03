@@ -12,6 +12,7 @@
     "prebuild": "pnpm sync-env",
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
+    "start": "pnpm --filter @invergis/database exec prisma migrate deploy && node apps/api/dist/main.js",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "db:generate": "pnpm --filter @invergis/database db:generate",

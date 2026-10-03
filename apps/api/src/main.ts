@@ -30,7 +30,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup("api/docs", app, document);
 
-  const port = process.env.API_PORT ?? 4000;
+  // Hosts like Render assign the port via PORT; API_PORT is the local/docker setting.
+  const port = process.env.PORT ?? process.env.API_PORT ?? 4000;
   await app.listen(port);
   console.log(`API listening on http://localhost:${port}/api`);
   console.log(`Swagger docs at http://localhost:${port}/api/docs`);
