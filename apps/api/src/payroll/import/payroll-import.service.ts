@@ -3,6 +3,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { AuditService } from "../../audit/audit.service";
 import { parsePayrollWorkbook, type ParsedPayrollRow } from "./payroll-parser";
 import { matchEmployee, type MatchableEmployee } from "./employee-matcher";
+import { payPeriodError } from "../pay-period";
 import { PaymentMethod } from "@prisma/client";
 
 interface RowIssue {
@@ -248,6 +249,9 @@ export class PayrollImportService {
       });
     }
 
+    const periodError = payPeriodError(effectivePeriodStart, effectivePeriodEnd);
+    if (periodError) issues.push({ level: "error", field: "period", message: periodError });
+
     // --- The arithmetic the file claims ---
     const expectedNet = row.grossPay - row.tax - row.deductions;
     if (Math.abs(expectedNet - row.netPay) > CALC_TOLERANCE) {
@@ -457,9 +461,9 @@ export class PayrollImportService {
         message: `Net pay is ${fmt(merged.netPay)} but gross minus tax and deductions is ${fmt(expectedNet)}.`,
       });
     }
-    if (merged.periodStart && merged.periodEnd && merged.periodStart > merged.periodEnd) {
-      issues.push({ level: "error", field: "period", message: "Period start is after period end." });
-    }
+    const periodError = merged.periodStart && merged.periodEnd
+      ? payPeriodError(merged.periodStart, merged.periodEnd) : null;
+    if (periodError) issues.push({ level: "error", field: "period", message: periodError });
 
     const status = issues.some((i) => i.level === "error") ? "ERROR" : issues.length ? "WARNING" : "VALID";
 

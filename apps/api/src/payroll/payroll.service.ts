@@ -4,6 +4,7 @@ import { AuditService } from "../audit/audit.service";
 import { UpsertPayrollDto } from "./dto/payroll.dto";
 import { Prisma } from "@prisma/client";
 import { calcPayroll as calc } from "./payroll.calc";
+import { payPeriodError } from "./pay-period";
 
 /**
  * Reads the persisted gross/net/expense off a payroll record.
@@ -211,6 +212,7 @@ export class PayrollService {
   }
 
   async create(companyId: string, actorId: string, dto: UpsertPayrollDto) {
+    assertValidPeriod(dto);
     await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const calcVals = calc(normalizeNumbers(dto));
     const payrollCode = dto.payrollCode ||
@@ -249,6 +251,7 @@ export class PayrollService {
   }
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertPayrollDto) {
+    assertValidPeriod(dto);
     const existing = await this.assertExists(companyId, id);
     await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const nums = normalizeNumbers(dto);
@@ -398,4 +401,9 @@ function normalizeNumbers(dto: UpsertPayrollDto) {
     otherDeductions: dto.otherDeductions ?? 0,
     employerLiability: dto.employerLiability ?? 0,
   };
+}
+
+function assertValidPeriod(dto: UpsertPayrollDto) {
+  const error = payPeriodError(new Date(dto.periodStart), new Date(dto.periodEnd));
+  if (error) throw new BadRequestException(error);
 }
