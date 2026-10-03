@@ -278,18 +278,39 @@ function invergis_organization_schema() {
 		$node['contactPoint'] = array( $contact );
 	}
 
-	$street = invergis_mod( 'address', '' );
-	if ( $street ) {
-		$node['address'] = array_filter(
+	/*
+	 * One office emits a single PostalAddress, as it always has; two emit a
+	 * list, which is what schema.org expects of an organization with more than
+	 * one address. The street keeps its own line breaks out of the JSON.
+	 */
+	$addresses = array();
+	foreach ( invergis_offices() as $office ) {
+		$lines = preg_split( '/\R/u', trim( $office['address'] ) );
+
+		/*
+		 * The address block is written for a reader, so it repeats the city and
+		 * country that have fields of their own. Where those fields are filled,
+		 * only the first line is the street; where they are not, the whole block
+		 * is, which is what this emitted before offices had separate fields.
+		 */
+		$street = $office['locality'] ? $lines[0] : implode( ', ', $lines );
+
+		$addresses[] = array_filter(
 			array(
 				'@type'           => 'PostalAddress',
-				'streetAddress'   => str_replace( array( "\r\n", "\n" ), ', ', $street ),
-				'addressLocality' => invergis_mod( 'address_locality', '' ),
-				'addressRegion'   => invergis_mod( 'address_region', '' ),
-				'postalCode'      => invergis_mod( 'address_postal', '' ),
-				'addressCountry'  => invergis_mod( 'address_country', '' ),
+				'streetAddress'   => trim( $street ),
+				'addressLocality' => $office['locality'],
+				'addressRegion'   => $office['region'],
+				'postalCode'      => $office['postal'],
+				'addressCountry'  => $office['country'],
 			)
 		);
+	}
+
+	if ( 1 === count( $addresses ) ) {
+		$node['address'] = $addresses[0];
+	} elseif ( $addresses ) {
+		$node['address'] = $addresses;
 	}
 
 	$profiles = array();

@@ -58,17 +58,22 @@ $invergis_copyright = str_replace(
 				<?php
 				$invergis_phone   = invergis_mod( 'phone', '' );
 				$invergis_email   = invergis_mod( 'email', '' );
-				$invergis_address = invergis_address_html();
+				$invergis_offices = invergis_offices();
 				?>
 
-				<?php if ( $invergis_phone || $invergis_email || $invergis_address ) : ?>
+				<?php if ( $invergis_phone || $invergis_email || $invergis_offices ) : ?>
 					<ul class="site-footer__contact">
-						<?php if ( $invergis_address ) : ?>
+						<?php foreach ( $invergis_offices as $invergis_office ) : ?>
 							<li>
 								<?php invergis_icon( 'pin', array( 'size' => 18 ) ); ?>
-								<address><?php echo wp_kses( $invergis_address, array( 'br' => array() ) ); ?></address>
+								<address>
+									<?php if ( $invergis_office['label'] ) : ?>
+										<b class="site-footer__office"><?php echo esc_html( $invergis_office['label'] ); ?></b>
+									<?php endif; ?>
+									<?php echo wp_kses( nl2br( esc_html( $invergis_office['address'] ) ), array( 'br' => array() ) ); ?>
+								</address>
 							</li>
-						<?php endif; ?>
+						<?php endforeach; ?>
 
 						<?php if ( $invergis_phone ) : ?>
 							<li>

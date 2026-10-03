@@ -47,7 +47,7 @@ while ( have_posts() ) :
 					<?php
 					$invergis_email   = invergis_mod( 'email', '' );
 					$invergis_phone   = invergis_mod( 'phone', '' );
-					$invergis_address = invergis_address_html();
+					$invergis_offices = invergis_offices();
 					?>
 
 					<?php if ( $invergis_email ) : ?>
@@ -70,15 +70,17 @@ while ( have_posts() ) :
 						</li>
 					<?php endif; ?>
 
-					<?php if ( $invergis_address ) : ?>
+					<?php foreach ( $invergis_offices as $invergis_office ) : ?>
 						<li>
 							<?php invergis_icon( 'pin', array( 'size' => 20 ) ); ?>
 							<div>
-								<p class="contact-layout__label"><?php esc_html_e( 'Office', 'invergis' ); ?></p>
-								<address><?php echo wp_kses( $invergis_address, array( 'br' => array() ) ); ?></address>
+								<p class="contact-layout__label">
+									<?php echo esc_html( $invergis_office['label'] ? $invergis_office['label'] : __( 'Office', 'invergis' ) ); ?>
+								</p>
+								<address><?php echo wp_kses( nl2br( esc_html( $invergis_office['address'] ) ), array( 'br' => array() ) ); ?></address>
 							</div>
 						</li>
-					<?php endif; ?>
+					<?php endforeach; ?>
 
 					<li>
 						<?php invergis_icon( 'clock', array( 'size' => 20 ) ); ?>

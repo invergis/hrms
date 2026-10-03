@@ -255,9 +255,15 @@ function invergis_customize_register( $wp_customize ) {
 		'default' => '',
 	) );
 
+	invergis_add_control( $wp_customize, 'address_label', array(
+		'label'       => __( 'First office: label', 'invergis' ),
+		'description' => __( 'Shown above the address, on the contact page and in the footer.', 'invergis' ),
+	) );
+
 	invergis_add_control( $wp_customize, 'address', array(
 		'type'        => 'textarea',
-		'label'       => __( 'Registered address', 'invergis' ),
+		'label'       => __( 'First office: address', 'invergis' ),
+		'description' => __( 'One line per line of the address. This is the registered address, and the one Organization schema carries.', 'invergis' ),
 		'sanitize'    => 'sanitize_textarea_field',
 	) );
 
@@ -265,6 +271,22 @@ function invergis_customize_register( $wp_customize ) {
 	invergis_add_control( $wp_customize, 'address_region', array( 'label' => __( 'State / region', 'invergis' ) ) );
 	invergis_add_control( $wp_customize, 'address_postal', array( 'label' => __( 'Postal code', 'invergis' ) ) );
 	invergis_add_control( $wp_customize, 'address_country', array( 'label' => __( 'Country code', 'invergis' ) ) );
+
+	invergis_add_control( $wp_customize, 'address_2_label', array(
+		'label' => __( 'Second office: label', 'invergis' ),
+	) );
+
+	invergis_add_control( $wp_customize, 'address_2', array(
+		'type'        => 'textarea',
+		'label'       => __( 'Second office: address', 'invergis' ),
+		'description' => __( 'Leave this empty to show one office.', 'invergis' ),
+		'sanitize'    => 'sanitize_textarea_field',
+	) );
+
+	invergis_add_control( $wp_customize, 'address_2_locality', array( 'label' => __( 'City', 'invergis' ) ) );
+	invergis_add_control( $wp_customize, 'address_2_region', array( 'label' => __( 'State / region', 'invergis' ) ) );
+	invergis_add_control( $wp_customize, 'address_2_postal', array( 'label' => __( 'Postal code', 'invergis' ) ) );
+	invergis_add_control( $wp_customize, 'address_2_country', array( 'label' => __( 'Country code', 'invergis' ) ) );
 
 	invergis_add_control( $wp_customize, 'company_summary', array(
 		'type'        => 'textarea',
