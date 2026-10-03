@@ -6,6 +6,9 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "dist/**", "!.next/cache/**"]
     },
+    "@invergis/database#build": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true
