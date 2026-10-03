@@ -937,6 +937,7 @@ a.cap-card__inner:hover .cap-card__go {
 .contact-layout__details li { display: flex; gap: 14px; align-items: start; }
 .contact-layout__details svg { color: var(--iv-primary); margin-top: 3px; }
 .contact-layout__details p { margin: 0; }
+.contact-layout__office { display: block; color: var(--iv-navy); font-weight: 600; }
 .contact-layout__label { color: var(--iv-muted); font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px !important; }
 
 .inquiry {

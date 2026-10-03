@@ -31,7 +31,22 @@ function invergis_setting_defaults() {
 
 		// Company.
 		'company_summary'      => __( 'An enterprise technology consulting and digital solutions company helping organizations modernize, operate and grow.', 'invergis' ),
+
+		// Offices. The first is the registered address and the one that carries
+		// the Organization schema's locality; both render wherever the theme
+		// shows contact details. Clearing an address drops that office.
+		'address_label'        => __( 'United States', 'invergis' ),
+		'address'              => "600 Eagleview Blvd #300\nExton, PA 19341\nUnited States",
+		'address_locality'     => 'Exton',
+		'address_region'       => 'PA',
+		'address_postal'       => '19341',
 		'address_country'      => 'US',
+		'address_2_label'      => __( 'India', 'invergis' ),
+		'address_2'            => "Aurobindo Galaxy, Hyderabad Knowledge City\nHyderabad, Telangana – 500081\nIndia",
+		'address_2_locality'   => 'Hyderabad',
+		'address_2_region'     => 'Telangana',
+		'address_2_postal'     => '500081',
+		'address_2_country'    => 'IN',
 
 		// Header and CTAs. The header carries the logo and the navigation only;
 		// search and the button are opt-in from the Customizer.
@@ -671,12 +686,50 @@ function invergis_related_insights( $post_id, $limit = 3 ) {
 }
 
 /**
+ * The company's offices, in the order they are shown.
+ *
+ * Built from the two address settings rather than a repeater: two offices is
+ * what the company has, and a repeater in the Customizer costs a custom
+ * control for no gain here. An office with no street address is dropped, so a
+ * site that only fills the first shows one.
+ *
+ * @return array<int,array<string,string>> label, address, locality, region, postal, country.
+ */
+function invergis_offices() {
+	$offices = array();
+
+	foreach ( array( '', '_2' ) as $suffix ) {
+		$address = invergis_mod( 'address' . $suffix );
+
+		if ( ! is_string( $address ) || '' === trim( $address ) ) {
+			continue;
+		}
+
+		$offices[] = array(
+			'label'    => (string) invergis_mod( 'address' . $suffix . '_label' ),
+			'address'  => $address,
+			'locality' => (string) invergis_mod( 'address' . $suffix . '_locality' ),
+			'region'   => (string) invergis_mod( 'address' . $suffix . '_region' ),
+			'postal'   => (string) invergis_mod( 'address' . $suffix . '_postal' ),
+			'country'  => (string) invergis_mod( 'address' . $suffix . '_country' ),
+		);
+	}
+
+	/**
+	 * Filter the office list.
+	 *
+	 * @param array $offices Offices, each with label and address.
+	 */
+	return apply_filters( 'invergis_offices', $offices );
+}
+
+/**
  * Format a multi-line address for display.
  *
  * @return string
  */
 function invergis_address_html() {
-	$address = invergis_mod( 'address', '' );
+	$address = invergis_mod( 'address' );
 
 	if ( ! $address ) {
 		return '';

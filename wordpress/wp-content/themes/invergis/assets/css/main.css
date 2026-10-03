@@ -1295,6 +1295,9 @@ select {
 .site-footer__contact li { display: flex; gap: 12px; align-items: start; }
 .site-footer__contact svg { color: var(--iv-primary); margin-top: 2px; }
 
+/* The office name sits on its own line above the address it belongs to. */
+.site-footer__office { display: block; color: var(--iv-white); font-weight: 600; }
+
 .site-footer__columns {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
