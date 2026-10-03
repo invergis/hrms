@@ -44,7 +44,10 @@ export class PartnersService {
 
   async createVendor(companyId: string, actorId: string, dto: UpsertVendorDto) {
     const vendor = await this.prisma.client.vendor.create({
-      data: { companyId, ...dto, vendorCode: dto.vendorCode || (await this.nextCode(companyId, "vendor", "VEN")) },
+      data: {
+        companyId, ...dto, ...vendorDates(dto),
+        vendorCode: dto.vendorCode || (await this.nextCode(companyId, "vendor", "VEN")),
+      },
     });
     await this.log(companyId, actorId, "Created", `vendor ${vendor.name}`);
     return vendor;
@@ -53,7 +56,7 @@ export class PartnersService {
   async updateVendor(companyId: string, actorId: string, id: string, dto: UpsertVendorDto) {
     await this.assertVendor(companyId, id);
     const { vendorCode, ...rest } = dto;
-    const vendor = await this.prisma.client.vendor.update({ where: { id }, data: rest });
+    const vendor = await this.prisma.client.vendor.update({ where: { id }, data: { ...rest, ...vendorDates(dto) } });
     await this.log(companyId, actorId, "Updated", `vendor ${vendor.name}`);
     return vendor;
   }
@@ -286,4 +289,23 @@ export class PartnersService {
   private log(companyId: string, userId: string, action: string, details: string) {
     return this.auditService.log({ companyId, userId, action, module: "Bench Sales", details });
   }
+}
+
+/**
+ * The form posts agreement dates as "YYYY-MM-DD", or "" when left blank.
+ * Prisma accepts neither for a DateTime column, so both used to surface as a
+ * 500. Blank clears the date; anything unparseable is a 400.
+ */
+function vendorDates(dto: UpsertVendorDto) {
+  const toDate = (field: string, v?: string) => {
+    if (v === undefined) return undefined; // not sent: leave unchanged
+    if (!v.trim()) return null;
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) throw new BadRequestException(`${field} is not a valid date.`);
+    return d;
+  };
+  return {
+    agreementStart: toDate("Agreement start", dto.agreementStart),
+    agreementEnd: toDate("Agreement end", dto.agreementEnd),
+  };
 }
