@@ -104,6 +104,15 @@ function invergis_contact_form( $args = array() ) {
 		)
 	);
 
+	/**
+	 * Fires as a form is about to be rendered on the front end.
+	 *
+	 * The page carries a security token from here on, so it must not be served
+	 * from a page cache. The theme's own listener tells the caches it knows
+	 * about; a site on another cache can hook the same action.
+	 */
+	do_action( 'invergis_inquiry_form_rendered' );
+
 	$shortcode = invergis_mod( 'form_shortcode', '' );
 	if ( $shortcode ) {
 		echo do_shortcode( wp_kses_post( $shortcode ) );
@@ -370,6 +379,21 @@ function invergis_handle_inquiry() {
 
 	if ( $errors ) {
 		invergis_inquiry_redirect( $redirect, $errors, $bad, $values );
+	}
+
+	/**
+	 * Filter whether a submission that passed every check is spam.
+	 *
+	 * The theme's own defences have already run. This is where a spam service
+	 * gives its verdict; the theme ships a CleanTalk bridge on it. Answered with
+	 * the same generic message as the honeypot, so a bot learns nothing from the
+	 * difference.
+	 *
+	 * @param bool  $is_spam Whether the submission is spam. Default false.
+	 * @param array $values  Sanitized submission values.
+	 */
+	if ( apply_filters( 'invergis_inquiry_is_spam', false, $values ) ) {
+		invergis_inquiry_redirect( $redirect, array( __( 'Your inquiry could not be verified. Please try again.', 'invergis' ) ), array(), array() );
 	}
 
 	$inquiry_id = invergis_store_inquiry( $values );
