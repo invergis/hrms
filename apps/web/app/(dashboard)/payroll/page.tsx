@@ -2,7 +2,7 @@
 
 import { buildPayload, PAYROLL_PAYLOAD } from "@/lib/build-payload";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   usePayrollList, usePayrollSummary, useCreatePayroll, useUpdatePayroll,
@@ -32,16 +32,31 @@ export default function PayrollPage() {
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
   const [active, setActive] = useState<PayrollListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PayrollListItem | null>(null);
-  const [period, setPeriod] = useState("");
+  // null = not chosen yet, so the page opens on the current pay period; "" = all periods.
+  const [periodChoice, setPeriodChoice] = useState<string | null>(null);
   const [checkDate, setCheckDate] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [approveOpen, setApproveOpen] = useState(false);
   const [viewRecord, setViewRecord] = useState<PayrollListItem | null>(null);
 
+  const { data: payPeriods } = usePayPeriods();
+  const currentPeriod = useMemo(() => {
+    if (!payPeriods?.length) return "";
+    // Periods come newest first. Prefer the one containing today; otherwise the
+    // latest one that has started, so future-dated runs don't hide this period.
+    const today = new Date().toISOString().slice(0, 10);
+    const startOf = (p: { key: string }) => p.key.split("_")[0];
+    const endOf = (p: { key: string }) => p.key.split("_")[1];
+    return (payPeriods.find((p) => startOf(p) <= today && today <= endOf(p))
+      ?? payPeriods.find((p) => startOf(p) <= today)
+      ?? payPeriods[0]).key;
+  }, [payPeriods]);
+  const period = periodChoice ?? currentPeriod;
+  const setPeriod = (v: string) => setPeriodChoice(v);
+
   const { data, isLoading } = usePayrollList({ search, status, sort, page, checkDate,
     periodStart: period ? period.split("_")[0] : undefined,
     periodEnd: period ? period.split("_")[1] : undefined, pageSize: PAGE_SIZE });
-  const { data: payPeriods } = usePayPeriods();
   const approvePayroll = useApprovePayroll();
   const { data: summary } = usePayrollSummary();
   const createPayroll = useCreatePayroll();
@@ -139,6 +154,7 @@ export default function PayrollPage() {
                 {" – "}
                 {fmtDate(p.periodEnd, { month: "short", day: "numeric", year: "numeric" })}
                 {" ("}{p.count}{p.pending > 0 ? `, ${p.pending} pending` : ""}{")"}
+                {p.key === currentPeriod ? " · current" : ""}
               </option>
             ))}
           </select>
@@ -153,10 +169,11 @@ export default function PayrollPage() {
           />
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setStatus(""); setSort("newest"); setPeriod(""); setCheckDate(""); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
+        <button onClick={() => { setSearch(""); setStatus(""); setSort("newest"); setPeriodChoice(null); setCheckDate(""); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
-      <Panel title="Payroll records" subtitle="All pay periods">
+      <Panel title="Payroll records" subtitle={!period ? "All pay periods"
+        : `${fmtDate(period.split("_")[0], { month: "short", day: "numeric" })} – ${fmtDate(period.split("_")[1], { month: "short", day: "numeric", year: "numeric" })}${period === currentPeriod ? " (current pay period)" : ""}`}>
         <div className="overflow-auto">
           <table className="data-table min-w-[1000px]">
             <thead>
@@ -167,7 +184,7 @@ export default function PayrollPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={11} message="Loading…" />
+              {isLoading || !payPeriods ? <EmptyRow colSpan={11} message="Loading…" />
                 : items.length === 0 ? <EmptyRow colSpan={11} message="No payroll records match your filters." />
                 : items.map((p) => (
                   <tr key={p.id}>
