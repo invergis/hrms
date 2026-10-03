@@ -30,6 +30,8 @@ $invergis_includes = array(
 	'inc/contact-form.php',     // Native, secured inquiry form.
 	'inc/seo.php',              // Meta tags, Open Graph and JSON-LD schema.
 	'inc/elementor.php',        // Elementor locations, globals and widgets.
+	'inc/plugins.php',          // The plugins this site runs, and how to get them.
+	'inc/integrations.php',     // How the theme behaves when they are present.
 	'inc/seed.php',             // One-click demo/starter content importer.
 );
 

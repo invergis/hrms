@@ -562,7 +562,38 @@ publicly queryable.
 To use a form plugin instead, paste its shortcode into
 **Customize → Contact Form → Form plugin shortcode**.
 
+With CleanTalk active, every submission that passes those checks is also sent to
+it for a verdict; any other spam service can be hooked onto the
+`invergis_inquiry_is_spam` filter.
+
 Place the form anywhere with `[invergis_contact_form heading="…" text="…"]`.
+
+---
+
+## Plugins
+
+The theme is complete on its own — nothing below is required for the site to
+work. Each one covers something a theme should not do for itself, and the theme
+already knows how to work with it.
+
+**Appearance → Theme Setup** lists all five with their status and an Install or
+Activate button, so none of them has to be found by name. A dismissible notice
+points there while any is inactive.
+
+| Plugin | What the theme does with it |
+| --- | --- |
+| **Elementor** | Hands every page, service, industry, insight, case study, job and whitepaper over to it, and seeds Elementor's global colours and fonts from the brand settings. See the section below. |
+| **Contact Form 7** | Styles its fields, layout, submit button and validation messages to match the built-in form. The stylesheet loads only on a page that has a form. Add `class:half` to a field to set it in a two-column row. |
+| **Spam protection, Anti-Spam, FireWall by CleanTalk** | Submits every inquiry for a verdict before it is stored, through CleanTalk's `apbct_base_call()`. The honeypot, minimum completion time and per-IP rate limit run first and are not replaced. CleanTalk's own **custom contact forms** setting also covers this form, so protection does not depend on the bridge. |
+| **Google Analytics for WordPress by MonsterInsights** | Nothing, deliberately. The theme prints no tracking of its own, so there is nothing to switch off and no risk of counting a visit twice. |
+| **LiteSpeed Cache** | Marks any page carrying the inquiry form as uncacheable, so its nonce is never served stale, and purges the cache when a service, capability, industry, insight, case study, job, whitepaper or page is saved. |
+
+Every call into a plugin is behind a `function_exists` or `defined` check, so
+with the plugin absent — or renamed upstream — the theme falls back to what it
+does without it rather than failing.
+
+To hook a different spam service, filter `invergis_inquiry_is_spam`. To tell
+another page cache about the form, hook `invergis_inquiry_form_rendered`.
 
 ---
 
@@ -690,8 +721,11 @@ invergis/
 │   ├── seo.php               Meta tags, Open Graph, JSON-LD
 │   ├── elementor.php         Locations, kit seeding, widget registration
 │   ├── elementor-widgets.php Widget classes
+│   ├── plugins.php           The recommended plugins, their status and install links
+│   ├── integrations.php      How the theme behaves when they are present
 │   └── seed.php              Starter content importer and setup screen
 └── assets/{css,js,images}   images/records/ holds one illustration per record
+                          css/contact-form-7.css loads only where a CF7 form is
 ```
 
 ---
@@ -701,9 +735,13 @@ invergis/
 Filters: `invergis_services`, `invergis_industries`, `invergis_setting_defaults`,
 `invergis_icon_paths`, `invergis_fallback_menu_items`, `invergis_needs_sections`,
 `invergis_has_transparent_header`, `invergis_page_has_form`,
-`invergis_free_email_domains`, `invergis_recaptcha_threshold`.
+`invergis_free_email_domains`, `invergis_recaptcha_threshold`,
+`invergis_recommended_plugins`, `invergis_offices`,
+`invergis_inquiry_is_spam` (`$is_spam`, `$values`).
 
-Action: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`).
+Actions: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`),
+`invergis_inquiry_form_rendered` (fired as a form is about to render, for page
+caches).
 
 Child themes can override any file in `template-parts/` or `page-templates/`
 through the normal template hierarchy.

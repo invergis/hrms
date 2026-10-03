@@ -1332,7 +1332,10 @@ function invergis_render_setup_page() {
 			<li><?php esc_html_e( 'Appearance → Menus: adjust the primary navigation. Give a menu item the CSS class "mega-menu" to open the What We Do mega menu from it.', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Customize → Invergis Theme → Mega Menus: the Who We Are copy, and which insight the panel features.', 'invergis' ); ?></li>
 			<li><?php esc_html_e( 'Customize → Invergis Theme → Contact Form: set the recipient address, and reCAPTCHA keys if you use them.', 'invergis' ); ?></li>
+			<li><?php esc_html_e( 'The plugins listed below: install the ones you want. None of them is required.', 'invergis' ); ?></li>
 		</ol>
+
+		<?php invergis_render_plugins_panel(); ?>
 
 		<?php invergis_render_elementor_panel(); ?>
 	</div>
