@@ -21,6 +21,13 @@ const money = (n: number) =>
 const fmtDate = (v: string, opts: Intl.DateTimeFormatOptions = {}) =>
   new Date(v).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 
+// "Sep 1 – Sep 15, 2026"; repeats the year on the start date when the years
+// differ, so a mistyped range like "Jul 1, 2026 – Jul 15, 2031" stands out.
+const fmtRange = (start: string, end: string) => {
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  return `${fmtDate(start, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })} – ${fmtDate(end, { month: "short", day: "numeric", year: "numeric" })}`;
+};
+
 const STATUSES = ["DRAFT", "PENDING", "PAID", "CANCELLED"];
 const PAGE_SIZE = 10;
 
@@ -42,14 +49,12 @@ export default function PayrollPage() {
   const { data: payPeriods } = usePayPeriods();
   const currentPeriod = useMemo(() => {
     if (!payPeriods?.length) return "";
-    // Periods come newest first. Prefer the one containing today; otherwise the
-    // latest one that has started, so future-dated runs don't hide this period.
+    // Periods come newest first by start date, so the first one that has
+    // started is the current one. Deliberately ignores the end date: a single
+    // mistyped end year (e.g. 2031) would otherwise make a stale period
+    // "contain" today and win.
     const today = new Date().toISOString().slice(0, 10);
-    const startOf = (p: { key: string }) => p.key.split("_")[0];
-    const endOf = (p: { key: string }) => p.key.split("_")[1];
-    return (payPeriods.find((p) => startOf(p) <= today && today <= endOf(p))
-      ?? payPeriods.find((p) => startOf(p) <= today)
-      ?? payPeriods[0]).key;
+    return (payPeriods.find((p) => p.key.split("_")[0] <= today) ?? payPeriods[0]).key;
   }, [payPeriods]);
   const period = periodChoice ?? currentPeriod;
   const setPeriod = (v: string) => setPeriodChoice(v);
@@ -150,9 +155,7 @@ export default function PayrollPage() {
             <option value="">All pay periods</option>
             {payPeriods?.map((p) => (
               <option key={p.key} value={p.key}>
-                {fmtDate(p.periodStart, { month: "short", day: "numeric" })}
-                {" – "}
-                {fmtDate(p.periodEnd, { month: "short", day: "numeric", year: "numeric" })}
+                {fmtRange(p.key.split("_")[0], p.key.split("_")[1])}
                 {" ("}{p.count}{p.pending > 0 ? `, ${p.pending} pending` : ""}{")"}
                 {p.key === currentPeriod ? " · current" : ""}
               </option>
@@ -173,7 +176,7 @@ export default function PayrollPage() {
       </section>
 
       <Panel title="Payroll records" subtitle={!period ? "All pay periods"
-        : `${fmtDate(period.split("_")[0], { month: "short", day: "numeric" })} – ${fmtDate(period.split("_")[1], { month: "short", day: "numeric", year: "numeric" })}${period === currentPeriod ? " (current pay period)" : ""}`}>
+        : `${fmtRange(period.split("_")[0], period.split("_")[1])}${period === currentPeriod ? " (current pay period)" : ""}`}>
         <div className="overflow-auto">
           <table className="data-table min-w-[1000px]">
             <thead>
