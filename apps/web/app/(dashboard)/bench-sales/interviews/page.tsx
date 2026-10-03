@@ -21,7 +21,7 @@ const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const resultStyle: Record<string, string> = {
   PENDING: "status-neutral",
   SELECTED: "bg-good-bg text-good",
-  NEXT_ROUND: "bg-blue-soft text-[#0b5189]",
+  NEXT_ROUND: "bg-blue-soft text-[#125B92]",
   HOLD: "bg-warn-bg text-warn",
   REJECTED: "bg-bad-bg text-bad",
 };

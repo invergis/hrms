@@ -128,7 +128,7 @@ function TaskDialog({ onCancel, onSave, isPending }: { onCancel: () => void; onS
   const [v, setV] = useState<any>({ title: "", type: "FOLLOW_UP", priority: "MEDIUM", dueDate: "", notes: "", candidateId: "", assigneeId: "" });
   const { data: candidates } = useCandidates({ pageSize: 200 });
   const { data: employees } = useEmployees({ pageSize: 200 });
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (
@@ -185,7 +185,7 @@ function TaskDialog({ onCancel, onSave, isPending }: { onCancel: () => void; onS
 
 // Fixed categorical order, matching the app's existing brand tokens — never
 // cycled or generated, so a source's color stays stable across renders.
-const SOURCE_COLORS = ["#0E65A7", "#3d92d4", "#26a774", "#a96808", "#93a3b8"];
+const SOURCE_COLORS = ["#176FB1", "#3d92d4", "#26a774", "#C67A0D", "#93a3b8"];
 
 function AnalyticsSkeleton() {
   return (
@@ -194,7 +194,7 @@ function AnalyticsSkeleton() {
         {[0, 1].map((i) => (
           <div key={i} className="panel h-[290px] animate-pulse p-[18px]">
             <div className="mb-4 h-4 w-40 rounded bg-[#eef2f7]" />
-            <div className="h-[220px] rounded bg-[#f5f7fb]" />
+            <div className="h-[220px] rounded bg-[#F6F8FC]" />
           </div>
         ))}
       </div>
@@ -202,7 +202,7 @@ function AnalyticsSkeleton() {
         {[0, 1, 2].map((i) => (
           <div key={i} className="panel h-[260px] animate-pulse p-[18px]">
             <div className="mb-4 h-4 w-32 rounded bg-[#eef2f7]" />
-            <div className="h-[190px] rounded bg-[#f5f7fb]" />
+            <div className="h-[190px] rounded bg-[#F6F8FC]" />
           </div>
         ))}
       </div>
@@ -242,10 +242,10 @@ export function AnalyticsView({ days }: { days?: number }) {
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={data.candidatesByStage} margin={{ top: 20, left: -20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
-                <XAxis dataKey="stage" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
-                <Tooltip cursor={{ fill: "#f5f7fb" }} contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
-                <Bar dataKey="count" name="Candidates" fill="#0E65A7" radius={[4, 4, 0, 0]} maxBarSize={48}>
+                <XAxis dataKey="stage" tickLine={false} axisLine={false} fontSize={11} stroke="#718198" />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#718198" />
+                <Tooltip cursor={{ fill: "#F6F8FC" }} contentStyle={{ borderRadius: 8, borderColor: "#DCE5F0", fontSize: 12.5 }} />
+                <Bar dataKey="count" name="Candidates" fill="#176FB1" radius={[4, 4, 0, 0]} maxBarSize={48}>
                   <LabelList dataKey="count" position="top" fontSize={12} fontWeight={600} fill="#172033" />
                 </Bar>
               </BarChart>
@@ -260,10 +260,10 @@ export function AnalyticsView({ days }: { days?: number }) {
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={data.monthlyHiringTrend} margin={{ top: 20, left: -20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
-                <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
-                <Line type="monotone" dataKey="hires" name="Hires" stroke="#0E65A7" strokeWidth={2.5} dot={{ r: 4, fill: "#0E65A7" }} activeDot={{ r: 6 }} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} stroke="#718198" />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#718198" />
+                <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#DCE5F0", fontSize: 12.5 }} />
+                <Line type="monotone" dataKey="hires" name="Hires" stroke="#176FB1" strokeWidth={2.5} dot={{ r: 4, fill: "#176FB1" }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -284,7 +284,7 @@ export function AnalyticsView({ days }: { days?: number }) {
                     </Pie>
                     <Tooltip
                       formatter={(value: number, name: string) => [`${value} (${((value / totalSourced) * 100).toFixed(0)}%)`, name]}
-                      contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }}
+                      contentStyle={{ borderRadius: 8, borderColor: "#DCE5F0", fontSize: 12.5 }}
                     />
                   </PieChart>
                 </ResponsiveContainer>

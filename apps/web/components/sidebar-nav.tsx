@@ -50,8 +50,16 @@ const NAV: NavItem[] = [
   { href: "/payroll", label: "Payroll", icon: <IconWallet />, module: "PAYROLL" },
   { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
   { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
+];
+
+const INSIGHTS: NavItem[] = [
   { href: "/reports", label: "Reports", icon: <IconChart />, module: "REPORTS" },
   { href: "/settings", label: "Settings", icon: <IconSettings />, module: "SETTINGS" },
+];
+
+const SECTIONS = [
+  { label: "Workspace", items: NAV },
+  { label: "Insights", items: INSIGHTS },
 ];
 
 // Group landing pages must match exactly, or every child route would also
@@ -60,7 +68,7 @@ const EXACT_ONLY = ["/recruitment", "/bench-sales"];
 
 // Every expandable group's key, derived from NAV so a new group doesn't need
 // a second hardcoded list kept in sync with the first.
-const GROUP_KEYS = NAV.filter((item): item is Extract<NavItem, { key: string }> => "key" in item).map((item) => item.key);
+const GROUP_KEYS = [...NAV, ...INSIGHTS].filter((item): item is Extract<NavItem, { key: string }> => "key" in item).map((item) => item.key);
 
 export function SidebarNav({ userName, companyName }: { userName?: string | null; companyName?: string }) {
   const pathname = usePathname();
@@ -88,9 +96,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
 
   const nav = (
     <>
-      {/* Header uses the same tone as the main content background, so the
-          sidebar reads as continuous with the page rather than a white slab. */}
-      <div className="bg-bg px-5 pb-3.5 pt-4">
+      <div className="px-5 pb-2 pt-5">
         <Link href="/dashboard" className="block">
           <Image
             src="/logo.png"
@@ -102,75 +108,87 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
             className="h-auto w-full max-w-[164px]"
           />
         </Link>
-        <div className="mt-2 text-[12px] font-semibold tracking-[.2px] text-muted">
+        <div className="mt-1.5 text-[12px] font-medium text-label">
           {companyName ?? "Invergis Workspace"}
         </div>
       </div>
 
-      <nav className="grid gap-0.5 px-3.5 pb-3 pt-4">
-        {NAV.filter((item) => can(item.module)).map((item) => {
-          if (!("children" in item)) {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`sidebar-link ${active ? "sidebar-link-active" : "sidebar-link-idle"}`}
-              >
-                <span className="shrink-0 opacity-90">{item.icon}</span>
-                {item.label}
-              </Link>
-            );
-          }
-
-          const groupActive = pathname.startsWith(`/${item.key}`);
-          const isOpen = openGroups[item.key];
-
+      <nav className="px-3 pb-3">
+        {SECTIONS.map((section) => {
+          const items = section.items.filter((item) => can(item.module));
+          // A role with nothing visible in a section doesn't get an empty heading.
+          if (!items.length) return null;
           return (
-            <div key={item.key}>
-              <button
-                onClick={() => openGroupExclusive(item.key)}
-                className={`sidebar-link w-full text-left ${
-                  groupActive && !isOpen ? "sidebar-link-active" : "sidebar-link-idle"
-                }`}
-              >
-                <span className="shrink-0 opacity-90">{item.icon}</span>
-                <span className="flex-1">{item.label}</span>
-                <IconChevronDown
-                  size={15}
-                  className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                />
-              </button>
+            <div key={section.label}>
+              <div className="sidebar-section">{section.label}</div>
+              <div className="grid gap-0.5">
+                {items.map((item) => {
+                  if (!("children" in item)) {
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`sidebar-link ${active ? "sidebar-link-active" : "sidebar-link-idle"}`}
+                      >
+                        <span className="shrink-0 opacity-90">{item.icon}</span>
+                        {item.label}
+                      </Link>
+                    );
+                  }
 
-              {isOpen && (
-                <div className="mt-0.5 grid gap-0.5 pb-1 pl-[30px]">
-                  {item.children.map((child) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      className={`sidebar-sublink ${
-                        isActive(child.href)
-                          ? "bg-white/15 font-semibold text-white"
-                          : "text-sidebar-muted hover:bg-white/[.07] hover:text-white"
-                      }`}
-                    >
-                      {child.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
+                  const groupActive = pathname.startsWith(`/${item.key}`);
+                  const isOpen = openGroups[item.key];
+
+                  return (
+                    <div key={item.key}>
+                      <button
+                        onClick={() => openGroupExclusive(item.key)}
+                        className={`sidebar-link w-full text-left ${
+                          groupActive && !isOpen ? "sidebar-link-active" : "sidebar-link-idle"
+                        }`}
+                      >
+                        <span className="shrink-0 opacity-90">{item.icon}</span>
+                        <span className="flex-1">{item.label}</span>
+                        <IconChevronDown
+                          size={15}
+                          className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="mt-0.5 grid gap-0.5 pb-1 pl-[27px]">
+                          {item.children.map((child) => (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              className={`sidebar-sublink ${
+                                isActive(child.href)
+                                  ? "font-semibold text-link"
+                                  : "text-nav hover:bg-blue-soft hover:text-ink"
+                              }`}
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
       </nav>
 
-      <div className="mt-auto border-t border-white/10 px-3.5 py-4">
+      <div className="mt-auto border-t border-line px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue text-[12px] font-bold text-white">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-soft text-[11px] font-bold text-blue">
             {initials}
           </span>
           <div className="min-w-0 flex-1">
-            <strong className="block truncate text-[13px] font-semibold text-white" title={userName ?? undefined}>
+            <strong className="block truncate text-[12.5px] font-semibold text-ink" title={userName ?? undefined}>
               {userName ?? "Signed in"}
             </strong>
             <button
@@ -187,7 +205,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
                 // with no intervening refetch.
                 await signOut({ redirect: true, callbackUrl: "/login" });
               }}
-              className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-sidebar-muted transition-colors hover:text-white"
+              className="cursor-pointer border-0 bg-transparent p-0 text-[12px] text-muted transition-colors hover:text-link"
             >
               Sign out
             </button>
@@ -209,11 +227,11 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-[#0d2f4acc]" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-[#F8FAFD]/80 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
           <aside className="sidebar-shell absolute left-0 top-0 flex h-full w-[270px] flex-col overflow-y-auto">
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 z-10 text-white"
+              className="absolute right-3 top-3 z-10 text-muted hover:text-ink"
               aria-label="Close navigation"
             >
               <IconX />

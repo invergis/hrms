@@ -19,7 +19,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     // entirely on mobile and the main area reclaims the full width.
     <div className="flex min-h-screen flex-col bg-bg lg:flex-row">
       <SidebarNav userName={session.user?.email} />
-      <main className="min-w-0 flex-1 px-[clamp(16px,3vw,38px)] pb-10 pt-[clamp(18px,2.5vw,28px)]">
+      <main className="min-w-0 flex-1 bg-white px-[clamp(16px,3vw,38px)] pb-10 pt-[clamp(18px,2.5vw,28px)]">
         <div className="mx-auto w-full max-w-[1600px]">{children}</div>
       </main>
     </div>

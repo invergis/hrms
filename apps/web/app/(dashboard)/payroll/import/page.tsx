@@ -87,7 +87,7 @@ export default function PayrollImportPage() {
                 if (file) handleFile(file);
               }}
               className={`grid place-items-center rounded-[14px] border-2 border-dashed px-6 py-14 text-center transition-colors ${
-                dragging ? "border-blue bg-blue-soft" : "border-[#d5dce6] bg-[#fbfcfe]"
+                dragging ? "border-blue bg-blue-soft" : "border-[#DCE5F0] bg-[#fbfcfe]"
               }`}
             >
               <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-blue-soft text-blue">
@@ -173,7 +173,7 @@ export default function PayrollImportPage() {
             </div>
 
             {current.parseWarnings && current.parseWarnings.length > 0 && (
-              <div className="mt-4 rounded-lg bg-blue-soft px-4 py-3 text-[12.5px] text-[#0b5189]">
+              <div className="mt-4 rounded-lg bg-blue-soft px-4 py-3 text-[12.5px] text-[#125B92]">
                 {current.parseWarnings.map((w, i) => <div key={i}>{w}</div>)}
               </div>
             )}
@@ -443,7 +443,7 @@ function EditRowDialog({ item, onCancel, onSave, isPending }: {
     periodEnd: toDateInput(item.periodEnd),
   });
 
-  const inputClass = "mt-1 w-full rounded-[9px] border border-[#dde4ee] bg-white px-[11px] py-[9px] text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[9px] border border-[#DCE5F0] bg-white px-[11px] py-[9px] text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
   const num = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setV({ ...v, [k]: Number(e.target.value) });

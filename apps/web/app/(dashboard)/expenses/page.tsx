@@ -173,7 +173,7 @@ export default function ExpensesPage() {
                         </div>
                       ) : (
                         <div className="flex items-center gap-[9px] font-bold text-muted">
-                          <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-[#eef1f6] text-[#687487]">
+                          <span className="grid h-[27px] w-[27px] place-items-center rounded-full bg-[#eef1f6] text-[#718198]">
                             <IconBuilding size={14} />
                           </span>
                           Company

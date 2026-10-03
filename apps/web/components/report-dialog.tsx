@@ -69,13 +69,13 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
     setValues((s) => ({ ...s, [k]: v }));
   };
 
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
   const totals = preview.data?.totals;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#10243d88] px-4 py-8">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#13243a55]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] px-4 py-8">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[10px] bg-white p-6 border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="m-0 text-[16px] font-semibold">Generate report</h2>
           <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>

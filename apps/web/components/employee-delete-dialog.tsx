@@ -37,8 +37,8 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2f4acc] px-4">
-      <div className="w-full max-w-md rounded-[13px] bg-white p-6 shadow-[0_24px_70px_#0d2f4a55]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F8FAFD]/80 backdrop-blur-[2px] px-4">
+      <div className="w-full max-w-md rounded-[10px] bg-white p-6 border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
           <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
@@ -69,13 +69,13 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
         )}
 
         <label className="mt-4 block text-[12px] font-semibold text-[#526176]">DELETE TYPE</label>
-        <select value={type} onChange={(e) => setType(e.target.value as "soft" | "permanent")} className="mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]">
+        <select value={type} onChange={(e) => setType(e.target.value as "soft" | "permanent")} className="mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]">
           <option value="soft">Soft Delete (mark as Deleted, keep all data)</option>
           <option value="permanent">Permanent Delete (remove all data)</option>
         </select>
 
         <label className="mt-3 block text-[12px] font-semibold text-[#526176]">REASON FOR DELETION</label>
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]">
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]">
           <option value="">Select a reason…</option>
           {DELETE_REASONS.map((r) => (
             <option key={r} value={r}>{r}</option>
@@ -87,7 +87,7 @@ export function DeleteEmployeeDialog({ title, targetLabel, relatedCounts, onCanc
             value={reasonOther}
             onChange={(e) => setReasonOther(e.target.value)}
             placeholder="Enter reason"
-            className="mt-3 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]"
+            className="mt-3 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]"
           />
         )}
 

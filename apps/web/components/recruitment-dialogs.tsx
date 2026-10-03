@@ -19,11 +19,11 @@ function SmallShell({ title, onCancel, children, footer }: {
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] px-4 py-8"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] px-4 py-8"
       onClick={onCancel}
     >
       <div
-        className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[14px] bg-white shadow-[0_20px_60px_rgba(13,47,74,.28)]"
+        className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[10px] bg-white border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line px-6 py-[18px]">

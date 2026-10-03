@@ -23,7 +23,7 @@ const PAGE_SIZE = 15;
 // Marketing status colors, mirroring the original spec's per-status badges.
 const statusStyle: Record<string, string> = {
   ACTIVE: "bg-good-bg text-good",
-  MARKETING: "bg-blue-soft text-[#0b5189]",
+  MARKETING: "bg-blue-soft text-[#125B92]",
   SUBMITTED: "bg-warn-bg text-warn",
   INTERVIEW: "bg-[#f3e8ff] text-[#7c3aed]",
   OFFERED: "bg-[#fef3c7] text-[#b45309]",
@@ -448,7 +448,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={`${TEMPLATE}\nPriya,Nair,priya@example.com,4155550100,H-1B,React,7,Dallas,TX,85,68,ACTIVE`}
-            className="mt-3 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 font-mono text-[12px] text-[#263449]"
+            className="mt-3 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 font-mono text-[12px] text-[#263449]"
           />
           {bulkImport.isError && (
             <div className="mt-2 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">

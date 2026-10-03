@@ -22,7 +22,7 @@ export function C2CConsultantForm({ defaultValues, onSubmit, isPending, submitLa
   const { data: clients } = useC2CVendors({ status: "ACTIVE", pageSize: 200 });
 
   const err = (field: keyof C2CConsultantInput) => form.formState.errors[field]?.message as string | undefined;
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (

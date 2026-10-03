@@ -13,7 +13,7 @@ import { SubmissionPipeline } from "@/components/submission-pipeline";
 const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(0)}%`);
 // Fixed categorical order, matching the app's existing brand tokens — never
 // cycled or generated, so a visa type's color stays stable across renders.
-const VISA_COLORS = ["#0E65A7", "#3d92d4", "#26a774", "#a96808", "#93a3b8"];
+const VISA_COLORS = ["#176FB1", "#3d92d4", "#26a774", "#C67A0D", "#93a3b8"];
 
 const AGING_BUCKETS = [
   { key: "0-30" as const, label: "0–30 Days", bar: "bg-blue-pale", dot: "bg-blue-pale" },
@@ -114,10 +114,10 @@ export default function BenchSalesDashboard() {
                 <ResponsiveContainer width="100%" height={200}>
                   <LineChart data={mm.trend} margin={{ top: 10, left: -20 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f6" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} stroke="#687487" />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#687487" />
-                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }} />
-                    <Line type="monotone" dataKey="submissions" name="Submissions" stroke="#0E65A7" strokeWidth={2.5} dot={{ r: 4, fill: "#0E65A7" }} activeDot={{ r: 6 }} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} stroke="#718198" />
+                    <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} stroke="#718198" />
+                    <Tooltip contentStyle={{ borderRadius: 8, borderColor: "#DCE5F0", fontSize: 12.5 }} />
+                    <Line type="monotone" dataKey="submissions" name="Submissions" stroke="#176FB1" strokeWidth={2.5} dot={{ r: 4, fill: "#176FB1" }} activeDot={{ r: 6 }} />
                     <Line type="monotone" dataKey="placements" name="Placements" stroke="#26a774" strokeWidth={2.5} dot={{ r: 4, fill: "#26a774" }} activeDot={{ r: 6 }} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -141,7 +141,7 @@ export default function BenchSalesDashboard() {
                       </Pie>
                       <Tooltip
                         formatter={(value: number, name: string) => [`${value} (${((value / totalByVisa) * 100).toFixed(0)}%)`, name]}
-                        contentStyle={{ borderRadius: 8, borderColor: "#e4e8ef", fontSize: 12.5 }}
+                        contentStyle={{ borderRadius: 8, borderColor: "#DCE5F0", fontSize: 12.5 }}
                       />
                     </PieChart>
                   </ResponsiveContainer>

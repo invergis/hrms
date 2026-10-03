@@ -35,7 +35,8 @@ export function PageHeader({
 export const METRIC_TONES = {
   blue:   { bg: "bg-blue-soft",      fg: "text-blue",        bar: "bg-blue" },
   green:  { bg: "bg-good-bg",        fg: "text-good",        bar: "bg-good" },
-  purple: { bg: "bg-[#f3e8ff]",      fg: "text-[#7c3aed]",   bar: "bg-[#7c3aed]" },
+  // Muted rather than saturated violet, per the quieter theme.
+  purple: { bg: "bg-surface",        fg: "text-[#4f6a8f]",   bar: "bg-[#8aa0bd]" },
   amber:  { bg: "bg-warn-bg",        fg: "text-warn",        bar: "bg-expense" },
   red:    { bg: "bg-bad-bg",         fg: "text-bad",         bar: "bg-bad" },
   slate:  { bg: "bg-[#eef2f7]",      fg: "text-muted",       bar: "bg-[#93a3b8]" },
@@ -105,7 +106,7 @@ export function Avatar({ initials, size = "sm" }: { initials: string; size?: "sm
   const cls = size === "lg"
     ? "h-12 w-12 text-[13px]"
     : size === "md" ? "h-[33px] w-[33px] text-[11px]" : "h-[27px] w-[27px] text-[10px]";
-  return <span className={`grid place-items-center rounded-full bg-[#e7f1f9] font-bold text-[#0E65A7] ${cls}`}>{initials}</span>;
+  return <span className={`grid place-items-center rounded-full bg-[#E6F1FE] font-bold text-[#176FB1] ${cls}`}>{initials}</span>;
 }
 
 /** Maps a status string to the right pill styling. */
@@ -127,8 +128,8 @@ export function DialogShell({
   title, onCancel, children, footer, wide,
 }: { title: string; onCancel: () => void; children: React.ReactNode; footer: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] px-4 py-8">
-      <div className={`w-full rounded-[13px] bg-white shadow-[0_24px_70px_#0d2f4a55] ${wide ? "max-w-[720px]" : "max-w-[600px]"}`}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] px-4 py-8">
+      <div className={`w-full rounded-[10px] bg-white border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)] ${wide ? "max-w-[720px]" : "max-w-[600px]"}`}>
         <div className="flex items-center justify-between border-b border-line px-[21px] py-[18px]">
           <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
           <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
@@ -191,11 +192,11 @@ export function FormDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0d2f4acc] p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] p-3 sm:p-4"
       onClick={onCancel}
     >
       <div
-        className={`w-full ${width} overflow-hidden rounded-[16px] bg-white shadow-[0_20px_60px_rgba(13,47,74,.28)]`}
+        className={`w-full ${width} overflow-hidden rounded-[10px] bg-white border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-3">
@@ -287,8 +288,8 @@ export function Field({
 
 /** Shared control classes, so every dialog's inputs match without repetition. */
 export const formInput =
-  "w-full rounded-[8px] border border-[#dde4ee] bg-white px-[10px] py-[6px] text-[12.5px] text-[#263449] " +
-  "transition-colors focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#0E65A71f]";
+  "w-full rounded-[8px] border border-[#DCE5F0] bg-white px-[10px] py-[6px] text-[12.5px] text-[#263449] " +
+  "transition-colors focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#176FB11f]";
 
 export const formCheckboxRow =
-  "flex items-center gap-2.5 rounded-[8px] border border-[#dde4ee] bg-[#fbfcfe] px-[10px] py-[6px] text-[12.5px]";
+  "flex items-center gap-2.5 rounded-[8px] border border-[#DCE5F0] bg-[#fbfcfe] px-[10px] py-[6px] text-[12.5px]";

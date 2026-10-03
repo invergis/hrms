@@ -89,7 +89,7 @@ function BenchReportsView() {
                         key={item.id}
                         onClick={() => setType(item.id)}
                         className={`rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors ${
-                          type === item.id ? "bg-blue-soft font-semibold text-[#0b5189]" : "text-[#526176] hover:bg-[#f3f6fb]"
+                          type === item.id ? "bg-blue-soft font-semibold text-[#125B92]" : "text-[#526176] hover:bg-[#f3f6fb]"
                         }`}
                       >
                         {item.name}

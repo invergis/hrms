@@ -20,7 +20,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
   });
 
   const err = (field: keyof EmployeeInput) => form.formState.errors[field]?.message as string | undefined;
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
   const labelClass = "text-[12px] font-semibold text-[#526176]";
 
   return (

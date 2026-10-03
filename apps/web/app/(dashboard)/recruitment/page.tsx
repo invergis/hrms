@@ -37,7 +37,7 @@ export default function RecruitmentDashboard() {
         subtitle="Overview of your recruitment activities and key metrics."
         actions={
           <>
-            <label className="flex items-center gap-2 rounded-[9px] border border-[#dde4ee] bg-white px-2.5 py-[7px] text-[12.5px] font-semibold text-[#526176]">
+            <label className="flex items-center gap-2 rounded-[9px] border border-[#DCE5F0] bg-white px-2.5 py-[7px] text-[12.5px] font-semibold text-[#526176]">
               <IconCalendar size={15} className="text-muted" />
               <select
                 value={days}

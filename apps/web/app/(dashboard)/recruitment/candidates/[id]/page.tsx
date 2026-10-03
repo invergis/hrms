@@ -152,7 +152,7 @@ export default function CandidateProfilePage() {
                 {c.skills?.length ? (
                   <div className="flex flex-wrap gap-1.5">
                     {c.skills.map((s: string) => (
-                      <span key={s} className="rounded-full bg-blue-soft px-2.5 py-1 text-[12px] font-semibold text-[#0b5189]">{s}</span>
+                      <span key={s} className="rounded-full bg-blue-soft px-2.5 py-1 text-[12px] font-semibold text-[#125B92]">{s}</span>
                     ))}
                   </div>
                 ) : <p className="text-[12.5px] text-muted">None listed</p>}

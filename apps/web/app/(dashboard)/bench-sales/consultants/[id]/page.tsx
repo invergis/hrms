@@ -17,7 +17,7 @@ const DOC_TYPES = ["Resume", "Visa", "Passport", "I-94", "EAD", "Certification",
 
 const statusStyle: Record<string, string> = {
   ACTIVE: "bg-good-bg text-good",
-  MARKETING: "bg-blue-soft text-[#0b5189]",
+  MARKETING: "bg-blue-soft text-[#125B92]",
   SUBMITTED: "bg-warn-bg text-warn",
   INTERVIEW: "bg-[#f3e8ff] text-[#7c3aed]",
   OFFERED: "bg-[#fef3c7] text-[#b45309]",
@@ -167,7 +167,7 @@ export default function ConsultantProfilePage() {
                     <div className="mb-1 text-[11px] font-bold uppercase text-muted">Secondary skills</div>
                     <div className="flex flex-wrap gap-1">
                       {c.secondarySkills.map((s: string) => (
-                        <span key={s} className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-semibold text-[#0b5189]">{s}</span>
+                        <span key={s} className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-semibold text-[#125B92]">{s}</span>
                       ))}
                     </div>
                   </div>
@@ -302,7 +302,7 @@ function StatusDialog({ current, onCancel, onSave, isPending }: {
 }) {
   const [status, setStatus] = useState(current);
   const [note, setNote] = useState("");
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
 
   return (
     <DialogShell
@@ -339,7 +339,7 @@ function DocumentDialog({ consultantId, onCancel, onSave, isPending }: {
 }) {
   const [docType, setDocType] = useState("Resume");
   const [uploaded, setUploaded] = useState<{ key: string; fileName: string; sizeBytes: number } | null>(null);
-  const inputClass = "mt-1 w-full rounded-[7px] border border-[#d5dce6] bg-white px-[9px] py-2 text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[7px] border border-[#DCE5F0] bg-white px-[9px] py-2 text-[#263449]";
 
   return (
     <DialogShell

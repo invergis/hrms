@@ -502,7 +502,7 @@ function AddDocumentDialog({ employeeId, onCancel, onSave, isPending }: {
 }) {
   const [docType, setDocType] = useState("Resume");
   const [uploaded, setUploaded] = useState<{ key: string; fileName: string; sizeBytes: number } | null>(null);
-  const inputClass = "mt-1 w-full rounded-[9px] border border-[#dde4ee] bg-white px-[11px] py-[9px] text-[#263449]";
+  const inputClass = "mt-1 w-full rounded-[9px] border border-[#DCE5F0] bg-white px-[11px] py-[9px] text-[#263449]";
 
   return (
     <DialogShell

@@ -23,9 +23,9 @@ const PAGE_SIZE = 15;
 // Colour groups: neutral early stages, amber in-flight, green wins, red losses.
 const statusStyle: Record<string, string> = {
   DRAFT: "status-neutral",
-  SUBMITTED: "bg-blue-soft text-[#0b5189]",
-  VENDOR_REVIEW: "bg-blue-soft text-[#0b5189]",
-  UNDER_REVIEW: "bg-blue-soft text-[#0b5189]",
+  SUBMITTED: "bg-blue-soft text-[#125B92]",
+  VENDOR_REVIEW: "bg-blue-soft text-[#125B92]",
+  UNDER_REVIEW: "bg-blue-soft text-[#125B92]",
   SHORTLISTED: "bg-warn-bg text-warn",
   CLIENT_REVIEW: "bg-warn-bg text-warn",
   INTERVIEW_SCHEDULED: "bg-[#f3e8ff] text-[#7c3aed]",

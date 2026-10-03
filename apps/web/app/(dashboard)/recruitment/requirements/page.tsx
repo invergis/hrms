@@ -23,7 +23,7 @@ const PAGE_SIZE = 15;
 
 const priorityStyle: Record<string, string> = {
   LOW: "status-neutral",
-  MEDIUM: "bg-blue-soft text-[#0b5189]",
+  MEDIUM: "bg-blue-soft text-[#125B92]",
   HIGH: "bg-warn-bg text-warn",
   URGENT: "bg-bad-bg text-bad",
 };

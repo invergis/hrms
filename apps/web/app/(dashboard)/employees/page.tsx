@@ -128,7 +128,7 @@ export default function EmployeesPage() {
         }
       >
         {selected.size > 0 && (
-          <div className="mx-[18px] mb-3 flex items-center gap-2.5 rounded-lg bg-blue-soft px-3 py-2 text-[12px] font-semibold text-[#0b5189]">
+          <div className="mx-[18px] mb-3 flex items-center gap-2.5 rounded-lg bg-blue-soft px-3 py-2 text-[12px] font-semibold text-[#125B92]">
             <span>{selected.size} selected</span>
             <button onClick={() => setBulkDeleteOpen(true)} className="icon-btn-danger">Delete Selected</button>
             <button onClick={() => setSelected(new Set())} className="btn-link">Clear</button>
