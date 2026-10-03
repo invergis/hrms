@@ -87,6 +87,9 @@
   .icon-btn-danger {
     @apply icon-btn hover:bg-bad-bg hover:text-bad hover:border-[#f3c6cb];
   }
+  .icon-btn-success {
+    @apply icon-btn border-[#b7e4cf] text-good hover:bg-good-bg hover:border-good disabled:cursor-not-allowed disabled:opacity-60;
+  }
 
   /* --- Forms --- */
   .input {
@@ -153,7 +156,7 @@
 
 /* Print: strip chrome so the Print button on reports yields a clean sheet. */
 @media print {
-  aside, .filters, .btn, .btn-primary, .btn-secondary, .icon-btn, .icon-btn-danger {
+  aside, .filters, .btn, .btn-primary, .btn-secondary, .icon-btn, .icon-btn-danger, .icon-btn-success {
     display: none !important;
   }
   .panel {

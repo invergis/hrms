@@ -209,6 +209,16 @@ export default function PayrollPage() {
                     <td>{fmtDate(p.payrollDate)}</td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
+                        {(p.status === "PENDING" || p.status === "DRAFT") && (
+                          <button
+                            onClick={() => approvePayroll.mutate([p.id])}
+                            disabled={approvePayroll.isPending && approvePayroll.variables?.[0] === p.id}
+                            className="icon-btn-success"
+                            title="Mark as paid"
+                          >
+                            {approvePayroll.isPending && approvePayroll.variables?.[0] === p.id ? "Approving…" : "Approve"}
+                          </button>
+                        )}
                         <button onClick={() => setViewRecord(p)} className="icon-btn">View</button>
                         <button onClick={() => { setActive(p); setDialogMode("edit"); }} className="icon-btn">Edit</button>
                         <button onClick={() => duplicatePayroll.mutate(p.id)} className="icon-btn">Copy</button>
