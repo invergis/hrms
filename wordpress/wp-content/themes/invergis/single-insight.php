@@ -75,36 +75,6 @@ while ( have_posts() ) :
 	</article>
 
 	<?php
-	$invergis_related = invergis_related_insights( get_the_ID(), 3 );
-
-	if ( $invergis_related ) :
-		?>
-		<section class="section section--muted section--related">
-			<div class="container">
-				<?php
-				invergis_section_header(
-					array(
-						'eyebrow' => __( 'Keep reading', 'invergis' ),
-						'heading' => __( 'Related insights', 'invergis' ),
-					)
-				);
-				?>
-
-				<div class="card-grid card-grid--insights">
-					<?php
-					global $post;
-					foreach ( $invergis_related as $post ) : // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Standard secondary-loop pattern.
-						setup_postdata( $post );
-						get_template_part( 'template-parts/cards/insight' );
-					endforeach;
-					wp_reset_postdata();
-					?>
-				</div>
-			</div>
-		</section>
-		<?php
-	endif;
-
 	get_template_part( 'template-parts/home/cta' );
 
 endwhile;

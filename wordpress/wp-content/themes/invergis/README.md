@@ -23,6 +23,14 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.2.3
+
+The category filter bar is off the insights archive and the related strip is
+off the article, leaving the archive as hero, cards and pagination, and the
+article as header, image, body and tags. Careers keeps its own department
+filter bar, and the services, industries and case-study pages keep their
+related strips — only the insights ones came off.
+
 ### 1.2.2
 
 Comments are off. This is a marketing site: an insight carries a byline and a
