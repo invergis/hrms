@@ -43,29 +43,20 @@ function invergis_asset_version( $path ) {
 }
 
 /**
- * Whether the current view renders marketing sections.
+ * Whether the section stylesheet loads for the current view.
  *
  * @return bool
  */
 function invergis_needs_sections() {
-	$needed = is_front_page()
-		|| is_singular( array( 'service', 'capability', 'industry', 'case_study', 'job' ) )
-		|| is_post_type_archive( array( 'service', 'industry', 'job', 'insight', 'case_study' ) )
-		|| is_tax( array( 'insight_category', 'insight_tag', 'job_department', 'job_location' ) )
-		|| is_page_template(
-			array(
-				'page-templates/template-about.php',
-				'page-templates/template-approach.php',
-				'page-templates/template-culture.php',
-				'page-templates/template-contact.php',
-				'page-templates/template-careers.php',
-				'page-templates/template-full.php',
-			)
-		)
-		|| is_404()
-		// A page built in Elementor can carry any of the theme's section
-		// widgets, whatever template it is on.
-		|| ( is_singular() && invergis_page_built_with_elementor( get_queried_object_id() ) );
+	/*
+	 * Every front-end view needs these styles, so the list this used to keep is
+	 * gone. It named the views that render a homepage-style section and left out
+	 * the rest — but the closing call-to-action band is on every template, the
+	 * insight card is on the blog and the search results, and a plain page, a
+	 * post and the search results were being served without any of it. The
+	 * filter below is what a site uses to opt a view out.
+	 */
+	$needed = ! is_admin();
 
 	/**
 	 * Filter whether the section stylesheet loads for the current view.
@@ -104,7 +95,7 @@ function invergis_enqueue_assets() {
 		)
 	);
 
-	if ( invergis_needs_sections() || is_page() ) {
+	if ( invergis_needs_sections() ) {
 		wp_enqueue_script( 'invergis-reveal', INVERGIS_URI . 'assets/js/reveal.js', array(), invergis_asset_version( 'assets/js/reveal.js' ), true );
 		wp_script_add_data( 'invergis-reveal', 'defer', true );
 	}
