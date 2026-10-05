@@ -23,6 +23,24 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.3.0
+
+The homepage can be edited in Elementor. It is the one page Elementor could
+not simply take over — front-page.php draws it from the Customizer rather than
+from page content, so "Edit with Elementor" opened an empty canvas and the
+homepage disappeared. **Appearance → Theme Setup → The homepage** now writes
+the homepage into the page first, band by band, in the order front-page.php
+renders them and honouring the same switches, so the editor opens on the site
+as it stands. A button there hands it back to the theme again; nothing but the
+Elementor meta is touched either way.
+
+Every band is now a widget, so the six that had none — the capabilities strip,
+the intro statement, the AI section, Why Invergis, the digital capability cards
+and the contact block — can be placed on any page like the rest.
+
+Every other page was already editable: all five page templates defer to
+Elementor content when a page has it.
+
 ### 1.2.3
 
 The category filter bar is off the insights archive and the related strip is
@@ -787,6 +805,8 @@ Filters: `invergis_services`, `invergis_industries`, `invergis_setting_defaults`
 `invergis_inquiry_is_spam` (`$is_spam`, `$values`).
 
 Comments: `invergis_comments_open` — return true to put comments back.
+Homepage hand-over: `invergis_homepage_elementor_data` — the element data the
+homepage is built from.
 
 Actions: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`),
 `invergis_inquiry_form_rendered` (fired as a form is about to render, for page
