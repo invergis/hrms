@@ -553,6 +553,22 @@
 
 .insight-card__meta { display: flex; gap: 16px; margin: 0; color: var(--iv-muted); font-size: .8125rem; }
 
+/* The card is already a link end to end; this is the affordance that says so.
+   tabindex="-1" on it keeps the card to one tab stop. */
+.insight-card__more { margin: 14px 0 0; }
+
+.insight-card__more a {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--iv-primary);
+	font-size: .875rem;
+	font-weight: 600;
+}
+
+.insight-card__more svg { transition: transform var(--iv-fast) var(--iv-ease); }
+.insight-card:hover .insight-card__more svg { transform: translateX(3px); }
+
 
 /* Detail page sections ===================================================== */
 
@@ -774,6 +790,205 @@ a.cap-card__inner:hover .cap-card__go {
 	transform: translateX(3px);
 }
 
+
+
+/* The insight article =======================================================
+   Two columns at the top — the billing beside the article's own image — so the
+   page opens at the width of the site rather than as a narrow column with
+   nothing next to it. The body then returns to a reading measure, with the
+   article's headings alongside it. */
+
+.entry--insight .breadcrumbs {
+	margin: 0;
+	padding-block: clamp(20px, 2vw, 28px);
+	font-size: 0.875rem;
+}
+
+.article-hero {
+	padding-bottom: clamp(32px, 3.5vw, 56px);
+	border-bottom: 1px solid #E2E8F0;
+}
+
+.article-hero__inner {
+	display: grid;
+	/* The copy takes slightly more than half: at 56px a headline needs the room
+	   to break into three lines rather than four. */
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	align-items: center;
+	gap: clamp(32px, 4vw, 64px);
+}
+
+.article-hero__copy { min-width: 0; }
+
+.article-hero .entry-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 18px;
+	font-size: 0.875rem;
+	color: #64748B;
+}
+
+/* A dot between each piece of billing, rather than a gap left to do the job. */
+.article-hero .entry-meta > * + *::before {
+	content: "•";
+	margin-right: 10px;
+	color: #CBD5E1;
+}
+
+.article-hero .entry-meta__category {
+	color: var(--iv-primary);
+	font-weight: 600;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	font-size: 0.8125rem;
+}
+
+.article-hero__title {
+	margin: 0;
+	font-size: clamp(2.125rem, 1.3rem + 2.9vw, 3.5rem);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.03em;
+	color: #0F172A;
+	text-wrap: balance;
+}
+
+.article-hero__excerpt {
+	max-width: 42ch;
+	margin: 22px 0 0;
+	font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+	line-height: 1.6;
+	color: #64748B;
+}
+
+.article-author {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-top: 30px;
+	padding-top: 26px;
+	border-top: 1px solid #E2E8F0;
+}
+
+/* Initials rather than a remote avatar: it is always there, always on brand,
+   and costs no third-party request. */
+.article-author__avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 48px; height: 48px;
+	border-radius: 50%;
+	background: var(--iv-primary);
+	color: var(--iv-white);
+	font-size: 0.9375rem;
+	font-weight: 700;
+	letter-spacing: .02em;
+}
+
+.article-author__text { display: grid; gap: 2px; min-width: 0; }
+.article-author__name { color: #0F172A; font-weight: 600; font-size: 0.9375rem; }
+.article-author__role { color: #64748B; font-size: 0.8125rem; }
+
+.article-hero__media {
+	margin: 0;
+	border-radius: 16px;
+	overflow: hidden;
+	background: var(--iv-mist);
+	box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 18px 40px -28px rgba(15, 23, 42, .3);
+}
+
+.article-hero__media img,
+.article-hero__media .media-placeholder {
+	display: block;
+	width: 100%;
+	height: clamp(240px, 34vw, 480px);
+	object-fit: cover;
+}
+
+.article-hero__media .media-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Body and contents. The measure stays a reading one; the contents list takes
+   the space beside it that the old layout left empty. */
+.article-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 260px;
+	gap: clamp(32px, 4vw, 72px);
+	align-items: start;
+	padding-block: clamp(40px, 4vw, 64px);
+}
+
+.article-layout--wide { grid-template-columns: minmax(0, 1fr); }
+.article-layout--wide .entry-content { max-width: 820px; margin-inline: auto; }
+
+.article-layout .entry-content {
+	max-width: 820px;
+	font-size: 1.125rem;
+	line-height: 1.75;
+	color: #334155;
+}
+
+.article-layout .entry-content > * + * { margin-top: 26px; }
+.article-layout .entry-content h2 { margin-top: 2.2em; font-size: clamp(1.75rem, 1.4rem + 1.1vw, 2.25rem); color: #0F172A; letter-spacing: -0.02em; }
+.article-layout .entry-content h3 { margin-top: 1.8em; font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem); color: #0F172A; }
+.article-layout .entry-content h2:first-child,
+.article-layout .entry-content h3:first-child { margin-top: 0; }
+
+.article-toc { position: sticky; top: calc(var(--iv-header-h) + 24px); }
+
+.article-toc__inner {
+	padding: 22px;
+	background: #F8FAFC;
+	border: 1px solid #E2E8F0;
+	border-radius: 12px;
+}
+
+.article-toc__title {
+	margin: 0 0 14px;
+	color: #0F172A;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+}
+
+.article-toc__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.article-toc__item--h3 { padding-left: 14px; }
+
+.article-toc__list a {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 10px;
+	color: #334155;
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.article-toc__list a:hover { color: var(--iv-primary); }
+.article-toc__index { color: #94A3B8; font-variant-numeric: tabular-nums; font-weight: 600; }
+.article-toc__list a:hover .article-toc__index { color: var(--iv-primary); }
+
+@media (max-width: 1080px) {
+	.article-hero__inner { grid-template-columns: minmax(0, 1fr); }
+	.article-hero__media { order: -1; }
+	.article-hero__excerpt { max-width: 70ch; }
+	/* The contents list is a desktop affordance: on a narrow screen it is one
+	   more thing to scroll past before the article starts. */
+	.article-layout { grid-template-columns: minmax(0, 1fr); }
+	.article-toc { display: none; }
+}
+
+@media (max-width: 600px) {
+	.article-hero__media img,
+	.article-hero__media .media-placeholder { height: 240px; }
+	.article-layout .entry-content { font-size: 1.0625rem; }
+}
 
 .tech-list { display: flex; flex-wrap: wrap; gap: 10px; }
 

@@ -65,26 +65,12 @@ add_action( 'init', 'invergis_register_inquiry_type' );
  * @return array<string,array<string,mixed>>
  */
 function invergis_form_fields() {
-	$services   = array();
-	foreach ( invergis_get_services() as $service ) {
-		$services[ $service['slug'] ] = $service['title'];
-	}
-	$services['other'] = __( 'Something else', 'invergis' );
-
-	$industries = array();
-	foreach ( invergis_get_industries() as $industry ) {
-		$industries[ $industry['slug'] ] = $industry['title'];
-	}
-	$industries['other'] = __( 'Other', 'invergis' );
-
 	return array(
 		'first_name' => array( 'label' => __( 'First Name', 'invergis' ), 'type' => 'text', 'required' => true, 'autocomplete' => 'given-name', 'width' => 'half' ),
 		'last_name'  => array( 'label' => __( 'Last Name', 'invergis' ), 'type' => 'text', 'required' => true, 'autocomplete' => 'family-name', 'width' => 'half' ),
 		'company'    => array( 'label' => __( 'Company', 'invergis' ), 'type' => 'text', 'required' => true, 'autocomplete' => 'organization', 'width' => 'half' ),
 		'email'      => array( 'label' => __( 'Business Email', 'invergis' ), 'type' => 'email', 'required' => true, 'autocomplete' => 'email', 'width' => 'half' ),
 		'phone'      => array( 'label' => __( 'Phone', 'invergis' ), 'type' => 'tel', 'required' => false, 'autocomplete' => 'tel', 'width' => 'half' ),
-		'industry'   => array( 'label' => __( 'Industry', 'invergis' ), 'type' => 'select', 'required' => false, 'choices' => $industries, 'width' => 'half' ),
-		'service'    => array( 'label' => __( 'Service Interested In', 'invergis' ), 'type' => 'select', 'required' => false, 'choices' => $services, 'width' => 'full' ),
 		'message'    => array( 'label' => __( 'Message', 'invergis' ), 'type' => 'textarea', 'required' => true, 'width' => 'full' ),
 	);
 }
@@ -538,8 +524,8 @@ function invergis_store_inquiry( $values ) {
 				'_invergis_inquiry_company'    => $values['company'],
 				'_invergis_inquiry_email'      => $values['email'],
 				'_invergis_inquiry_phone'      => $values['phone'],
-				'_invergis_inquiry_industry'   => $values['industry'],
-				'_invergis_inquiry_service'    => $values['service'],
+				'_invergis_inquiry_industry'   => isset( $values['industry'] ) ? $values['industry'] : '',
+				'_invergis_inquiry_service'    => isset( $values['service'] ) ? $values['service'] : '',
 				'_invergis_inquiry_message'    => $values['message'],
 			),
 		),
@@ -570,9 +556,6 @@ function invergis_notify_inquiry( $values, $inquiry_id ) {
 		$values['company'] ? $values['company'] : $name
 	);
 
-	$service  = invergis_get_record( $values['service'], 'service' );
-	$industry = invergis_get_record( $values['industry'], 'industry' );
-
 	$lines = array(
 		__( 'A new inquiry was submitted.', 'invergis' ),
 		'',
@@ -580,12 +563,26 @@ function invergis_notify_inquiry( $values, $inquiry_id ) {
 		sprintf( '%s: %s', __( 'Company', 'invergis' ), $values['company'] ),
 		sprintf( '%s: %s', __( 'Email', 'invergis' ), $values['email'] ),
 		sprintf( '%s: %s', __( 'Phone', 'invergis' ), $values['phone'] ),
-		sprintf( '%s: %s', __( 'Industry', 'invergis' ), $industry ? $industry['title'] : $values['industry'] ),
-		sprintf( '%s: %s', __( 'Service', 'invergis' ), $service ? $service['title'] : $values['service'] ),
-		'',
-		__( 'Message:', 'invergis' ),
-		$values['message'],
 	);
+
+	/*
+	 * The form no longer asks which service or industry the enquiry is about —
+	 * the message says it, and two selects in front of it cost more enquiries
+	 * than they are worth. A site that adds them back through the
+	 * invergis_form_fields filter gets them in the notification again.
+	 */
+	foreach ( array( 'industry' => 'industry', 'service' => 'service' ) as $key => $type ) {
+		if ( empty( $values[ $key ] ) ) {
+			continue;
+		}
+
+		$record  = invergis_get_record( $values[ $key ], $type );
+		$lines[] = sprintf( '%s: %s', ucfirst( $key ), $record ? $record['title'] : $values[ $key ] );
+	}
+
+	$lines[] = '';
+	$lines[] = __( 'Message:', 'invergis' );
+	$lines[] = $values['message'];
 
 	if ( $inquiry_id ) {
 		$lines[] = '';

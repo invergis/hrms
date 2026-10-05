@@ -29,5 +29,12 @@ $invergis_terms = get_the_terms( get_the_ID(), 'insight_category' );
 			<time datetime="<?php echo esc_attr( get_the_date( DATE_W3C ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
 			<span><?php echo esc_html( invergis_reading_time( get_the_ID() ) ); ?></span>
 		</p>
+
+		<p class="insight-card__more">
+			<a href="<?php the_permalink(); ?>" tabindex="-1">
+				<?php esc_html_e( 'Read Article', 'invergis' ); ?>
+				<?php invergis_icon( 'arrow-right', array( 'size' => 15 ) ); ?>
+			</a>
+		</p>
 	</div>
 </article>

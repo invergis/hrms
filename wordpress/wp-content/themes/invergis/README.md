@@ -23,6 +23,23 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.3.1
+
+The insight article is redesigned. The header is two columns on desktop — the
+billing, headline, standfirst and byline on the left, the article's image on
+the right — so the page opens at the width of the site instead of as a narrow
+column with empty space beside it. The body keeps a reading measure with the
+article's own headings as a sticky contents list alongside, built from its h2s
+and h3s and skipped when there are fewer than two. The byline credits the
+company where the author's display name is still the login, so no article is
+signed "admin", and the avatar is initials rather than a remote request.
+Related insights are back, three to a row.
+
+The contact form no longer asks which service or industry the enquiry is
+about. Both are still read from `invergis_form_fields`, so a site that adds
+them back through the filter gets them in the notification again, and an
+inquiry stored before this keeps the values it was saved with.
+
 ### 1.3.0
 
 The homepage can be edited in Elementor. It is the one page Elementor could
@@ -807,6 +824,7 @@ Filters: `invergis_services`, `invergis_industries`, `invergis_setting_defaults`
 Comments: `invergis_comments_open` — return true to put comments back.
 Homepage hand-over: `invergis_homepage_elementor_data` — the element data the
 homepage is built from.
+Byline: `invergis_article_author` (`$author`, `$post_id`).
 
 Actions: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`),
 `invergis_inquiry_form_rendered` (fired as a form is about to render, for page
