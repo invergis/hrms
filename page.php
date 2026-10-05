@@ -31,7 +31,7 @@ while ( have_posts() ) :
 
 		<?php if ( has_post_thumbnail() ) : ?>
 			<figure class="entry-media">
-				<div class="container">
+				<div class="container container--narrow">
 					<?php the_post_thumbnail( 'invergis-feature', array( 'fetchpriority' => 'high', 'decoding' => 'async' ) ); ?>
 				</div>
 			</figure>
@@ -51,11 +51,6 @@ while ( have_posts() ) :
 				?>
 			</div>
 
-			<?php
-			if ( comments_open() || get_comments_number() ) {
-				comments_template();
-			}
-			?>
 		</div>
 	</article>
 	<?php

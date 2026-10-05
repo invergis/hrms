@@ -259,3 +259,86 @@ function invergis_archive_query( $query ) {
 	}
 }
 add_action( 'pre_get_posts', 'invergis_archive_query' );
+
+/**
+ * Comments, off.
+ *
+ * This is a corporate marketing site: an insight carries a byline and a call
+ * to action, not a discussion. Dropping `comments_template()` from the
+ * templates stops the theme rendering a form, but a block, a plugin or a feed
+ * can still open one on its own — so comments are closed at the source, the
+ * existing ones are hidden, and the admin screens that manage them go too.
+ *
+ * `comments.php` stays in the theme. Nothing calls it while this is in force,
+ * and it is what renders a styled thread if a site ever filters comments back
+ * on rather than falling back to WordPress's unstyled default.
+ */
+function invergis_comments_closed() {
+	return (bool) apply_filters( 'invergis_comments_open', false );
+}
+
+/**
+ * Report every post as closed to comments and pings.
+ *
+ * @param bool $open Whether comments are open.
+ * @return bool
+ */
+function invergis_close_comments( $open ) {
+	return invergis_comments_closed() ? $open : false;
+}
+add_filter( 'comments_open', 'invergis_close_comments', 20 );
+add_filter( 'pings_open', 'invergis_close_comments', 20 );
+
+/**
+ * Hide any comment already in the database.
+ *
+ * Closing comments stops new ones; a site that carried a thread before would
+ * otherwise keep showing it.
+ *
+ * @param array $comments Comments for the post.
+ * @return array
+ */
+function invergis_hide_existing_comments( $comments ) {
+	return invergis_comments_closed() ? $comments : array();
+}
+add_filter( 'comments_array', 'invergis_hide_existing_comments', 20 );
+
+/**
+ * Take comment support off every post type, and the menus with it.
+ */
+function invergis_remove_comment_support() {
+	if ( invergis_comments_closed() ) {
+		return;
+	}
+
+	foreach ( get_post_types() as $type ) {
+		if ( post_type_supports( $type, 'comments' ) ) {
+			remove_post_type_support( $type, 'comments' );
+			remove_post_type_support( $type, 'trackbacks' );
+		}
+	}
+}
+add_action( 'init', 'invergis_remove_comment_support', 20 );
+
+/**
+ * Drop the Comments screen and its dashboard furniture.
+ */
+function invergis_remove_comments_admin() {
+	if ( invergis_comments_closed() ) {
+		return;
+	}
+
+	remove_menu_page( 'edit-comments.php' );
+	remove_meta_box( 'dashboard_recent_comments', 'dashboard', 'normal' );
+}
+add_action( 'admin_menu', 'invergis_remove_comments_admin', 20 );
+
+/**
+ * And the comments item in the admin bar.
+ */
+function invergis_remove_comments_admin_bar( $bar ) {
+	if ( ! invergis_comments_closed() ) {
+		$bar->remove_node( 'comments' );
+	}
+}
+add_action( 'admin_bar_menu', 'invergis_remove_comments_admin_bar', 999 );

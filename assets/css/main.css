@@ -1401,9 +1401,17 @@ select {
 .entry-media--inline { margin-bottom: 2rem; }
 
 .entry-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); padding-bottom: var(--iv-section); }
-.entry-layout .entry-content { max-width: var(--iv-max-narrow); margin-inline: auto; }
+/* The same measure the header above it uses. --iv-max-narrow is a container
+   width, so it counts the gutters — without matching padding here the body
+   text would run 40px wider each side than the title it sits under. */
+.entry-layout .entry-content {
+	max-width: var(--iv-max-narrow);
+	margin-inline: auto;
+	padding-inline: var(--iv-gutter);
+}
+
 body:not(.no-sidebar) .entry-layout { grid-template-columns: minmax(0, 1fr) 300px; }
-body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
+body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; padding-inline: 0; }
 
 .entry-sidebar { align-self: start; position: sticky; top: calc(var(--iv-header-h) + 24px); display: grid; gap: 28px; }
 .widget__title { margin: 0 0 14px; font-size: 1rem; }
