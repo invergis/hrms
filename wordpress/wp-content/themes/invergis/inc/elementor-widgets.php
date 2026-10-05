@@ -706,6 +706,253 @@ class Invergis_Widget_Form extends Invergis_Elementor_Widget_Base {
 	}
 }
 
+
+/**
+ * Capabilities Strip.
+ */
+class Invergis_Widget_Capabilities_Strip extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-capabilities-strip';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Capabilities Strip', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-menu-bar';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The short capability strip that sits under the hero. Its labels come from Customize - Invergis Theme.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/capabilities-strip' );
+	}
+}
+
+/**
+ * Intro Statement.
+ */
+class Invergis_Widget_Intro extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-intro';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Intro Statement', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-text';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The positioning statement and its figures. Edit the copy in Customize - Invergis Theme.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/intro' );
+	}
+}
+
+/**
+ * AI Section.
+ */
+class Invergis_Widget_Ai extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-ai';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'AI Section', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-cog';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The artificial-intelligence band and its list of applications.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/ai' );
+	}
+}
+
+/**
+ * Why Invergis.
+ */
+class Invergis_Widget_Why extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-why';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Why Invergis', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-favorite';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The differentiator cards - expertise, partnership, delivery and the rest.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/why' );
+	}
+}
+
+/**
+ * Digital Capabilities.
+ */
+class Invergis_Widget_Digital extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-digital';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Digital Capabilities', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-gallery-grid';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The digital capability cards.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/capabilities' );
+	}
+}
+
+/**
+ * Contact Block.
+ */
+class Invergis_Widget_Contact extends Invergis_Elementor_Widget_Base {
+
+	/** @return string Widget name. */
+	public function get_name() {
+		return 'invergis-contact';
+	}
+
+	/** @return string Widget title. */
+	public function get_title() {
+		return __( 'Contact Block', 'invergis' );
+	}
+
+	/** @return string Widget icon. */
+	public function get_icon() {
+		return 'eicon-envelope';
+	}
+
+	/**
+	 * Controls.
+	 */
+	protected function register_controls() {
+		$this->start_controls_section( 'content', array( 'label' => __( 'Content', 'invergis' ) ) );
+		$this->add_control( 'note', array(
+			'type'            => \Elementor\Controls_Manager::RAW_HTML,
+			'raw'             => esc_html__( 'The contact details beside the inquiry form, as the homepage shows them.', 'invergis' ),
+			'content_classes' => 'elementor-descriptor',
+		) );
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render.
+	 */
+	protected function render() {
+		get_template_part( 'template-parts/home/contact' );
+	}
+}
+
 /**
  * The widget classes this theme registers.
  *
@@ -714,13 +961,19 @@ class Invergis_Widget_Form extends Invergis_Elementor_Widget_Base {
 function invergis_elementor_widget_classes() {
 	return array(
 		'Invergis_Widget_Hero',
+		'Invergis_Widget_Capabilities_Strip',
+		'Invergis_Widget_Intro',
 		'Invergis_Widget_Services',
+		'Invergis_Widget_Ai',
+		'Invergis_Widget_Why',
+		'Invergis_Widget_Digital',
 		'Invergis_Widget_Industries',
 		'Invergis_Widget_Insights',
 		'Invergis_Widget_Jobs',
 		'Invergis_Widget_Approach',
 		'Invergis_Widget_Approach_Detail',
 		'Invergis_Widget_Cta',
+		'Invergis_Widget_Contact',
 		'Invergis_Widget_Form',
 	);
 }

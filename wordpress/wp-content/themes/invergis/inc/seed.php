@@ -1333,6 +1333,9 @@ function invergis_render_setup_page() {
 
 	$result = null;
 
+	// The homepage hand-over posts to this screen too.
+	$invergis_homepage = invergis_handle_homepage_elementor_request();
+
 	if ( isset( $_POST['invergis_seed_nonce'] ) ) {
 		$nonce = sanitize_text_field( wp_unslash( $_POST['invergis_seed_nonce'] ) );
 
@@ -1346,6 +1349,12 @@ function invergis_render_setup_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Invergis Theme Setup', 'invergis' ); ?></h1>
+
+		<?php if ( $invergis_homepage ) : ?>
+			<div class="notice notice-<?php echo $invergis_homepage['error'] ? 'error' : 'success'; ?>">
+				<p><?php echo esc_html( $invergis_homepage['message'] ); ?></p>
+			</div>
+		<?php endif; ?>
 
 		<?php if ( false === $result ) : ?>
 			<div class="notice notice-error"><p><?php esc_html_e( 'That request could not be verified. Please try again.', 'invergis' ); ?></p></div>
@@ -1395,6 +1404,8 @@ function invergis_render_setup_page() {
 		<?php invergis_render_plugins_panel(); ?>
 
 		<?php invergis_render_elementor_panel(); ?>
+
+		<?php invergis_render_homepage_elementor_panel(); ?>
 	</div>
 	<?php
 }
