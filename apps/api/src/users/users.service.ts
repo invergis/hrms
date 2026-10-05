@@ -30,7 +30,9 @@ export class UsersService {
       // Lock for 15 minutes, mirroring securitySettings.maxLoginAttempts from the old app
       await this.prisma.client.user.update({
         where: { id: userId },
-        data: { lockedUntil: new Date(Date.now() + 15 * 60_000) },
+        // Count restarts with the lock, so once it expires the user gets a
+        // fresh set of attempts rather than being re-locked by one typo.
+        data: { lockedUntil: new Date(Date.now() + 15 * 60_000), failedLoginCount: 0 },
       });
     }
   }

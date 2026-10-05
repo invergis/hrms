@@ -1,6 +1,13 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { loginSchema } from "@invergis/shared";
+
+// Reasons a sign-in fails other than a wrong password, passed to the login
+// page as `code` so it can say what actually happened. Without these, a locked
+// account or an unreachable API both read as "Invalid email or password",
+// even when the password is right.
+class AccountLocked extends CredentialsSignin { code = "account_locked"; }
+class ServiceUnavailable extends CredentialsSignin { code = "service_unavailable"; }
 
 // Auth.js delegates the actual credential check to the NestJS API (single
 // source of truth for auth logic, MFA, and lockout — shared by any future
@@ -23,11 +30,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(parsed.data),
-        });
+        let res: Response;
+        try {
+          res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(parsed.data),
+          });
+        } catch {
+          throw new ServiceUnavailable();
+        }
+        // 403 is the API's lockout after repeated failed logins.
+        if (res.status === 403) throw new AccountLocked();
+        if (res.status >= 500) throw new ServiceUnavailable();
         if (!res.ok) return null;
         const data = await res.json();
 

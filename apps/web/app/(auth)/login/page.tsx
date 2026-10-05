@@ -42,7 +42,13 @@ function LoginForm() {
       return;
     }
     if (result?.error) {
-      setServerError("Invalid email or password.");
+      setServerError(
+        result.code === "account_locked"
+          ? "This account is locked after too many failed attempts. Try again in 15 minutes, or reset your password."
+          : result.code === "service_unavailable"
+            ? "Can't reach the server right now. Please try again in a minute."
+            : "Invalid email or password.",
+      );
       return;
     }
     router.push(callbackUrl);
