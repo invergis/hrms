@@ -134,9 +134,66 @@ function invergis_run_migrations() {
 	// stored the old default would otherwise keep showing it.
 	invergis_retire_capabilities_strip();
 
+	// Seven capability summaries were rewritten. The cards read the live text,
+	// but a capability's own page and its meta description read the stored
+	// excerpt, which seeding never rewrites.
+	invergis_refresh_capability_excerpts();
+
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
+
+/**
+ * Bring a capability's stored excerpt back in line with the written summary.
+ *
+ * Seeding creates a capability page once and never touches it again, which is
+ * what protects an edited page — but it also means a rewritten summary reaches
+ * the card (which reads the content layer) and not the page's own hero or its
+ * meta description (which read the stored excerpt).
+ *
+ * Only an excerpt that still holds, word for word, the text this theme seeded
+ * is replaced. An excerpt the client has edited is theirs and stands, the same
+ * rule the staff-augmentation summary follows above.
+ */
+function invergis_refresh_capability_excerpts() {
+	// Keyed by capability post name; the value is the superseded text.
+	$superseded = array(
+		'digital-transformation-digital-strategy'          => 'Decide what to change, in what order, and what it has to be worth.',
+		'digital-transformation-legacy-modernization'      => 'Move off systems that still work but cost too much to keep.',
+		'digital-transformation-application-modernization' => 'Rebuild the applications the business depends on, without a big-bang release.',
+		'digital-transformation-process-automation'        => 'Take the manual steps out of the work, starting with the ones that cost most.',
+		'digital-transformation-technology-modernization'  => 'Bring the platform underneath the applications up to something current.',
+		'digital-transformation-digital-operating-models'  => 'Change how teams are organised, so the technology change holds.',
+		'digital-transformation-enterprise-transformation' => 'Run the whole programme — technology, process and people — to a measured end.',
+	);
+
+	foreach ( $superseded as $slug => $old ) {
+		$post = get_page_by_path( $slug, OBJECT, 'capability' );
+
+		if ( ! $post || trim( (string) $post->post_excerpt ) !== $old ) {
+			continue;
+		}
+
+		$name    = str_replace( 'digital-transformation-', '', $slug );
+		$current = '';
+
+		foreach ( invergis_capability_content()['digital-transformation'] as $capability => $detail ) {
+			if ( sanitize_title( $capability ) === $name ) {
+				$current = $detail['summary'];
+				break;
+			}
+		}
+
+		if ( $current && $current !== $old ) {
+			wp_update_post(
+				array(
+					'ID'           => $post->ID,
+					'post_excerpt' => $current,
+				)
+			);
+		}
+	}
+}
 
 /**
  * Turn off the capabilities strip on a site that stored the old default.
