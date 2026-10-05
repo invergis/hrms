@@ -648,6 +648,9 @@ function invergis_social_links( $class = '' ) {
 /**
  * Query related insights, matched on shared categories.
  *
+ * No template calls this: the related strip came off the insight page. It
+ * stays as the query a child theme or an Elementor widget would want.
+ *
  * @param int $post_id Current insight ID.
  * @param int $limit   Number of posts.
  * @return WP_Post[]

@@ -21,39 +21,10 @@ invergis_page_hero(
 		'primary_label' => '',
 	)
 );
-
-$invergis_categories = get_terms(
-	array(
-		'taxonomy'   => 'insight_category',
-		'hide_empty' => true,
-	)
-);
 ?>
 
 <section class="section">
 	<div class="container">
-		<?php if ( $invergis_categories && ! is_wp_error( $invergis_categories ) ) : ?>
-			<nav class="filter-bar" aria-label="<?php esc_attr_e( 'Insight categories', 'invergis' ); ?>">
-				<ul class="filter-bar__list">
-					<li>
-						<a class="filter-bar__link<?php echo is_post_type_archive( 'insight' ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( (string) get_post_type_archive_link( 'insight' ) ); ?>">
-							<?php esc_html_e( 'All', 'invergis' ); ?>
-						</a>
-					</li>
-					<?php foreach ( $invergis_categories as $invergis_category ) : ?>
-						<li>
-							<a
-								class="filter-bar__link<?php echo ( $invergis_term && $invergis_term->term_id === $invergis_category->term_id ) ? ' is-active' : ''; ?>"
-								href="<?php echo esc_url( (string) get_term_link( $invergis_category ) ); ?>"
-							>
-								<?php echo esc_html( $invergis_category->name ); ?>
-							</a>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			</nav>
-		<?php endif; ?>
-
 		<?php if ( have_posts() ) : ?>
 			<div class="card-grid card-grid--insights">
 				<?php
