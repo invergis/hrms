@@ -76,7 +76,7 @@ function invergis_register_post_types() {
 			'menu_position' => 23,
 			'has_archive'   => 'insights',
 			'rewrite'       => array( 'slug' => 'insights', 'with_front' => false ),
-			'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'author', 'comments', 'custom-fields' ),
+			'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'author', 'custom-fields' ),
 			'taxonomies'    => array( 'insight_category', 'insight_tag' ),
 		)
 	);

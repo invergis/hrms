@@ -23,6 +23,20 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.2.2
+
+Comments are off. This is a marketing site: an insight carries a byline and a
+call to action, not a discussion. The templates render no thread, comments and
+pings are closed at the source so a block or a plugin cannot open one, any
+existing thread is hidden, and the Comments admin screen goes with it.
+`comments.php` stays in the theme — nothing calls it, and it is what renders a
+styled thread for a site that filters `invergis_comments_open` back to true.
+
+An article also had three different measures down one page: the header in the
+narrow container, the featured image breaking out to the full one, and the body
+40px wider each side than the title above it, because `--iv-max-narrow` counts
+its gutters and a bare `max-width` does not. All of it is one measure now.
+
 ### 1.2.1
 
 Plain pages — the Privacy Policy, Terms of Use and Cookie Policy among them —
@@ -763,6 +777,8 @@ Filters: `invergis_services`, `invergis_industries`, `invergis_setting_defaults`
 `invergis_free_email_domains`, `invergis_recaptcha_threshold`,
 `invergis_recommended_plugins`, `invergis_offices`,
 `invergis_inquiry_is_spam` (`$is_spam`, `$values`).
+
+Comments: `invergis_comments_open` — return true to put comments back.
 
 Actions: `invergis_inquiry_submitted` (`$values`, `$inquiry_id`),
 `invergis_inquiry_form_rendered` (fired as a form is about to render, for page
