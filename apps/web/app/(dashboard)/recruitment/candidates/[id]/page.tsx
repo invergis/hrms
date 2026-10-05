@@ -104,14 +104,12 @@ export default function CandidateProfilePage() {
       </section>
 
       {/* Tabs */}
-      <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
+      <div className="tabs">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent px-4 py-3 text-[14px] transition-colors ${
-              tab === t ? "border-blue font-semibold text-blue" : "border-transparent text-muted hover:text-ink"
-            }`}
+            className={`tab ${tab === t ? "tab-active" : "tab-idle"}`}
           >
             {t}
             {t === "Experience" && c.experience?.length ? ` (${c.experience.length})` : ""}
@@ -392,7 +390,7 @@ function Stat({ label, value, note, icon, tone }: {
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[128px_1fr] gap-3 py-[7px] text-[13.5px]">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[420px]:grid-cols-[128px_1fr] py-[7px] text-[13.5px]">
       <span className="text-muted">{label}</span>
       <span className="font-medium text-ink">{value || "—"}</span>
     </div>

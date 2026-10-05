@@ -39,7 +39,7 @@ export default function InterviewsPage() {
         actions={<Link href="/bench-sales" className="btn-secondary"><IconArrowLeft /> Bench Sales</Link>}
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         <Metric label="Total interviews" tone="purple" icon={<IconTarget size={20} />} value={summary?.total ?? "…"} note="All time" />
         <Metric label="Today" tone="blue" icon={<IconChart size={20} />} value={summary?.today ?? "…"} note="Scheduled today" />
         <Metric label="This week" tone="blue" icon={<IconChart size={20} />} value={summary?.thisWeek ?? "…"} note="Next 7 days" />
@@ -52,14 +52,12 @@ export default function InterviewsPage() {
         />
       </section>
 
-      <div className="mb-[19px] flex flex-wrap gap-[7px] rounded-[11px] border border-line bg-white p-3.5">
+      <div className="segmented mb-4">
         {(["list", "calendar"] as const).map((v) => (
           <button
             key={v}
             onClick={() => setView(v)}
-            className={`rounded-full border px-[13px] py-2 text-[12.5px] font-semibold capitalize transition-colors ${
-              view === v ? "border-blue bg-blue text-white" : "border-line bg-white text-[#526176] hover:bg-[#f3f6fb]"
-            }`}
+            className={`segment capitalize ${view === v ? "segment-active" : ""}`}
           >
             {v === "list" ? "▤ List view" : "▦ Calendar view"}
           </button>

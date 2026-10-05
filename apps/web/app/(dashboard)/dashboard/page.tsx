@@ -49,13 +49,13 @@ export default function DashboardPage() {
   return (
     <div>
       {/* Top bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="-mx-[clamp(16px,3vw,38px)] -mt-[clamp(18px,2.5vw,28px)] mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-[clamp(16px,3vw,38px)] py-3">
         <nav aria-label="Breadcrumb" className="text-[12.5px] text-muted">
           <span>Workspace</span>
           <span className="mx-1.5 text-[#c4cddb]">/</span>
           <span className="font-medium text-ink" aria-current="page">Dashboard</span>
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={downloadCsv} className="btn-secondary whitespace-nowrap">
             <IconDownload /> Export report
           </button>
@@ -66,21 +66,21 @@ export default function DashboardPage() {
       </div>
 
       {/* Header: title left, filters right */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 text-[26px] font-bold tracking-[-.5px] text-ink">Profitability dashboard</h1>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="page-title">Profitability dashboard</h1>
           <p className="m-0 mt-1 text-[13px] text-muted">Track your people costs, revenue, and performance in one place.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="filters mb-0">
           {/* Date range and pay frequency are presentational today; only
               department filters (the table). Unchanged by this refactor. */}
-          <select className="input h-9 min-w-[140px] text-[13px]" defaultValue="Last 6 months" aria-label="Date range">
+          <select className="input min-w-[140px]" defaultValue="Last 6 months" aria-label="Date range">
             <option>Last 6 months</option>
             <option>This year</option>
             <option>Last quarter</option>
           </select>
           <select
-            className="input h-9 min-w-[150px] text-[13px]"
+            className="input min-w-[150px]"
             value={department}
             onChange={(e) => { setDepartment(e.target.value); setPage(1); }}
             aria-label="Department"
@@ -88,7 +88,7 @@ export default function DashboardPage() {
             <option value="">All departments</option>
             {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
-          <select className="input h-9 min-w-[130px] text-[13px]" defaultValue="All frequency" aria-label="Pay frequency">
+          <select className="input min-w-[130px]" defaultValue="All frequency" aria-label="Pay frequency">
             <option>All frequency</option>
             <option>Monthly</option>
             <option>Biweekly</option>
@@ -104,12 +104,13 @@ export default function DashboardPage() {
 
       <FinancialSummary summary={summary} monthly={monthly} />
 
-      {/* Two columns: performance chart and operations checklist. The chart is
-          hidden outright when the API returns [] (role can't see payroll or
-          revenue) — an empty chart would imply "no data", not "not permitted". */}
-      <section className="my-8 grid gap-10 xl:grid-cols-[1.6fr_1fr]">
+      {/* Two columns: trend chart left, operations checklist right; stacked
+          below 900px. The chart is hidden outright when the API returns []
+          (role can't see payroll or revenue) — an empty chart would imply
+          "no data", not "not permitted". */}
+      <section className="my-7 grid gap-8 min-[900px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-10">
         {(monthly === undefined || monthly.length > 0) && <PerformanceChart series={monthly ?? []} />}
-        <div className="xl:border-l xl:border-line xl:pl-10">
+        <div className="min-w-0 min-[900px]:border-l min-[900px]:border-line min-[900px]:pl-8 xl:pl-10">
           <OperationsChecklistPanel />
         </div>
       </section>
@@ -125,7 +126,7 @@ export default function DashboardPage() {
         }
       >
         <div className="flex flex-wrap items-center gap-2.5 pb-4">
-          <span className="relative flex min-w-[220px] flex-1 items-center sm:max-w-[300px]">
+          <span className="relative flex min-w-0 flex-[1_1_220px] items-center sm:max-w-[300px]">
             <IconSearch className="pointer-events-none absolute left-3 text-muted" />
             <input
               value={search}
@@ -169,7 +170,7 @@ export default function DashboardPage() {
                         <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} />
                       </td>
                       <td>
-                        <Link href={`/employees/${r.id}`} className="flex items-center gap-2.5 font-semibold text-ink hover:text-blue">
+                        <Link href={`/employees/${r.id}`} className="flex items-center gap-2.5 whitespace-nowrap font-semibold text-ink hover:text-blue">
                           <Avatar initials={r.initials} />
                           {r.name}
                         </Link>

@@ -64,16 +64,16 @@ export function FinancialSummary({ summary, monthly }: {
   if (!figures.length) return null;
 
   return (
-    <section aria-label="Financial summary" className="grid grid-cols-2 border-y border-line sm:grid-cols-3 xl:flex">
+    // .metric-row draws hairlines between figures at every width, whether
+    // they sit five across, three across or in pairs.
+    <section aria-label="Financial summary" className="metric-row mb-0 sm:grid-cols-3 xl:flex">
       {figures.map((f, i) => (
         <div
           key={f.key}
-          className={`min-w-0 py-5 pr-4 xl:flex-1 xl:px-5 ${i === 0 ? "col-span-2 sm:col-span-1 xl:pl-0" : ""} ` +
-            // Vertical hairlines between figures on wide screens.
-            `xl:border-l xl:border-line xl:first:border-l-0`}
+          className={`min-w-0 bg-white px-4 py-4 sm:px-5 xl:flex-1 xl:py-5 ${i === 0 ? "min-[420px]:col-span-2 sm:col-span-1" : ""}`}
         >
           <div className="text-[12px] font-medium text-label">{f.label}</div>
-          <div className={`mt-1 text-[28px] font-bold leading-tight tracking-[-.6px] tabular-nums ${
+          <div className={`mt-1 break-words text-[22px] font-bold leading-tight tracking-[-.5px] tabular-nums sm:text-[26px] ${
             f.tone === "bad" ? "text-bad" : "text-ink"}`}>
             {f.value}
           </div>

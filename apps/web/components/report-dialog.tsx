@@ -170,7 +170,7 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
               <div className="text-muted">Calculating…</div>
             ) : totals ? (
               <>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div><span className="block text-[11px] font-bold uppercase text-muted">Total revenue</span><div className="mt-1 block text-[16px] font-bold">{money(totals.totalRevenue)}</div></div>
                   <div><span className="block text-[11px] font-bold uppercase text-muted">Total cost</span><div className="mt-1 block text-[16px] font-bold">{money(totals.totalCost)}</div></div>
                   <div><span className="block text-[11px] font-bold uppercase text-muted">Total profit</span><div className={`mt-1 block text-[16px] font-bold ${totals.totalProfit < 0 ? "text-bad" : ""}`}>{money(totals.totalProfit)}</div></div>

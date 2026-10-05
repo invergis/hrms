@@ -31,7 +31,7 @@ const TABS = ["Company", "Payroll", "Expenses", "Revenue", "Email & SMS", "Notif
 // automatically. BENCH_SALES was invisible for weeks because this was hardcoded.
 const FALLBACK_MODULES = [
   "DASHBOARD", "EMPLOYEES", "RECRUITMENT", "BENCH_SALES",
-  "PAYROLL", "EXPENSES", "REVENUE", "REPORTS", "SETTINGS",
+  "PAYROLL", "TIMESHEETS", "INVOICES", "EXPENSES", "REVENUE", "REPORTS", "SETTINGS",
 ];
 
 const moduleLabel = (key: string) =>
@@ -47,14 +47,12 @@ export default function SettingsPage() {
         subtitle="Configure your organization, modules, security, and integrations."
       />
 
-      <div className="mb-[19px] flex flex-wrap gap-[7px] rounded-[11px] border border-line bg-white p-3.5">
+      <div className="tabs">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-full border px-[13px] py-2 text-[12.5px] font-semibold transition-colors ${
-              tab === t ? "border-blue bg-blue text-white" : "border-line bg-white text-[#526176] hover:bg-[#f3f6fb]"
-            }`}
+            className={`tab ${tab === t ? "tab-active" : "tab-idle"}`}
           >
             {t}
           </button>

@@ -68,10 +68,10 @@ function LoginForm() {
         <div className="mb-6 flex justify-center">
           {/* Plain img, not next/image — the optimizer adds nothing for a
               fixed-size static asset and has failed intermittently here. */}
-          <img src="/logo.png" alt="Invergis Technologies" width={220} className="h-auto w-[220px]" />
+          <img src="/logo.png" alt="Invergis Technologies" width={220} className="h-auto w-[220px] max-w-full" />
         </div>
 
-        <div className="panel p-8 shadow-[0_8px_36px_rgba(16,36,61,.08)]">
+        <div className="panel p-6 sm:p-8">
           <h1 className="mb-1 text-[20px] font-bold tracking-tight">
             {mfaToken ? "Two-factor authentication" : "Sign in"}
           </h1>
@@ -122,7 +122,7 @@ function LoginForm() {
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
-                  className="input text-center text-[20px] tracking-[0.4em]"
+                  className="input h-auto text-center text-[20px] tracking-[0.4em]"
                   {...mfaForm.register("code")}
                 />
                 {mfaForm.formState.errors.code && (

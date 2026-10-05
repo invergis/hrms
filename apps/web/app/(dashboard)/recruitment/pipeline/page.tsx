@@ -76,7 +76,7 @@ function PipelineView() {
                 {col.candidates.length === 0 ? (
                   <p className="px-1 py-4 text-center text-[11.5px] text-muted">No candidates</p>
                 ) : col.candidates.map((c) => (
-                  <div key={c.id} className={`rounded-[10px] border border-line/70 border-l-[3px] bg-white p-2.5 transition-shadow hover:shadow-[0_4px_14px_rgba(16,36,61,.10)] ${stageStyle[c.stage]}`}>
+                  <div key={c.id} className={`rounded-[10px] border border-line/70 border-l-[3px] bg-white p-2.5 transition-colors hover:border-blue-pale ${stageStyle[c.stage]}`}>
                     <div className="flex items-center gap-2">
                       <span className="grid h-7 w-7 place-items-center rounded-full bg-blue-soft text-[10px] font-bold text-blue">{c.initials}</span>
                       <Link href={`/recruitment/candidates/${c.id}`} className="text-[12.5px] font-semibold text-ink hover:text-blue">{c.name}</Link>

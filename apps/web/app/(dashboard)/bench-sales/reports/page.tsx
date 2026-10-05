@@ -76,7 +76,7 @@ function BenchReportsView() {
         }
       />
 
-      <div className="grid gap-[18px] lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-[18px] lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="print:hidden">
           <Panel title="Report catalog">
             <div className="px-[18px] pb-[18px]">
@@ -102,7 +102,7 @@ function BenchReportsView() {
           </Panel>
         </aside>
 
-        <div>
+        <div className="min-w-0">
           <section className="filters print:hidden">
             <input
               value={search}

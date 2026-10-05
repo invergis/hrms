@@ -7,7 +7,7 @@ import { signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import {
   IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
-  IconTrendingUp, IconChart, IconSettings, IconChevronDown, IconMenu, IconX,
+  IconTrendingUp, IconChart, IconSettings, IconCalendar, IconChevronDown, IconMenu, IconX,
 } from "@/components/icons";
 import { useCan } from "@/hooks/use-permissions";
 import { apiFetchClient } from "@/lib/api-client-browser";
@@ -48,6 +48,7 @@ const NAV: NavItem[] = [
     ],
   },
   { href: "/payroll", label: "Payroll", icon: <IconWallet />, module: "PAYROLL" },
+  { href: "/timesheets", label: "Timesheets", icon: <IconCalendar />, module: "TIMESHEETS" },
   { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
   { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
 ];
@@ -228,7 +229,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-[#F8FAFD]/80 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
-          <aside className="sidebar-shell absolute left-0 top-0 flex h-full w-[270px] flex-col overflow-y-auto">
+          <aside className="sidebar-shell absolute left-0 top-0 flex h-full w-[min(270px,85vw)] flex-col overflow-y-auto">
             <button
               onClick={() => setMobileOpen(false)}
               className="absolute right-3 top-3 z-10 text-muted hover:text-ink"

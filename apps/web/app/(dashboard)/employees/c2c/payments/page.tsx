@@ -48,7 +48,7 @@ function C2CPaymentsView() {
           <>
             <Link href="/employees/c2c" className="btn-secondary"><IconArrowLeft /> C2C Employees</Link>
             <Link href="/employees/c2c/timesheets" className="btn-secondary">Timesheets</Link>
-            <Link href="/employees/c2c/invoices" className="btn-primary">Invoices</Link>
+            <Link href="/employees/c2c/invoices" className="btn-secondary">Invoices</Link>
           </>
         }
       />

@@ -7,7 +7,7 @@ import { IconArrowRight, IconCheck } from "@/components/icons";
 
 // Inline call to action for an outstanding item.
 const ACTIONS: Record<string, string> = {
-  timesheets: "Review payroll",
+  timesheets: "Open timesheets",
   payrollRun: "Run payroll",
   payrollApproved: "Approve payroll",
   invoicesSent: "Add invoices",

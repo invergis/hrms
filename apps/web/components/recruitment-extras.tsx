@@ -48,7 +48,7 @@ export function TasksView() {
 
   return (
     <div className="space-y-3">
-      <section className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+      <section className="metric-row mb-0 md:grid-cols-4">
         <Metric label="Open tasks" tone="blue" icon={<IconFileText size={20} />}
           value={summary?.open ?? "…"} note="Not yet completed" />
         <Metric label="Overdue" tone="red" icon={<IconCalendar size={20} />}

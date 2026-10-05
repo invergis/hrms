@@ -20,13 +20,13 @@ export function PageHeader({
   title, subtitle, extra, actions,
 }: { title: string; subtitle?: string; extra?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <header className="mb-[25px] flex flex-wrap items-center justify-between gap-[18px]">
-      <div>
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0">
         <h1 className="page-title">{title}</h1>
         {subtitle && <div className="subtitle">{subtitle}</div>}
         {extra}
       </div>
-      {actions && <div className="flex flex-wrap gap-[9px]">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -63,7 +63,6 @@ export function Metric({
         <div className="metric-value">{value}</div>
         {note && <div className={good ? "metric-note" : "metric-note-neutral"}>{note}</div>}
       </div>
-      <span className={`metric-bar ${t.bar}`} />
     </div>
   );
 }
@@ -121,21 +120,21 @@ export function StatusPill({ status }: { status: string }) {
 }
 
 export function EmptyRow({ colSpan, message }: { colSpan: number; message: string }) {
-  return <tr><td colSpan={colSpan} className="py-8 text-center text-muted">{message}</td></tr>;
+  return <tr><td colSpan={colSpan} className="py-10 text-center text-[13px] text-muted">{message}</td></tr>;
 }
 
 export function DialogShell({
   title, onCancel, children, footer, wide,
 }: { title: string; onCancel: () => void; children: React.ReactNode; footer: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] px-4 py-8">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#F8FAFD]/80 backdrop-blur-[2px] px-3 py-6 sm:px-4 sm:py-8">
       <div className={`w-full rounded-[10px] bg-white border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)] ${wide ? "max-w-[720px]" : "max-w-[600px]"}`}>
-        <div className="flex items-center justify-between border-b border-line px-[21px] py-[18px]">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
           <h2 className="m-0 text-[16px] font-semibold">{title}</h2>
           <button onClick={onCancel} className="cursor-pointer border-0 bg-transparent px-1 text-[21px] text-muted hover:text-ink">×</button>
         </div>
-        <div className="px-[21px] py-5">{children}</div>
-        <div className="flex justify-end gap-[9px] border-t border-line px-[21px] py-4">{footer}</div>
+        <div className="px-4 py-5 sm:px-5">{children}</div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3.5 sm:px-5">{footer}</div>
       </div>
     </div>
   );
@@ -199,7 +198,7 @@ export function FormDialog({
         className={`w-full ${width} overflow-hidden rounded-[10px] bg-white border border-line shadow-[0_12px_40px_rgba(22,35,58,.10)]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-3">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
           <div>
             <h2 className="m-0 text-[17px] font-semibold tracking-[-.2px]">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
@@ -214,11 +213,11 @@ export function FormDialog({
         </header>
 
         {/* Capped so the footer stays reachable without scrolling the page. */}
-        <div className="max-h-[calc(100vh-150px)] overflow-y-auto px-6 py-4">
+        <div className="max-h-[calc(100dvh-150px)] overflow-y-auto px-4 py-4 sm:px-6">
           {children}
         </div>
 
-        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-6 py-3">
+        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-line bg-[#fbfcfe] px-4 py-3 sm:px-6">
           {footer}
         </footer>
       </div>

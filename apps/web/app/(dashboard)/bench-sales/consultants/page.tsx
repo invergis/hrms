@@ -124,7 +124,7 @@ export default function ConsultantsPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         <Metric label="Total consultants" tone="blue" icon={<IconUsers size={20} />} value={summary?.total ?? "…"} note="On record" />
         <Metric label="Active bench" tone="blue" icon={<IconChart size={20} />} value={summary?.activeBench ?? "…"} note="Being marketed" />
         <Metric label="Marketing" tone="blue" icon={<IconChart size={20} />} value={summary?.marketing ?? "…"} note="Actively pitched" />
@@ -136,7 +136,7 @@ export default function ConsultantsPage() {
       {summary && (
         <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
           <Panel title="Bench aging" subtitle="Days since bench start">
-            <div className="grid grid-cols-4 gap-3 px-[18px] pb-[18px]">
+            <div className="grid grid-cols-2 gap-3 px-[18px] pb-[18px] sm:grid-cols-4">
               {(["0-30", "31-60", "61-90", "90+"] as const).map((b) => (
                 <button
                   key={b}
@@ -155,7 +155,7 @@ export default function ConsultantsPage() {
           </Panel>
 
           <Panel title="Bench composition" subtitle="Top segments">
-            <div className="grid grid-cols-2 gap-4 px-[18px] pb-[18px] text-[12px]">
+            <div className="grid grid-cols-1 gap-4 px-[18px] pb-[18px] text-[12px] min-[420px]:grid-cols-2">
               <div>
                 <div className="mb-1.5 font-bold uppercase text-muted">By visa</div>
                 {summary.byVisa.slice(0, 5).map((r) => (

@@ -57,15 +57,14 @@ function BenchSalesKpiCard({ def, data }: { def: KpiCardDef; data: BenchDashboar
   const note = def.note(data);
 
   return (
-    <Link href={def.href} className="block rounded-[14px] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-blue/30">
-      <div className="metric h-full transition-shadow hover:shadow-[0_2px_4px_rgba(16,36,61,.06),0_10px_24px_rgba(16,36,61,.09)]">
+    <Link href={def.href} className="block focus:outline-none focus-visible:ring-[3px] focus-visible:ring-blue/30">
+      <div className="metric h-full transition-colors hover:bg-sidebar">
         <span className={`metric-icon ${t.bg} ${t.fg}`}>{def.icon}</span>
         <div className="min-w-0 flex-1">
           <div className="metric-label">{def.label}</div>
           <div className="metric-value">{value}</div>
           <div className={`mt-0.5 ${def.good ? "metric-note" : "metric-note-neutral"}`}>{note}</div>
         </div>
-        <span className={`metric-bar ${t.bar}`} />
       </div>
     </Link>
   );
@@ -74,9 +73,9 @@ function BenchSalesKpiCard({ def, data }: { def: KpiCardDef; data: BenchDashboar
 export function BenchSalesKpiGrid({ data }: { data?: BenchDashboard }) {
   if (!data) {
     return (
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
-          <div key={c.key} className="metric h-[124px] animate-pulse">
+          <div key={c.key} className="metric h-[92px] animate-pulse">
             <span className="metric-icon bg-[#eef2f7]" />
             <div className="min-w-0 flex-1 space-y-2">
               <div className="h-2.5 w-20 rounded bg-[#eef2f7]" />
@@ -90,7 +89,7 @@ export function BenchSalesKpiGrid({ data }: { data?: BenchDashboard }) {
   }
 
   return (
-    <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+    <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
       {CARDS.map((c) => <BenchSalesKpiCard key={c.key} def={c} data={data} />)}
     </section>
   );

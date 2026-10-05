@@ -1,6 +1,6 @@
 // Monthly operations checklist for the Profitability dashboard.
 //
-// Every item is derived from existing payroll, revenue and expense records —
+// Every item is derived from existing timesheet, payroll, revenue and expense records —
 // nothing is stored or ticked by hand — so it can never drift out of sync
 // with the records themselves.
 
@@ -8,6 +8,14 @@ export interface ChecklistPayrollRow {
   employeeId: string;
   hours: number;
   status: string;
+}
+
+/** The current half-month period's timesheet coverage. */
+export interface ChecklistTimesheets {
+  periodLabel: string; // "Oct 1–15, 2026"
+  activePeople: number; // active W2 employees + active C2C consultants
+  received: number; // of those, how many have a submitted or approved timesheet
+  drafts: number; // of the rest, how many have one saved but not submitted
 }
 
 export interface ChecklistRevenueRow {
@@ -48,6 +56,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * Builds the checklist from this month's rows. A section passed as null is
  * one the caller can't view, and its items are omitted entirely.
  *
+ * - timesheets: coverage of the current half-month period
  * - payroll: records whose pay period overlaps the month
  * - revenue: records with an invoice date in the month
  * - expenses: records with an expense date in the month
@@ -55,6 +64,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function buildChecklist(
   now: Date,
   data: {
+    timesheets: ChecklistTimesheets | null;
     payroll: ChecklistPayrollRow[] | null;
     revenue: ChecklistRevenueRow[] | null;
     expenses: ChecklistExpenseRow[] | null;
@@ -62,16 +72,24 @@ export function buildChecklist(
 ): OperationsChecklist {
   const items: ChecklistItem[] = [];
 
+  if (data.timesheets) {
+    const t = data.timesheets;
+    const outstanding = t.activePeople - t.received;
+    items.push({
+      key: "timesheets", label: "Timesheets received", href: "/timesheets",
+      // Every active person must have one in for the current period; with
+      // nobody active there's nothing to wait for.
+      done: outstanding <= 0,
+      detail: t.activePeople === 0 ? `No active people · ${t.periodLabel}`
+        : outstanding <= 0 ? `All ${t.activePeople} received · ${t.periodLabel}`
+        : `${t.received} of ${t.activePeople} received` + (t.drafts > 0 ? ` (${t.drafts} in draft)` : "") + ` · ${t.periodLabel}`,
+    });
+  }
+
   if (data.payroll) {
     const rows = data.payroll;
-    const withHours = new Set(rows.filter((r) => r.hours > 0).map((r) => r.employeeId)).size;
     const pending = rows.filter((r) => r.status === "PENDING" || r.status === "DRAFT").length;
 
-    items.push({
-      key: "timesheets", label: "Timesheets received", href: "/payroll",
-      done: withHours > 0,
-      detail: withHours > 0 ? `${plural(withHours, "employee")} with hours` : "No hours recorded yet",
-    });
     items.push({
       key: "payrollRun", label: "Payroll run", href: "/payroll",
       done: rows.length > 0,

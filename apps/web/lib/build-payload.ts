@@ -171,3 +171,13 @@ export const PAYROLL_PAYLOAD = {
   ],
   nullable: ["checkNumber", "bankRef", "notes"],
 };
+
+/** Semi-monthly timesheet (UpsertTimesheetDto). */
+export const PERIOD_TIMESHEET_PAYLOAD = {
+  fields: [
+    "personType", "personId", "periodDate", "vendorName",
+    "regularHours", "overtimeHours", "ptoHours", "holidayHours",
+    "billRate", "payRate", "notes", "submit",
+  ],
+  numbers: ["regularHours", "overtimeHours", "ptoHours", "holidayHours", "billRate", "payRate"],
+};

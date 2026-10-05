@@ -34,9 +34,9 @@ export function PerformanceChart({ series }: { series: MonthlyPerformance[] }) {
 
   return (
     <section aria-labelledby="perf-title" className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="perf-title" className="m-0 text-[16px] font-semibold tracking-[-.2px] text-ink">Monthly performance</h2>
-        <div className="flex items-center gap-4 text-[12px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px]">
           <ul className="flex items-center gap-3.5 text-muted" aria-label="Legend">
             {SERIES.map((s) => (
               <li key={s.key} className="inline-flex items-center gap-1.5">
@@ -55,9 +55,9 @@ export function PerformanceChart({ series }: { series: MonthlyPerformance[] }) {
       </div>
 
       {series.length === 0 ? (
-        <div className="flex h-[260px] items-center justify-center text-muted">No performance history yet</div>
+        <div className="flex h-[220px] items-center justify-center text-muted sm:h-[260px]">No performance history yet</div>
       ) : asTable ? (
-        <table className="w-full text-[13px] tabular-nums">
+        <div className="overflow-x-auto"><table className="w-full min-w-[360px] text-[13px] tabular-nums">
           <thead>
             <tr className="border-b border-line text-left text-[12px] text-muted">
               <th className="py-2 font-medium">Month</th>
@@ -74,20 +74,14 @@ export function PerformanceChart({ series }: { series: MonthlyPerformance[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       ) : (
-        <div className="h-[260px]" role="img" aria-label={`Monthly revenue, payroll and profit. ${insight ?? ""}`}>
+        <div className="h-[220px] sm:h-[260px]" role="img" aria-label={`Monthly revenue, payroll and profit. ${insight ?? ""}`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={SERIES[0].color} stopOpacity={0.14} />
-                  <stop offset="100%" stopColor={SERIES[0].color} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
               <CartesianGrid vertical={false} stroke="#DCE5F0" />
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11.5, fill: "#718198" }} dy={6} padding={{ left: 16, right: 16 }} />
-              <YAxis axisLine={false} tickLine={false} width={44} tick={{ fontSize: 11, fill: "#718198" }} tickFormatter={compact} />
+              <YAxis axisLine={false} tickLine={false} width={40} tick={{ fontSize: 11, fill: "#718198" }} tickFormatter={compact} />
               <Tooltip content={<ChartTooltip />} cursor={{ stroke: "#c4cddb", strokeWidth: 1 }} />
               {SERIES.map((s) => (
                 <Area
@@ -97,7 +91,8 @@ export function PerformanceChart({ series }: { series: MonthlyPerformance[] }) {
                   name={s.label}
                   stroke={s.color}
                   strokeWidth={2}
-                  fill={s.fill ? "url(#revFill)" : "transparent"}
+                  fill={s.fill ? s.color : "transparent"}
+                  fillOpacity={s.fill ? 0.06 : 0}
                   dot={series.length <= 2 ? { r: 4, fill: s.color, stroke: "#fff", strokeWidth: 2 } : false}
                   activeDot={{ r: 5, fill: s.color, stroke: "#fff", strokeWidth: 2 }}
                   isAnimationActive={false}

@@ -77,7 +77,7 @@ export default function ExpensesPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-5">
         <Metric label="Total expenses" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalAmount) : "…"} note="Across all employees" />
         <Metric label="Expense records" tone="purple" icon={<IconReceipt size={20} />} value={summary ? String(summary.recordCount) : "…"} note="All time" />
         <Metric label="Pending approvals" tone="amber" icon={<IconCalendar size={20} />} value={summary ? String(summary.pendingCount) : "…"} note="Awaiting review" />
@@ -91,7 +91,7 @@ export default function ExpensesPage() {
             {byCategory.length === 0 ? (
               <p className="py-4 text-muted">No expense data yet.</p>
             ) : byCategory.map(([cat, val], i) => (
-              <div key={cat} className="grid grid-cols-[98px_1fr_auto] items-center gap-2.5 text-[12px]">
+              <div key={cat} className="grid grid-cols-[minmax(0,98px)_1fr_auto] items-center gap-2.5 text-[12px]">
                 <span className="truncate font-semibold text-muted">{cat}</span>
                 <div className="h-2 overflow-hidden rounded-md bg-[#eef1f6]">
                   <div className={`h-full rounded-md ${barColors[i % barColors.length]}`} style={{ width: `${(val / catMax) * 100}%` }} />

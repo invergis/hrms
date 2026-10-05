@@ -167,12 +167,13 @@ export class C2CConsultantsService {
    *  as history. */
   async delete(companyId: string, actorId: string, id: string) {
     const consultant = await this.assertExists(companyId, id);
-    const [timesheets, invoiceLineItems, paymentLineItems] = await Promise.all([
+    const [timesheets, invoiceLineItems, paymentLineItems, periodTimesheets] = await Promise.all([
       this.prisma.client.c2CTimesheet.count({ where: { consultantId: id } }),
       this.prisma.client.c2CInvoiceLineItem.count({ where: { consultantId: id } }),
       this.prisma.client.c2CPaymentLineItem.count({ where: { consultantId: id } }),
+      this.prisma.client.periodTimesheet.count({ where: { consultantId: id } }),
     ]);
-    if (timesheets + invoiceLineItems + paymentLineItems > 0) {
+    if (timesheets + invoiceLineItems + paymentLineItems + periodTimesheets > 0) {
       throw new BadRequestException("This consultant has timesheet, invoice, or payment history and can't be deleted.");
     }
     await this.prisma.client.c2CConsultant.delete({ where: { id } });

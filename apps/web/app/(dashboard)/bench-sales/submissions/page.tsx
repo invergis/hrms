@@ -123,7 +123,7 @@ export default function SubmissionsPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         <Metric label="Total submissions" tone="purple" icon={<IconTarget size={20} />} value={summary?.total ?? "…"} note="All time" />
         <Metric label="Today" tone="blue" icon={<IconChart size={20} />} value={summary?.today ?? "…"} note="Submitted today" />
         <Metric label="This week" tone="blue" icon={<IconChart size={20} />} value={summary?.thisWeek ?? "…"} note="Last 7 days" />

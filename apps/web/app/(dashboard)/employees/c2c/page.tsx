@@ -70,7 +70,7 @@ export default function C2CEmployeesPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="metric-row md:grid-cols-4">
         <Metric
           label="Total C2C consultants" tone="blue" icon={<IconUsers size={20} />}
           value={dashboard?.totalConsultants ?? "…"}

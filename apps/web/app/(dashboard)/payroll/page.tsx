@@ -105,7 +105,7 @@ export default function PayrollPage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         <Metric label="Total payroll" tone="blue" icon={<IconDollar size={20} />}
           value={summary ? money(summary.totalGross) : "…"} note="Gross across all runs" />
         <Metric label="Total net pay" tone="green" icon={<IconWallet size={20} />}

@@ -56,7 +56,7 @@ export default function TimesheetDetailPage() {
             {editable && (
               <>
                 <button onClick={() => setEditOpen(true)} className="btn-secondary">Edit</button>
-                <button onClick={() => setDeleteOpen(true)} className="btn bg-bad text-white">Delete</button>
+                <button onClick={() => setDeleteOpen(true)} className="btn-danger">Delete</button>
                 <button
                   onClick={() => submitTimesheet.mutate(id)}
                   disabled={submitTimesheet.isPending || Number(timesheet.totalHours) <= 0}

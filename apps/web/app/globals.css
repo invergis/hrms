@@ -17,8 +17,9 @@
   .panel {
     @apply rounded-[10px] border border-line bg-white overflow-hidden;
   }
+  /* Wraps so a panel's filters/actions drop under its title on narrow screens. */
   .panel-head {
-    @apply flex items-center justify-between gap-2.5 px-5 pt-5 pb-3.5;
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-3.5;
   }
   .panel-title {
     @apply text-[16px] font-semibold tracking-[-.2px] text-ink m-0;
@@ -32,28 +33,34 @@
     @apply px-0 pt-0;
   }
 
-  /* --- Metric cards --- */
+  /* --- Inline metric rows ---
+     A row of figures separated by hairlines rather than a grid of cards.
+     Each cell draws its own left/top hairline and is pulled 1px up-left; the
+     row clips that overflow, so only the dividers *between* cells remain,
+     whatever number of columns the grid wraps to at a given width. */
+  .metric-row {
+    @apply mb-6 grid grid-cols-1 overflow-hidden border-y border-line min-[420px]:grid-cols-2;
+  }
+  .metric-row > * {
+    @apply -ml-px -mt-px border-l border-t border-line;
+  }
   .metric {
-    @apply relative flex gap-3.5 rounded-[10px] border border-line bg-white p-[18px] pb-[22px];
+    @apply relative flex min-w-0 gap-3 bg-white px-4 py-4 sm:px-5;
   }
   .metric-icon {
-    @apply grid h-10 w-10 shrink-0 place-items-center rounded-[8px];
+    @apply mt-px grid h-7 w-7 shrink-0 place-items-center rounded-[6px] [&_svg]:h-4 [&_svg]:w-4;
   }
   .metric-label {
-    @apply text-[11px] font-semibold uppercase tracking-[.4px] text-label break-words;
+    @apply text-[12px] font-medium text-label break-words;
   }
   .metric-value {
-    @apply mt-1.5 mb-1 text-[28px] font-bold leading-none tracking-[-.6px] text-ink;
+    @apply mt-1 mb-0.5 text-[22px] font-bold leading-tight tracking-[-.4px] text-ink tabular-nums break-words;
   }
   .metric-note {
     @apply text-[12px] font-medium text-good;
   }
   .metric-note-neutral {
     @apply text-[12px] text-muted;
-  }
-  /* Accent bar pinned to the card's lower-left, as in the reference design. */
-  .metric-bar {
-    @apply absolute bottom-[14px] left-[18px] h-[3px] w-[46px] rounded-full;
   }
 
   /* --- Sidebar --- */
@@ -76,9 +83,33 @@
     @apply block rounded-[8px] px-3 py-[6px] text-[13px] font-medium no-underline transition-colors;
   }
 
+  /* --- Tabs: underlined, scroll sideways on narrow screens rather than wrap --- */
+  .tabs {
+    @apply mb-5 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+  }
+  .tab {
+    @apply -mb-px shrink-0 cursor-pointer whitespace-nowrap border-0 border-b-2 bg-transparent px-3.5 py-2.5 text-[13px] font-medium no-underline transition-colors;
+  }
+  .tab-idle {
+    @apply border-transparent text-muted hover:text-ink;
+  }
+  .tab-active {
+    @apply border-blue font-semibold text-link;
+  }
+  /* Segmented control for switching views of the same data. */
+  .segmented {
+    @apply inline-flex max-w-full gap-0.5 rounded-[8px] border border-line bg-sidebar p-0.5;
+  }
+  .segment {
+    @apply cursor-pointer whitespace-nowrap rounded-[6px] border-0 bg-transparent px-3 py-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-ink;
+  }
+  .segment-active {
+    @apply bg-white font-semibold text-link shadow-[0_0_0_1px_#DCE5F0];
+  }
+
   /* --- Buttons --- */
   .btn {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-[14px] py-[9px] text-[13px] font-semibold border-0 transition-colors;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-[14px] py-[8px] text-[13px] font-semibold border-0 transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply btn bg-blue text-white hover:bg-blue-dark;
@@ -86,11 +117,15 @@
   .btn-secondary {
     @apply btn border border-btn-line bg-white text-ink hover:bg-surface hover:border-[#c4d2e3];
   }
+  /* Quiet destructive action; solid red is reserved for confirm dialogs. */
+  .btn-danger {
+    @apply btn border border-[#f3c6cb] bg-white text-bad hover:bg-bad-bg;
+  }
   .btn-link {
     @apply cursor-pointer border-0 bg-transparent p-0 text-link font-medium hover:underline;
   }
   .icon-btn {
-    @apply inline-flex items-center gap-1.5 rounded-[6px] border border-btn-line bg-white px-[10px] py-[5px] text-[12px] font-semibold text-[#526176] transition-colors hover:bg-surface hover:border-[#c4cddb];
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-btn-line bg-white px-[10px] py-[5px] text-[12px] font-semibold text-[#526176] transition-colors hover:bg-surface hover:border-[#c4cddb];
   }
   .icon-btn-danger {
     @apply icon-btn hover:bg-bad-bg hover:text-bad hover:border-[#f3c6cb];
@@ -101,7 +136,7 @@
 
   /* --- Forms --- */
   .input {
-    @apply rounded-[8px] border border-line bg-white px-[11px] py-[8px] text-ink transition-colors;
+    @apply h-9 max-w-full rounded-[8px] border border-line bg-white px-[11px] py-[7px] text-[13px] text-ink transition-colors;
   }
   .input:focus {
     @apply border-blue outline-none;
@@ -110,11 +145,12 @@
   .field-label {
     @apply grid gap-[5px] text-[12px] font-semibold text-[#526176];
   }
+  /* Compact, borderless filter bar that wraps rather than overflowing. */
   .filters {
-    @apply mb-5 flex flex-wrap items-center gap-3 rounded-[10px] border border-line bg-white p-3;
+    @apply mb-4 flex flex-wrap items-center gap-2.5;
   }
   .filter-label {
-    @apply ml-1 text-[12px] font-semibold text-label;
+    @apply inline-flex items-center whitespace-nowrap text-[12px] font-semibold text-label;
   }
 
   /* --- Tables --- */
@@ -122,21 +158,21 @@
     @apply w-full border-collapse;
   }
   .data-table th {
-    @apply border-b border-line bg-sidebar px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[.4px] text-label;
+    @apply sticky top-0 z-[1] whitespace-nowrap border-b border-line bg-sidebar px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[.4px] text-label sm:px-5;
   }
   .data-table td {
-    @apply border-b border-line px-5 py-[13px] align-middle;
+    @apply border-b border-line px-4 py-3 align-middle sm:px-5;
   }
   .data-table tbody tr:hover {
     @apply bg-sidebar;
   }
   .table-foot {
-    @apply flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-[12px] text-muted;
+    @apply flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[12px] text-muted sm:px-5;
   }
 
   /* --- Status pills --- */
   .status {
-    @apply inline-block rounded-full px-2.5 py-[3px] text-[11px] font-semibold;
+    @apply inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-semibold;
   }
   .status-positive { @apply status bg-good-bg text-good; }
   .status-negative { @apply status bg-bad-bg text-bad; }
@@ -154,16 +190,46 @@
 
   /* --- Page header --- */
   .page-title {
-    @apply mb-1 text-[26px] font-bold tracking-[-.5px] text-ink;
+    @apply m-0 mb-1 text-[22px] font-bold leading-tight tracking-[-.4px] text-ink sm:text-[26px] sm:tracking-[-.5px];
   }
   .subtitle {
     @apply text-[13px] text-muted;
   }
 }
 
+/* Phones: let fixed-minimum filter controls shrink and share the row, so a
+   filter bar never pushes the page wider than the viewport. Outside @layer so
+   it outranks the min-w-[…] utilities set on individual controls. */
+@media (max-width: 639px) {
+  main .input {
+    min-width: 0;
+  }
+  .filters > .input,
+  .filter-label,
+  .filters > span.relative,
+  .panel-head .input {
+    flex: 1 1 140px;
+  }
+  .filters > span.relative {
+    min-width: 0;
+  }
+  /* Label text stacks above its control so long labels can't widen the row. */
+  .filter-label {
+    display: grid;
+    gap: 4px;
+  }
+  .filter-label > .input {
+    margin-left: 0;
+    width: 100%;
+  }
+  .filters > span.flex-1:empty {
+    display: none;
+  }
+}
+
 /* Print: strip chrome so the Print button on reports yields a clean sheet. */
 @media print {
-  aside, .filters, .btn, .btn-primary, .btn-secondary, .icon-btn, .icon-btn-danger, .icon-btn-success {
+  aside, .filters, .tabs, .btn, .btn-primary, .btn-secondary, .btn-danger, .icon-btn, .icon-btn-danger, .icon-btn-success {
     display: none !important;
   }
   .panel {

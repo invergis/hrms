@@ -73,7 +73,7 @@ export default function RevenuePage() {
         }
       />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
         <Metric label="Total revenue" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalRevenue) : "…"} note="Gross billed" />
         <Metric label="Net revenue" tone="blue" icon={<IconChart size={20} />} value={summary ? money(summary.netRevenue) : "…"} note="After tax & discounts" />
         <Metric label="Received" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.received) : "…"} note="Payments collected" good />
@@ -88,7 +88,7 @@ export default function RevenuePage() {
             {byClient.length === 0 ? (
               <p className="py-4 text-muted">No revenue data yet.</p>
             ) : byClient.map(([name, val], i) => (
-              <div key={name} className="grid grid-cols-[110px_1fr_auto] items-center gap-2.5 text-[12px]">
+              <div key={name} className="grid grid-cols-[minmax(0,110px)_1fr_auto] items-center gap-2.5 text-[12px]">
                 <span className="truncate font-semibold text-muted">{name}</span>
                 <div className="h-2 overflow-hidden rounded-md bg-[#eef1f6]">
                   <div className={`h-full rounded-md ${barColors[i % barColors.length]}`} style={{ width: `${(val / clientMax) * 100}%` }} />

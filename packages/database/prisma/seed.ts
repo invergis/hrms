@@ -47,18 +47,18 @@ async function main() {
   // recruiter can own their pipeline without seeing salaries or payroll.
   const permissionMatrix: Record<string, Partial<Record<AppModule, boolean>>> = {
     // Administrator — everything
-    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true },
+    "ROLE-01": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: true, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true, TIMESHEETS: true, INVOICES: true },
     // HR Manager — people and payroll; picks up payroll now that there is no
     // dedicated Payroll Officer role.
-    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    "ROLE-02": { DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: true, INVOICES: false },
     // Finance Manager — the money side, including payroll costs
-    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false },
+    "ROLE-03": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false, TIMESHEETS: true, INVOICES: true },
     // Recruiter — recruitment only
-    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    "ROLE-04": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: true, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: false, INVOICES: false },
     // Bench Sales Recruiter — bench sales only
-    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: true, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false },
+    "ROLE-05": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: true, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: false, INVOICES: false },
     // Employee — dashboard only
-    "ROLE-06": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false },
+    "ROLE-06": { DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false, PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, TIMESHEETS: false, INVOICES: false },
   };
 
   // View-only roles: can see their modules but change nothing.

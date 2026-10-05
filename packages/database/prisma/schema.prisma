@@ -70,6 +70,7 @@ model Company {
   c2cTimesheets     C2CTimesheet[]
   c2cInvoices       C2CInvoice[]
   c2cPayments       C2CPayment[]
+  periodTimesheets  PeriodTimesheet[]
 
   @@map("companies")
 }
@@ -169,6 +170,8 @@ enum AppModule {
   REVENUE
   REPORTS
   SETTINGS
+  TIMESHEETS
+  INVOICES
 }
 
 // permissions{} matrix in the old app: permissions[roleId][module] = boolean
@@ -255,6 +258,7 @@ model Employee {
   activities         EmployeeActivity[]
   timesheets         Timesheet[]
   invoiceLineItems   InvoiceLineItem[]
+  periodTimesheets   PeriodTimesheet[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId, status])
@@ -1155,6 +1159,7 @@ model C2CConsultant {
   updatedAt DateTime @updatedAt
 
   timesheets       C2CTimesheet[]
+  periodTimesheets PeriodTimesheet[]
   invoiceLineItems C2CInvoiceLineItem[]
   paymentLineItems C2CPaymentLineItem[]
 
@@ -1322,6 +1327,64 @@ model C2CPaymentLineItem {
   @@index([paymentId])
   @@index([consultantId])
   @@map("c2c_payment_line_items")
+}
+
+// ---------------------------------------------------------------------------
+// Semi-monthly timesheets (the Timesheets module).
+//
+// One row per person, per half-month period (1st–15th, 16th–month end), per
+// vendor billed. The person is EITHER a W2 Employee OR a C2C consultant —
+// the migration adds a CHECK that exactly one of the two is set, plus
+// partial unique indexes that stop the same person/period/vendor being
+// entered twice (a plain @@unique can't, because Postgres treats NULLs as
+// distinct).
+//
+// billRate and payRate are captured at entry, so a later rate change on the
+// person never rewrites past months. Monthly totals and amounts are derived
+// at read time — nothing aggregated is stored, so totals can't drift from
+// the entries. Separate from the older monthly Timesheet / C2CTimesheet
+// flows, which are left untouched.
+// ---------------------------------------------------------------------------
+
+enum PeriodTimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model PeriodTimesheet {
+  id              String                @id @default(cuid())
+  companyId       String
+  company         Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodStart     DateTime              @db.Date
+  periodEnd       DateTime              @db.Date
+  employeeId      String?
+  employee        Employee?             @relation(fields: [employeeId], references: [id], onDelete: Cascade) // matches Timesheet: a permanent employee delete takes its hours with it
+  consultantId    String?
+  consultant      C2CConsultant?        @relation(fields: [consultantId], references: [id], onDelete: Restrict) // consultants with history aren't deletable
+  vendorName      String // typed — who this work is billed to
+  regularHours    Decimal               @default(0) @db.Decimal(6, 2)
+  overtimeHours   Decimal               @default(0) @db.Decimal(6, 2)
+  ptoHours        Decimal               @default(0) @db.Decimal(6, 2)
+  holidayHours    Decimal               @default(0) @db.Decimal(6, 2)
+  billRate        Decimal               @db.Decimal(10, 2)
+  payRate         Decimal               @db.Decimal(10, 2)
+  status          PeriodTimesheetStatus @default(DRAFT)
+  submittedAt     DateTime?
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectionReason String?
+  notes           String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, periodStart])
+  @@index([companyId, status])
+  @@index([employeeId])
+  @@index([consultantId])
+  @@map("period_timesheets")
 }
 
 // ------------------------------ Requirements ------------------------------

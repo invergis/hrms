@@ -90,7 +90,7 @@ export default function SubmissionDetailPage() {
 
         <Panel title="Rates">
           <div className="px-[18px] pb-[18px]">
-            <div className="mb-3 grid grid-cols-3 gap-3 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
+            <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
               <div>
                 <span className="block text-[11px] font-bold uppercase text-muted">Bill rate</span>
                 <span className="mt-1 block text-[16px] font-bold">{Number(s.billRate) > 0 ? money(Number(s.billRate)) : "—"}</span>

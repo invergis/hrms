@@ -34,6 +34,7 @@ describe("C2CConsultantsService", () => {
         c2CTimesheet: { count: jest.fn().mockResolvedValue(0) },
         c2CInvoiceLineItem: { count: jest.fn().mockResolvedValue(0) },
         c2CPaymentLineItem: { count: jest.fn().mockResolvedValue(0) },
+        periodTimesheet: { count: jest.fn().mockResolvedValue(0) },
         c2CVendor: { findFirst: jest.fn().mockResolvedValue({ id: "cli-1" }) },
       },
     };
@@ -64,6 +65,12 @@ describe("C2CConsultantsService", () => {
 
   it("refuses to delete a consultant with existing timesheet/invoice/payment history", async () => {
     prisma.client.c2CTimesheet.count.mockResolvedValue(2);
+    await expect(service.delete("company-1", "actor-1", "con-1")).rejects.toThrow(BadRequestException);
+    expect(prisma.client.c2CConsultant.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete a consultant with semi-monthly timesheets", async () => {
+    prisma.client.periodTimesheet.count.mockResolvedValue(1);
     await expect(service.delete("company-1", "actor-1", "con-1")).rejects.toThrow(BadRequestException);
     expect(prisma.client.c2CConsultant.delete).not.toHaveBeenCalled();
   });

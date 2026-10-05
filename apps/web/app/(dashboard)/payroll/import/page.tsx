@@ -186,7 +186,7 @@ export default function PayrollImportPage() {
             )}
           </div>
 
-          <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
             <Metric label="Employees" tone="blue" icon={<IconUsers size={20} />}
               value={current.totalRows} note={`${importable} ready to import`} />
             <Metric label="Gross pay" tone="blue" icon={<IconDollar size={20} />}
@@ -480,7 +480,7 @@ function EditRowDialog({ item, onCancel, onSave, isPending }: {
         </select>
       </label>
 
-      <div className="mt-4 grid grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className={labelClass}>CHECK DATE
           <input type="date" className={inputClass} value={v.checkDate} onChange={str("checkDate")} />
         </label>

@@ -149,7 +149,7 @@ export function RevenueDialog({ title, initial, onCancel, onSave, isPending, err
             <textarea className={inputClass} placeholder="Optional internal notes" value={values.notes} onChange={set("notes")} />
           </label>
 
-          <div className="md:col-span-2 grid grid-cols-3 gap-2.5 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
+          <div className="md:col-span-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-[9px] border border-dashed border-[#c9d5e6] bg-[#f6f8fc] px-3.5 py-3">
             <div><span className="block text-[11px] font-bold uppercase text-muted">Revenue amount</span><div className="mt-1 block text-[16px] font-bold">{money(revenueAmount)}</div></div>
             <div><span className="block text-[11px] font-bold uppercase text-muted">Net revenue</span><div className="mt-1 block text-[16px] font-bold">{money(netRevenue)}</div></div>
             <div><span className="block text-[11px] font-bold uppercase text-muted">Outstanding</span><div className="mt-1 block text-[16px] font-bold">{money(outstanding)}</div></div>

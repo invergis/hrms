@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useC2CConsultant, useDeleteC2CConsultant } from "@/hooks/use-c2c-consultants";
 import { useC2CTimesheets, useCreateC2CTimesheet } from "@/hooks/use-c2c-timesheets";
+import { PersonTimesheets } from "@/components/person-timesheets";
 import { useC2CInvoiceHistoryByConsultant, toPeriod as toInvoicePeriod } from "@/hooks/use-c2c-invoices";
 import { useC2CPaymentHistoryByConsultant, toPeriod as toPaymentPeriod } from "@/hooks/use-c2c-payments";
 import { C2CTimesheetDialog } from "@/components/c2c-timesheet-dialogs";
@@ -51,7 +52,7 @@ export default function C2CConsultantProfilePage() {
             More actions <IconMore />
           </button>
           {actionsOpen && (
-            <div className="absolute right-[150px] top-[46px] z-20 w-[190px] overflow-hidden rounded-[10px] border border-line bg-white py-1 shadow-[0_8px_28px_rgba(16,36,61,.14)]">
+            <div className="absolute left-0 top-full z-20 mt-1.5 w-[190px] overflow-hidden rounded-[8px] border border-line bg-white py-1 shadow-[0_4px_16px_rgba(22,35,58,.08)]">
               <button
                 onClick={() => { setActionsOpen(false); setDeleteOpen(true); }}
                 className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-[13px] text-bad hover:bg-bad-bg"
@@ -96,21 +97,19 @@ export default function C2CConsultantProfilePage() {
         </div>
       </div>
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="metric-row md:grid-cols-4">
         <StatCard label="Revenue (client invoices)" value={money(c.revenue)} icon={<IconChart size={20} />} tone="green" />
         <StatCard label="Cost (vendor payments)" value={money(c.cost)} icon={<IconWallet size={20} />} tone="amber" />
         <StatCard label="Profit" value={money(c.profit)} icon={<IconTrendingUp size={20} />} tone="purple" />
         <StatCard label="Total billable hours" value={c.totalHours.toFixed(2)} icon={<IconDollar size={20} />} tone="blue" />
       </section>
 
-      <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
+      <div className="tabs">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent px-4 py-3 text-[14px] transition-colors ${
-              tab === t ? "border-blue font-semibold text-blue" : "border-transparent text-muted hover:text-ink"
-            }`}
+            className={`tab ${tab === t ? "tab-active" : "tab-idle"}`}
           >
             {t}
           </button>
@@ -118,7 +117,12 @@ export default function C2CConsultantProfilePage() {
       </div>
 
       {tab === "Overview" && <OverviewTab c={c} />}
-      {tab === "Timesheets" && <TimesheetsTab consultantId={id} consultant={c} />}
+      {tab === "Timesheets" && (
+        <>
+          <PersonTimesheets type="C2C" id={id} />
+          <TimesheetsTab consultantId={id} consultant={c} />
+        </>
+      )}
       {tab === "Invoices" && <InvoicesTab consultantId={id} />}
       {tab === "Payments" && <PaymentsTab consultantId={id} />}
 
@@ -162,7 +166,7 @@ function StatCard({ label, value, icon, tone }: {
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[170px_1fr] gap-3 py-[7px] text-[13.5px]">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-[170px_1fr] py-[7px] text-[13.5px]">
       <span className="text-muted">{label}</span>
       <span className="font-medium text-ink">{value || "—"}</span>
     </div>
@@ -227,7 +231,7 @@ function TimesheetsTab({ consultantId, consultant }: { consultantId: string; con
   return (
     <div className="grid gap-4">
       <Panel
-        title="Timesheets"
+        title="Monthly timesheets (previous system)"
         subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"}`}
         action={<button onClick={() => setCreateOpen(true)} className="btn-secondary"><IconPlus /> Log hours</button>}
       >

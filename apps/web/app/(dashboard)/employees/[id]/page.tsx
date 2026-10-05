@@ -10,6 +10,7 @@ import {
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
 import { useTimesheets, useCreateTimesheet } from "@/hooks/use-timesheets";
+import { PersonTimesheets } from "@/components/person-timesheets";
 import { useInvoiceHistoryByEmployee, toPeriod } from "@/hooks/use-invoices";
 import { TimesheetDialog, ImportTimesheetButton } from "@/components/timesheet-dialogs";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
@@ -68,7 +69,7 @@ export default function EmployeeProfilePage() {
             More actions <IconMore />
           </button>
           {actionsOpen && (
-            <div className="absolute right-[150px] top-[46px] z-20 w-[190px] overflow-hidden rounded-[10px] border border-line bg-white py-1 shadow-[0_8px_28px_rgba(16,36,61,.14)]">
+            <div className="absolute left-0 top-full z-20 mt-1.5 w-[190px] overflow-hidden rounded-[8px] border border-line bg-white py-1 shadow-[0_4px_16px_rgba(22,35,58,.08)]">
               <button
                 onClick={() => { setActionsOpen(false); setDeleteOpen(true); }}
                 className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-[13px] text-bad hover:bg-bad-bg"
@@ -115,7 +116,7 @@ export default function EmployeeProfilePage() {
       </div>
 
       {/* Headline figures */}
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="metric-row md:grid-cols-4">
         <StatCard label="Payroll cost" value={money(e.payrollCost)} trend={e.trends?.payroll} invert
           icon={<IconDollar size={20} />} tone="blue" />
         <StatCard label="Revenue" value={money(e.revenue)} trend={e.trends?.revenue}
@@ -127,14 +128,12 @@ export default function EmployeeProfilePage() {
       </section>
 
       {/* Tabs */}
-      <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
+      <div className="tabs">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent px-4 py-3 text-[14px] transition-colors ${
-              tab === t ? "border-blue font-semibold text-blue" : "border-transparent text-muted hover:text-ink"
-            }`}
+            className={`tab ${tab === t ? "tab-active" : "tab-idle"}`}
           >
             {t}
           </button>
@@ -143,7 +142,12 @@ export default function EmployeeProfilePage() {
 
       {tab === "Overview" && <OverviewTab employee={e} monthlySalary={monthlySalary} />}
       {tab === "Payroll" && <PayrollTab employeeId={id} monthlySalary={monthlySalary} employee={e} />}
-      {tab === "Timesheets" && <TimesheetsTab employeeId={id} employee={e} />}
+      {tab === "Timesheets" && (
+        <>
+          <PersonTimesheets type="W2" id={id} />
+          <TimesheetsTab employeeId={id} employee={e} />
+        </>
+      )}
       {tab === "Documents" && <DocumentsTab employeeId={id} />}
       {tab === "History" && <HistoryTab employeeId={id} />}
 
@@ -208,7 +212,7 @@ function StatCard({ label, value, trend, icon, tone, invert }: {
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[130px_1fr] gap-3 py-[7px] text-[13.5px]">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[420px]:grid-cols-[130px_1fr] py-[7px] text-[13.5px]">
       <span className="text-muted">{label}</span>
       <span className="font-medium text-ink">{value || "—"}</span>
     </div>
@@ -356,7 +360,7 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
       </div>
 
       <Panel
-        title="Timesheets"
+        title="Monthly timesheets (previous system)"
         subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"}`}
         action={
           <div className="flex items-center gap-2">

@@ -87,7 +87,7 @@ export default function RequirementsPage() {
 
       <RecruitmentTabs />
 
-      <section className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <section className="metric-row md:grid-cols-4">
         <Metric label="Total requirements" tone="blue" icon={<IconBriefcase size={20} />} value={data?.total ?? "…"} note="All time" />
         <Metric label="Open on this page" tone="blue" icon={<IconChart size={20} />} value={openReqs.length} note="Accepting candidates" />
         <Metric label="Open positions" tone="blue" icon={<IconBriefcase size={20} />} value={totalOpenings} note="Seats to fill" />

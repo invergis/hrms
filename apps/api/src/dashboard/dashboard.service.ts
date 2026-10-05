@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { calcPayroll } from "@invergis/shared";
+import { periodFor } from "../timesheets/timesheet-period";
 import { buildChecklist, monthBounds } from "./operations-checklist";
 
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
@@ -122,7 +123,8 @@ export class DashboardService {
     const now = new Date();
     const { start, end } = monthBounds(now);
 
-    const [payroll, revenue, expenses] = await Promise.all([
+    const [timesheets, payroll, revenue, expenses] = await Promise.all([
+      canSee("TIMESHEETS") ? this.timesheetCoverage(companyId, now) : null,
       canSee("PAYROLL")
         ? this.prisma.client.payrollRecord.findMany({
             // Pay period overlaps the month, so a period straddling a month
@@ -146,10 +148,38 @@ export class DashboardService {
     ]);
 
     return buildChecklist(now, {
+      timesheets,
       payroll: payroll?.map((p) => ({ employeeId: p.employeeId, hours: Number(p.hours), status: p.status })) ?? null,
       revenue: revenue?.map((r) => ({ amountReceived: Number(r.amountReceived) })) ?? null,
       expenses: expenses ?? null,
     });
+  }
+
+  /** How many active people have their timesheet in for the current
+   *  half-month period. Received = submitted or approved. */
+  private async timesheetCoverage(companyId: string, now: Date) {
+    const period = periodFor(now);
+    const [employees, consultants, sheets] = await Promise.all([
+      this.prisma.client.employee.findMany({ where: { companyId, status: "ACTIVE", deleted: "NONE" }, select: { id: true } }),
+      this.prisma.client.c2CConsultant.findMany({ where: { companyId, status: "ACTIVE" }, select: { id: true } }),
+      this.prisma.client.periodTimesheet.findMany({
+        where: { companyId, periodStart: period.periodStart },
+        select: { employeeId: true, consultantId: true, status: true },
+      }),
+    ]);
+    const received = new Set<string>();
+    const drafted = new Set<string>();
+    for (const t of sheets) {
+      const key = t.employeeId ? `W2:${t.employeeId}` : `C2C:${t.consultantId}`;
+      (t.status === "SUBMITTED" || t.status === "APPROVED" ? received : drafted).add(key);
+    }
+    const active = [...employees.map((e) => `W2:${e.id}`), ...consultants.map((c) => `C2C:${c.id}`)];
+    return {
+      periodLabel: period.label,
+      activePeople: active.length,
+      received: active.filter((k) => received.has(k)).length,
+      drafts: active.filter((k) => !received.has(k) && drafted.has(k)).length,
+    };
   }
 
   /** Top 4 most profitable active employees — same ranking as renderRank(). */

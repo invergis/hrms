@@ -27,7 +27,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     description: "Full access to all modules and settings",
     perms: {
       DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: true,
-      PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true,
+      PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: true, TIMESHEETS: true, INVOICES: true,
     },
   },
   {
@@ -35,7 +35,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     description: "Employees, recruitment, and payroll",
     perms: {
       DASHBOARD: true, EMPLOYEES: true, RECRUITMENT: true, BENCH_SALES: false,
-      PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false,
+      PAYROLL: true, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: true, INVOICES: false,
     },
   },
   {
@@ -43,7 +43,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     description: "Payroll, expenses, revenue, and reporting",
     perms: {
       DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false,
-      PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false,
+      PAYROLL: true, EXPENSES: true, REVENUE: true, REPORTS: true, SETTINGS: false, TIMESHEETS: true, INVOICES: true,
     },
   },
   {
@@ -51,7 +51,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     description: "Requirements, candidates, and hiring pipeline",
     perms: {
       DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: true, BENCH_SALES: false,
-      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false,
+      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: false, INVOICES: false,
     },
   },
   {
@@ -59,7 +59,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     description: "Consultants, submissions, and interviews",
     perms: {
       DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: true,
-      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false,
+      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: true, SETTINGS: false, TIMESHEETS: false, INVOICES: false,
     },
   },
   {
@@ -68,7 +68,7 @@ const ROLES: { name: string; description: string; viewOnly?: boolean; perms: Per
     viewOnly: true,
     perms: {
       DASHBOARD: true, EMPLOYEES: false, RECRUITMENT: false, BENCH_SALES: false,
-      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false,
+      PAYROLL: false, EXPENSES: false, REVENUE: false, REPORTS: false, SETTINGS: false, TIMESHEETS: false, INVOICES: false,
     },
   },
 ];
