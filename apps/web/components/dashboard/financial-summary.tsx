@@ -45,10 +45,21 @@ export function FinancialSummary({ summary, monthly }: {
     });
   }
   if (show(summary?.revenueTotal)) {
-    figures.push({ key: "revenue", label: "Revenue received", value: loading ? "…" : money(summary!.revenueTotal!), note: "Across all invoices" });
+    figures.push({
+      key: "revenue", label: "Total revenue",
+      value: loading ? "…" : money(summary!.revenueTotal!),
+      note: loading ? "" : <><span>W2 {money(summary!.w2Revenue ?? 0)}</span><span>·</span><span>C2C {money(summary!.c2cRevenue ?? 0)}</span></>,
+    });
   }
   if (show(summary?.payrollCost)) {
     figures.push({ key: "payroll", label: "Payroll cost", value: loading ? "…" : money(summary!.payrollCost!), note: "Incl. employer liability" });
+  }
+  if (show(summary?.c2cCost)) {
+    figures.push({
+      key: "c2c", label: "C2C payouts",
+      value: loading ? "…" : money(summary!.c2cCost!),
+      note: loading ? "" : `${money(summary!.c2cMargin ?? 0)} margin`,
+    });
   }
   if (show(summary?.expenseCost)) {
     figures.push({ key: "expenses", label: "Expenses", value: loading ? "…" : money(summary!.expenseCost!), note: "Employee & company" });

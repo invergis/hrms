@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeader, Panel, Avatar, EmptyRow, DialogShell, ConfirmDialog, formInput } from "@/components/ui";
 import { PeriodTimesheetDialog, formFromTimesheet, toRequest, type TimesheetFormValues } from "@/components/period-timesheet-dialog";
@@ -11,6 +11,7 @@ import {
   type GridCell, type PeriodTimesheet, type TimesheetFilters, type TimesheetStatus, type Totals,
 } from "@/hooks/use-period-timesheets";
 import { buildPayload, PERIOD_TIMESHEET_PAYLOAD } from "@/lib/build-payload";
+import { CreateInvoicesDialog } from "@/components/create-invoices-dialog";
 import { useCan } from "@/hooks/use-permissions";
 import { IconPlus, IconDownload, IconRefresh, IconSearch } from "@/components/icons";
 
@@ -35,14 +36,33 @@ type DialogState =
   | { mode: "edit"; timesheet: PeriodTimesheet };
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
+const EMPTY_FILTERS: TimesheetFilters = { month: thisMonth(), half: "", personType: "", search: "", vendor: "", status: "", billing: "" };
 
 export default function TimesheetsPage() {
   const { can } = useCan();
   const canEdit = can("TIMESHEETS", "edit");
   const canDelete = can("TIMESHEETS", "delete");
+  const canInvoice = can("INVOICES", "edit");
 
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [filters, setFilters] = useState<TimesheetFilters>({ month: thisMonth(), half: "", personType: "", search: "", vendor: "", status: "" });
+  const [filters, setFilters] = useState<TimesheetFilters>(EMPTY_FILTERS);
+
+  // Links can open a filtered view, e.g. the dashboard's "Invoice timesheets":
+  // ?view=list&status=APPROVED&billing=unbilled. Read once on mount (rather
+  // than useSearchParams) so the page stays statically renderable.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("view") === "list") setView("list");
+    const status = p.get("status");
+    const billing = p.get("billing");
+    if (status || billing) {
+      setFilters((f) => ({
+        ...f,
+        ...(status && status in STATUS_LABEL ? { status: status as TimesheetStatus } : {}),
+        ...(billing === "billed" || billing === "unbilled" ? { billing } : {}),
+      }));
+    }
+  }, []);
   const setFilter = (k: keyof TimesheetFilters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFilters((f) => ({ ...f, [k]: e.target.value }));
     setSelected(new Set());
@@ -55,8 +75,9 @@ export default function TimesheetsPage() {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [rejectTarget, setRejectTarget] = useState<PeriodTimesheet | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PeriodTimesheet | null>(null);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [flash, setFlash] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
+  const [flash, setFlash] = useState<{ tone: "good" | "bad"; text: React.ReactNode } | null>(null);
 
   const create = useCreatePeriodTimesheet();
   const update = useUpdatePeriodTimesheet();
@@ -124,8 +145,14 @@ export default function TimesheetsPage() {
     URL.revokeObjectURL(url);
   }
 
-  const selectable = items.filter((t) => t.status !== "APPROVED");
+  // Unapproved timesheets are selected to submit or approve; approved,
+  // unbilled ones to invoice. Invoiced timesheets are locked.
+  const canSelect = (t: PeriodTimesheet) =>
+    !t.invoice && (t.status === "APPROVED" ? canInvoice : canEdit);
+  const selectable = items.filter(canSelect);
   const selectedItems = items.filter((t) => selected.has(t.id));
+  const toInvoice = selectedItems.filter((t) => t.status === "APPROVED" && !t.invoice);
+  const toApprove = selectedItems.filter((t) => t.status !== "APPROVED");
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   return (
@@ -182,8 +209,13 @@ export default function TimesheetsPage() {
           <option value="">All statuses</option>
           {(Object.keys(STATUS_LABEL) as TimesheetStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
+        <select value={filters.billing} onChange={setFilter("billing")} className="input min-w-[130px]" aria-label="Billing">
+          <option value="">Billed and unbilled</option>
+          <option value="unbilled">Not invoiced</option>
+          <option value="billed">Invoiced</option>
+        </select>
         <button
-          onClick={() => { setFilters({ month: thisMonth(), half: "", personType: "", search: "", vendor: "", status: "" }); setSelected(new Set()); }}
+          onClick={() => { setFilters(EMPTY_FILTERS); setSelected(new Set()); }}
           className="btn-link inline-flex items-center gap-1 px-1 text-[12.5px]"
         >
           <IconRefresh size={14} /> Reset
@@ -195,16 +227,33 @@ export default function TimesheetsPage() {
           <button onClick={() => setView("grid")} className={`segment ${view === "grid" ? "segment-active" : ""}`}>Monthly grid</button>
           <button onClick={() => setView("list")} className={`segment ${view === "list" ? "segment-active" : ""}`}>List</button>
         </div>
-        {view === "list" && canEdit && selectedItems.length > 0 && (
+        {view === "list" && selectedItems.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] font-semibold text-muted">{selectedItems.length} selected</span>
-            <button onClick={() => runBulk("submit", [...selected])} disabled={submit.isPending} className="btn-secondary">
-              Submit selected
-            </button>
-            <button onClick={() => runBulk("approve", [...selected])} disabled={approve.isPending} className="btn-primary">
-              {approve.isPending ? "Approving…" : "Approve selected"}
-            </button>
+            {canEdit && toApprove.length > 0 && (
+              <>
+                <button onClick={() => runBulk("submit", toApprove.map((t) => t.id))} disabled={submit.isPending} className="btn-secondary">
+                  Submit selected
+                </button>
+                <button onClick={() => runBulk("approve", toApprove.map((t) => t.id))} disabled={approve.isPending} className={toInvoice.length ? "btn-secondary" : "btn-primary"}>
+                  {approve.isPending ? "Approving…" : "Approve selected"}
+                </button>
+              </>
+            )}
+            {canInvoice && toInvoice.length > 0 && (
+              <button onClick={() => setInvoiceOpen(true)} className="btn-primary">
+                Create invoice{toInvoice.length === 1 ? "" : "s"} · {toInvoice.length}
+              </button>
+            )}
           </div>
+        )}
+        {view === "grid" && canInvoice && (
+          <button
+            onClick={() => { setView("list"); setFilters((f) => ({ ...f, status: "APPROVED", billing: "unbilled" })); setSelected(new Set()); }}
+            className="btn-link text-[12.5px]"
+          >
+            Invoice approved timesheets →
+          </button>
         )}
       </div>
 
@@ -294,7 +343,7 @@ export default function TimesheetsPage() {
                   : items.map((t) => (
                     <tr key={t.id}>
                       <td className="text-center">
-                        {canEdit && t.status !== "APPROVED" && (
+                        {canSelect(t) && (
                           <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.person.name}`} />
                         )}
                       </td>
@@ -310,6 +359,7 @@ export default function TimesheetsPage() {
                       <td className="text-right tabular-nums">{money(t.totals.payCost)}</td>
                       <td>
                         <span className={STATUS_STYLE[t.status]} title={t.rejectionReason ?? undefined}>{STATUS_LABEL[t.status]}</span>
+                        <InvoiceTag invoice={t.invoice} />
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5">
@@ -319,7 +369,7 @@ export default function TimesheetsPage() {
                           {canEdit && t.status !== "APPROVED" && (
                             <button onClick={() => runBulk("approve", [t.id])} disabled={approve.isPending} className="icon-btn-success">Approve</button>
                           )}
-                          {canEdit && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
+                          {canEdit && !t.invoice && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
                             <button onClick={() => setRejectTarget(t)} className="icon-btn">Reject</button>
                           )}
                           {canDelete && isEditable(t) && (
@@ -362,6 +412,32 @@ export default function TimesheetsPage() {
         />
       )}
 
+      {invoiceOpen && (
+        <CreateInvoicesDialog
+          timesheets={toInvoice}
+          onCancel={() => setInvoiceOpen(false)}
+          onCreated={(r) => {
+            setInvoiceOpen(false);
+            setSelected(new Set());
+            setFlash({
+              tone: "good",
+              text: (
+                <>
+                  Created {r.created.length} draft invoice{r.created.length === 1 ? "" : "s"}:{" "}
+                  {r.created.map((c, i) => (
+                    <span key={c.id}>
+                      {i > 0 && ", "}
+                      <Link href={`/vendor-invoices/${c.id}`} className="underline">{c.invoiceNumber}</Link> ({c.vendorName}, {money2(c.totalAmount)})
+                    </span>
+                  ))}
+                  {r.skipped > 0 && ` · ${r.skipped} skipped (${r.skippedNames.join(", ")})`}
+                </>
+              ),
+            });
+          }}
+        />
+      )}
+
       {deleteTarget && (
         <ConfirmDialog
           title="Delete timesheet"
@@ -387,6 +463,19 @@ function Figure({ label, value, note, tone }: { label: string; value: string; no
         {note && <div className="metric-note-neutral">{note}</div>}
       </div>
     </div>
+  );
+}
+
+function InvoiceTag({ invoice }: { invoice: PeriodTimesheet["invoice"] }) {
+  if (!invoice) return null;
+  return (
+    <Link
+      href={`/vendor-invoices/${invoice.id}`}
+      className="ml-1.5 whitespace-nowrap text-[11.5px] font-semibold text-link hover:underline"
+      title="Billed on this vendor invoice"
+    >
+      {invoice.invoiceNumber}
+    </Link>
   );
 }
 
@@ -427,7 +516,9 @@ function GridCellView({ cell, periodEnd, active, canEdit, onAdd, onEdit }: {
           <>
             <span className="font-semibold tabular-nums text-ink">{hrs(t.totals.totalHours)} h</span>
             <span className={STATUS_STYLE[t.status]}>{STATUS_LABEL[t.status]}</span>
-            <span className="block w-full truncate text-[11px] text-muted">{t.vendorName}</span>
+            <span className="block w-full truncate text-[11px] text-muted">
+              {t.vendorName}{t.invoice ? ` · ${t.invoice.invoiceNumber}` : ""}
+            </span>
           </>
         );
         return editable ? (

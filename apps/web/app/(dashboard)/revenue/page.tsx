@@ -18,18 +18,25 @@ const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["PENDING", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"];
 const PAGE_SIZE = 10;
 
+/** A record belongs to a W2 employee or, when raised by a C2C invoice line, a consultant. */
+const personOf = (r: RevenueListItem) =>
+  r.consultant
+    ? { ...r.consultant, type: "C2C" as const }
+    : { ...(r.employee ?? { id: "", name: "—", initials: "?" }), type: "W2" as const };
+
 export default function RevenuePage() {
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
   const [client, setClient] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [personType, setPersonType] = useState<"" | "W2" | "C2C">("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [dialogMode, setDialogMode] = useState<"add" | "edit" | null>(null);
   const [active, setActive] = useState<RevenueListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RevenueListItem | null>(null);
 
-  const { data, isLoading } = useRevenueList({ search, department, client, paymentStatus, sort, page, pageSize: PAGE_SIZE });
+  const { data, isLoading } = useRevenueList({ search, department, client, paymentStatus, personType, sort, page, pageSize: PAGE_SIZE });
   const { data: summary } = useRevenueSummary();
   const { data: clients } = useRevenueClients();
   const createRevenue = useCreateRevenue();
@@ -50,8 +57,8 @@ export default function RevenuePage() {
   const barColors = ["bg-blue-chart", "bg-good-chart", "bg-expense", "bg-[#a35fd0]", "bg-bad", "bg-[#26abc2]"];
 
   function exportCsv() {
-    const header = ["Invoice", "Client", "Employee", "Revenue", "Received", "Outstanding", "Status", "Date"];
-    const lines = items.map((r) => [r.invoiceNumber, r.client, r.employee.name, r.revenueAmount, r.amountReceived, r.outstandingAmount, r.paymentStatus, new Date(r.invoiceDate).toLocaleDateString()].join(","));
+    const header = ["Invoice", "Client", "Person", "Type", "Revenue", "Received", "Outstanding", "Status", "Date"];
+    const lines = items.map((r) => [r.invoiceNumber, r.client, personOf(r).name, personOf(r).type, r.revenueAmount, r.amountReceived, r.outstandingAmount, r.paymentStatus, new Date(r.invoiceDate).toLocaleDateString()].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -73,8 +80,10 @@ export default function RevenuePage() {
         }
       />
 
-      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Total revenue" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalRevenue) : "…"} note="Gross billed" />
+      <section className="metric-row md:grid-cols-4">
+        <Metric label="Total revenue" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalRevenue) : "…"} note="W2 + C2C, gross billed" />
+        <Metric label="W2 revenue" tone="blue" icon={<IconUser size={20} />} value={summary ? money(summary.w2Revenue) : "…"} note={summary ? `${money(summary.w2Received)} received` : ""} />
+        <Metric label="C2C revenue" tone="purple" icon={<IconUsers size={20} />} value={summary ? money(summary.c2cRevenue) : "…"} note={summary ? `${money(summary.c2cReceived)} received` : ""} />
         <Metric label="Net revenue" tone="blue" icon={<IconChart size={20} />} value={summary ? money(summary.netRevenue) : "…"} note="After tax & discounts" />
         <Metric label="Received" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.received) : "…"} note="Payments collected" good />
         <Metric label="Outstanding" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.outstanding) : "…"} note="Awaiting payment" />
@@ -118,6 +127,13 @@ export default function RevenuePage() {
 
       <section className="filters">
         <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search client, invoice, or employee" className="input min-w-[220px]" />
+        <label className="filter-label">TYPE
+          <select value={personType} onChange={(e) => { setPersonType(e.target.value as "" | "W2" | "C2C"); setPage(1); }} className="input ml-1.5 min-w-[120px]">
+            <option value="">W2 and C2C</option>
+            <option value="W2">W2 only</option>
+            <option value="C2C">C2C only</option>
+          </select>
+        </label>
         <label className="filter-label">DEPARTMENT
           <select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[135px]">
             <option value="">All departments</option>
@@ -145,7 +161,7 @@ export default function RevenuePage() {
           </select>
         </label>
         <span className="flex-1" />
-        <button onClick={() => { setSearch(""); setDepartment(""); setClient(""); setPaymentStatus(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
+        <button onClick={() => { setSearch(""); setDepartment(""); setClient(""); setPaymentStatus(""); setPersonType(""); setSort("newest"); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
       <Panel title="Revenue records" subtitle="All client invoices">
@@ -153,7 +169,7 @@ export default function RevenuePage() {
           <table className="data-table min-w-[1050px]">
             <thead>
               <tr>
-                <th>Invoice</th><th>Client</th><th>Employee</th><th>Project</th>
+                <th>Invoice</th><th>Client</th><th>Person</th><th>Project</th>
                 <th>Revenue</th><th>Received</th><th>Outstanding</th><th>Status</th><th>Invoice date</th><th>Actions</th>
               </tr>
             </thead>
@@ -162,11 +178,16 @@ export default function RevenuePage() {
                 : items.length === 0 ? <EmptyRow colSpan={10} message="No revenue records match your filters." />
                 : items.map((r) => (
                   <tr key={r.id}>
-                    <td className="font-mono text-[12px]">{r.invoiceNumber}</td>
+                    <td className="font-mono text-[12px]">
+                      {r.vendorInvoiceLine ? (
+                        <Link href={`/vendor-invoices/${r.vendorInvoiceLine.invoice.id}`} className="text-link hover:underline">{r.invoiceNumber}</Link>
+                      ) : r.invoiceNumber}
+                    </td>
                     <td className="font-bold">{r.client}</td>
                     <td>
                       <div className="flex items-center gap-[9px]">
-                        <Avatar initials={r.employee.initials} />{r.employee.name}
+                        <Avatar initials={personOf(r).initials} />
+                        <span>{personOf(r).name} <span className="text-[11px] text-muted">{personOf(r).type}</span></span>
                       </div>
                     </td>
                     <td className="text-[12px] text-muted">{r.project ?? "—"}</td>
@@ -176,10 +197,15 @@ export default function RevenuePage() {
                     <td><StatusPill status={r.paymentStatus} /></td>
                     <td>{new Date(r.invoiceDate).toLocaleDateString()}</td>
                     <td>
-                      <div className="flex gap-1.5">
-                        <button onClick={() => { setActive(r); setDialogMode("edit"); }} className="icon-btn">Edit</button>
-                        <button onClick={() => setDeleteTarget(r)} className="icon-btn-danger">Delete</button>
-                      </div>
+                      {r.vendorInvoiceLine ? (
+                        // Raised by a vendor invoice, which owns it: changes go through the invoice.
+                        <Link href={`/vendor-invoices/${r.vendorInvoiceLine.invoice.id}`} className="icon-btn">View invoice</Link>
+                      ) : (
+                        <div className="flex gap-1.5">
+                          <button onClick={() => { setActive(r); setDialogMode("edit"); }} className="icon-btn">Edit</button>
+                          <button onClick={() => setDeleteTarget(r)} className="icon-btn-danger">Delete</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

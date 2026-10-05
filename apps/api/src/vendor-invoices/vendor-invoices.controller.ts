@@ -1,0 +1,82 @@
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { AppModule } from "@prisma/client";
+import { VendorInvoicesService } from "./vendor-invoices.service";
+import {
+  CreateVendorInvoicesDto, ListVendorInvoicesQuery, RecordPaymentDto, UpdateVendorInvoiceDto, VendorQuery,
+} from "./dto/vendor-invoice.dto";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { RequirePermission } from "../auth/decorators/module-permission.decorator";
+
+type AuthedUser = { id: string; companyId: string };
+
+// Fixed paths (summary, vendor) are declared before `:id` so they can't be
+// swallowed by it.
+@ApiTags("vendor-invoices")
+@Controller("vendor-invoices")
+export class VendorInvoicesController {
+  constructor(private invoices: VendorInvoicesService) {}
+
+  @Get()
+  @RequirePermission(AppModule.INVOICES, "view")
+  list(@CurrentUser() user: AuthedUser, @Query() q: ListVendorInvoicesQuery) {
+    return this.invoices.list(user.companyId, q);
+  }
+
+  /** All vendors: billed, received and outstanding — who owes us money. */
+  @Get("summary")
+  @RequirePermission(AppModule.INVOICES, "view")
+  summary(@CurrentUser() user: AuthedUser) {
+    return this.invoices.summary(user.companyId);
+  }
+
+  /** One vendor, by name (a query param, since vendor names are free text). */
+  @Get("vendor")
+  @RequirePermission(AppModule.INVOICES, "view")
+  vendor(@CurrentUser() user: AuthedUser, @Query() q: VendorQuery) {
+    return this.invoices.vendor(user.companyId, q.name);
+  }
+
+  /** Raise invoices from approved timesheets — one per vendor per period. */
+  @Post()
+  @RequirePermission(AppModule.INVOICES, "edit")
+  create(@CurrentUser() user: AuthedUser, @Body() dto: CreateVendorInvoicesDto) {
+    return this.invoices.create(user.companyId, user.id, dto);
+  }
+
+  @Get(":id")
+  @RequirePermission(AppModule.INVOICES, "view")
+  get(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
+    return this.invoices.get(user.companyId, id);
+  }
+
+  @Put(":id")
+  @RequirePermission(AppModule.INVOICES, "edit")
+  update(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: UpdateVendorInvoiceDto) {
+    return this.invoices.update(user.companyId, user.id, id, dto);
+  }
+
+  @Post(":id/send")
+  @RequirePermission(AppModule.INVOICES, "edit")
+  send(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
+    return this.invoices.send(user.companyId, user.id, id);
+  }
+
+  @Post(":id/payments")
+  @RequirePermission(AppModule.INVOICES, "edit")
+  recordPayment(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: RecordPaymentDto) {
+    return this.invoices.recordPayment(user.companyId, user.id, id, dto);
+  }
+
+  @Delete(":id/payments/:paymentId")
+  @RequirePermission(AppModule.INVOICES, "delete")
+  removePayment(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Param("paymentId") paymentId: string) {
+    return this.invoices.removePayment(user.companyId, user.id, id, paymentId);
+  }
+
+  @Delete(":id")
+  @RequirePermission(AppModule.INVOICES, "delete")
+  remove(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
+    return this.invoices.remove(user.companyId, user.id, id);
+  }
+}

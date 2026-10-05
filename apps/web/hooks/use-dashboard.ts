@@ -9,6 +9,10 @@ export interface DashboardSummary {
   payrollCost: number | null;
   expenseCost: number | null;
   revenueTotal: number | null;
+  w2Revenue: number | null;
+  c2cRevenue: number | null;
+  c2cCost: number | null; // passed through to C2C consultants' employers
+  c2cMargin: number | null;
   profitTotal: number | null;
   marginPercent: number | null;
 }

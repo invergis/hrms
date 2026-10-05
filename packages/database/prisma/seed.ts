@@ -237,6 +237,7 @@ async function main() {
     const outstanding = Math.max(0, revenueAmount - r.received);
     await prisma.revenueRecord.create({
       data: {
+        companyId: company.id,
         revenueCode: r.code,
         employeeId: employees[r.emp].id,
         department: r.dept,

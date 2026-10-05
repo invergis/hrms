@@ -1,0 +1,169 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiFetchClient } from "@/lib/api-client-browser";
+
+// Vendor invoices raised from approved semi-monthly timesheets.
+
+export type VendorInvoiceStatus = "DRAFT" | "SENT" | "PARTIALLY_PAID" | "PAID" | "OVERDUE";
+
+export interface VendorInvoiceRow {
+  id: string;
+  invoiceNumber: string;
+  vendorName: string;
+  periodStart: string;
+  periodEnd: string;
+  periodLabel: string;
+  issueDate: string;
+  dueDate: string;
+  subtotal: number;
+  taxAmount: number;
+  discount: number;
+  totalAmount: number;
+  amountReceived: number;
+  outstandingAmount: number;
+  status: VendorInvoiceStatus;
+  sentAt: string | null;
+  paidAt: string | null;
+  notes: string | null;
+  lineCount: number;
+}
+
+export interface VendorInvoiceLine {
+  id: string;
+  timesheetId: string;
+  person: { type: "W2" | "C2C"; id: string; code: string; name: string };
+  periodWorked: string;
+  regularHours: number;
+  overtimeHours: number;
+  hours: number;
+  rate: number;
+  lineAmount: number;
+  revenueCode: string | null;
+}
+
+export interface VendorInvoicePayment {
+  id: string;
+  amount: number;
+  paymentDate: string;
+  reference: string | null;
+  method: string;
+  notes: string | null;
+}
+
+export interface VendorInvoiceDetail extends Omit<VendorInvoiceRow, "lineCount"> {
+  lines: VendorInvoiceLine[];
+  payments: VendorInvoicePayment[];
+  company: { name: string; address: string | null; email: string | null; phone: string | null; website: string | null } | null;
+}
+
+export interface VendorSummaryRow {
+  vendorName: string;
+  invoicesSent: number;
+  drafts: number;
+  billed: number;
+  received: number;
+  outstanding: number;
+  overdue: number;
+  overdueAmount: number;
+  lastIssued: string | null;
+}
+
+export interface VendorSummary {
+  totals: {
+    billed: number; received: number; outstanding: number; overdueAmount: number; overdueCount: number;
+    invoicesSent: number; drafts: number; draftAmount: number;
+  };
+  vendors: VendorSummaryRow[];
+}
+
+export interface VendorDetail {
+  vendorName: string;
+  totals: { invoicesSent: number; drafts: number; billed: number; received: number; outstanding: number; overdueAmount: number };
+  invoices: VendorInvoiceRow[];
+  people: { type: "W2" | "C2C"; id: string; name: string; invoices: number; hours: number; billed: number; received: number }[];
+}
+
+export interface InvoiceFilters {
+  status?: "" | VendorInvoiceStatus;
+  search?: string;
+  month?: string;
+  vendor?: string;
+}
+
+const qs = (params: Record<string, string | undefined>) => {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+  const s = q.toString();
+  return s ? `?${s}` : "";
+};
+
+const KEY = ["vendor-invoices"] as const;
+
+export function useVendorInvoices(filters: InvoiceFilters) {
+  return useQuery({
+    queryKey: [...KEY, "list", filters],
+    queryFn: () => apiFetchClient.get<VendorInvoiceRow[]>(`/api/vendor-invoices${qs({ ...filters })}`),
+  });
+}
+
+export function useVendorSummary() {
+  return useQuery({
+    queryKey: [...KEY, "summary"],
+    queryFn: () => apiFetchClient.get<VendorSummary>(`/api/vendor-invoices/summary`),
+  });
+}
+
+export function useVendorDetail(name: string) {
+  return useQuery({
+    queryKey: [...KEY, "vendor", name],
+    queryFn: () => apiFetchClient.get<VendorDetail>(`/api/vendor-invoices/vendor${qs({ name })}`),
+    enabled: !!name,
+  });
+}
+
+export function useVendorInvoice(id: string) {
+  return useQuery({
+    queryKey: [...KEY, "detail", id],
+    queryFn: () => apiFetchClient.get<VendorInvoiceDetail>(`/api/vendor-invoices/${id}`),
+    enabled: !!id,
+  });
+}
+
+/** Invoices feed timesheets (billed state), revenue and the dashboard, so
+ *  every invoice change refreshes all of them. */
+function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      for (const key of [KEY, ["period-timesheets"], ["revenue"], ["dashboard"]]) qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+export interface CreateInvoicesResult {
+  created: { id: string; invoiceNumber: string; vendorName: string; totalAmount: number; lines: number }[];
+  skipped: number;
+  skippedNames: string[];
+}
+
+export const useCreateVendorInvoices = () =>
+  useInvalidating((data: { timesheetIds: string[]; issueDate?: string; termsDays?: number; notes?: string }) =>
+    apiFetchClient.post<CreateInvoicesResult>("/api/vendor-invoices", data));
+
+export const useUpdateVendorInvoice = (id: string) =>
+  useInvalidating((data: Record<string, unknown>) => apiFetchClient.put<VendorInvoiceDetail>(`/api/vendor-invoices/${id}`, data));
+
+export const useSendVendorInvoice = (id: string) =>
+  useInvalidating(() => apiFetchClient.post<VendorInvoiceDetail>(`/api/vendor-invoices/${id}/send`, {}));
+
+export const useRecordVendorPayment = (id: string) =>
+  useInvalidating((data: Record<string, unknown>) =>
+    apiFetchClient.post<VendorInvoiceDetail>(`/api/vendor-invoices/${id}/payments`, data));
+
+export const useDeleteVendorPayment = (id: string) =>
+  useInvalidating((paymentId: string) => apiFetchClient.delete(`/api/vendor-invoices/${id}/payments/${paymentId}`));
+
+export const useDeleteVendorInvoice = () =>
+  useInvalidating((id: string) => apiFetchClient.delete(`/api/vendor-invoices/${id}`));

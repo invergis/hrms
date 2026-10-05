@@ -350,6 +350,14 @@ export class EmployeesService {
     }
 
     if (dto.relatedMode === "cascade") {
+      // Invoiced hours and their revenue belong to a vendor invoice; deleting
+      // them here would leave the invoice and its totals disagreeing.
+      const invoiced = await this.prisma.client.vendorInvoiceLine.count({ where: { timesheet: { employeeId: id } } });
+      if (invoiced > 0) {
+        throw new BadRequestException(
+          `${employee.name} has hours billed on vendor invoices, so their records can't be deleted. Keep the records instead.`,
+        );
+      }
       await this.prisma.client.$transaction([
         this.prisma.client.payrollRecord.deleteMany({ where: { employeeId: id } }),
         this.prisma.client.expenseRecord.deleteMany({ where: { employeeId: id } }),

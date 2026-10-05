@@ -1,6 +1,6 @@
 // Monthly operations checklist for the Profitability dashboard.
 //
-// Every item is derived from existing timesheet, payroll, revenue and expense records —
+// Every item is derived from existing timesheet, payroll, invoice and expense records —
 // nothing is stored or ticked by hand — so it can never drift out of sync
 // with the records themselves.
 
@@ -18,8 +18,13 @@ export interface ChecklistTimesheets {
   drafts: number; // of the rest, how many have one saved but not submitted
 }
 
-export interface ChecklistRevenueRow {
-  amountReceived: number;
+/** Vendor invoicing: this month's approved timesheets, and overdue invoices. */
+export interface ChecklistInvoices {
+  approvedTimesheets: number; // approved timesheets for periods in the month
+  invoiced: number; // of those, how many are on a sent invoice
+  inDraft: number; // of the rest, how many are on a draft invoice
+  overdueCount: number; // invoices past due, company-wide
+  overdueAmount: number;
 }
 
 export interface ChecklistExpenseRow {
@@ -50,6 +55,7 @@ export function monthBounds(now: Date) {
   return { start, end };
 }
 
+const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
@@ -58,7 +64,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  *
  * - timesheets: coverage of the current half-month period
  * - payroll: records whose pay period overlaps the month
- * - revenue: records with an invoice date in the month
+ * - invoices: vendor invoicing of the month's approved timesheets
  * - expenses: records with an expense date in the month
  */
 export function buildChecklist(
@@ -66,7 +72,7 @@ export function buildChecklist(
   data: {
     timesheets: ChecklistTimesheets | null;
     payroll: ChecklistPayrollRow[] | null;
-    revenue: ChecklistRevenueRow[] | null;
+    invoices: ChecklistInvoices | null;
     expenses: ChecklistExpenseRow[] | null;
   },
 ): OperationsChecklist {
@@ -106,19 +112,24 @@ export function buildChecklist(
     });
   }
 
-  if (data.revenue) {
-    const rows = data.revenue;
-    const paid = rows.filter((r) => r.amountReceived > 0).length;
+  if (data.invoices) {
+    const v = data.invoices;
+    const uninvoiced = v.approvedTimesheets - v.invoiced;
 
     items.push({
-      key: "invoicesSent", label: "Invoices sent", href: "/revenue",
-      done: rows.length > 0,
-      detail: rows.length > 0 ? plural(rows.length, "invoice") : "No invoices yet this month",
+      key: "invoicesSent", label: "Invoices sent", href: "/timesheets?view=list&status=APPROVED&billing=unbilled",
+      // Every approved timesheet for the month is on a sent invoice. With
+      // nothing approved yet there's nothing to bill, which isn't "done".
+      done: v.approvedTimesheets > 0 && uninvoiced <= 0,
+      detail: v.approvedTimesheets === 0 ? "No approved timesheets yet this month"
+        : uninvoiced <= 0 ? `All ${plural(v.approvedTimesheets, "approved timesheet")} invoiced`
+        : `${uninvoiced} of ${v.approvedTimesheets} approved not invoiced` + (v.inDraft > 0 ? ` (${v.inDraft} on draft invoices)` : ""),
     });
     items.push({
-      key: "paymentsReceived", label: "Payments received", href: "/revenue",
-      done: paid > 0,
-      detail: rows.length === 0 ? "No invoices yet this month" : `${paid} of ${plural(rows.length, "invoice")} paid`,
+      key: "paymentsReceived", label: "Payments received", href: "/vendor-invoices?status=OVERDUE",
+      done: v.overdueCount === 0,
+      detail: v.overdueCount === 0 ? "No invoices overdue"
+        : `${plural(v.overdueCount, "invoice")} overdue · ${money(v.overdueAmount)}`,
     });
   }
 

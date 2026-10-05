@@ -278,6 +278,7 @@ async function main() {
 
       await prisma.revenueRecord.create({
         data: {
+          companyId: company.id,
           revenueCode: `${TEST_PREFIX}-RV-${String(idx + 1).padStart(3, "0")}-${r + 1}`,
           employeeId: empId,
           department: emp.department,

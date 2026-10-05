@@ -10,14 +10,14 @@ const ACTIONS: Record<string, string> = {
   timesheets: "Open timesheets",
   payrollRun: "Run payroll",
   payrollApproved: "Approve payroll",
-  invoicesSent: "Add invoices",
-  paymentsReceived: "Record payments",
+  invoicesSent: "Invoice timesheets",
+  paymentsReceived: "Review overdue",
   expensesApproved: "Review expenses",
 };
 
 /**
  * This month's operations checklist. Items tick themselves from existing
- * payroll, revenue and expense records — there's nothing to check by hand.
+ * timesheet, payroll, invoice and expense records — there's nothing to check by hand.
  */
 export function OperationsChecklistPanel() {
   const { data, isLoading } = useOperationsChecklist();

@@ -55,6 +55,8 @@ export interface PeriodTimesheet {
   approvedAt: string | null;
   rejectionReason: string | null;
   notes: string | null;
+  /** The vendor invoice this timesheet is billed on, once invoiced. */
+  invoice: { id: string; invoiceNumber: string; status: string } | null;
   totals: Totals;
 }
 
@@ -90,6 +92,7 @@ export interface TimesheetFilters {
   search?: string;
   vendor?: string;
   status?: "" | TimesheetStatus;
+  billing?: "" | "billed" | "unbilled";
 }
 
 const qs = (params: Record<string, string | undefined>) => {

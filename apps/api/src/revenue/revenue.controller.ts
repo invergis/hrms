@@ -22,12 +22,14 @@ export class RevenueController {
     @Query("employeeId") employeeId?: string,
     @Query("client") client?: string,
     @Query("paymentStatus") paymentStatus?: string,
+    @Query("personType") personType?: "W2" | "C2C",
     @Query("sort") sort?: "newest" | "oldest" | "amountHigh" | "outstandingHigh",
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
     return this.revenueService.list(user.companyId, {
       search, department, employeeId, client, paymentStatus, sort,
+      personType: personType === "W2" || personType === "C2C" ? personType : undefined,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });

@@ -9,6 +9,7 @@ import { PersonKind, Totals, sumTotals, totalsFor } from "./timesheet.calc";
 const PERSON_INCLUDE = {
   employee: { select: { id: true, name: true, initials: true, employeeCode: true, department: true } },
   consultant: { select: { id: true, name: true, initials: true, consultantCode: true, employerName: true } },
+  invoiceLine: { select: { invoice: { select: { id: true, invoiceNumber: true, status: true } } } },
 } satisfies Prisma.PeriodTimesheetInclude;
 
 type TimesheetWithPerson = Prisma.PeriodTimesheetGetPayload<{ include: typeof PERSON_INCLUDE }>;
@@ -72,7 +73,7 @@ export class TimesheetsService {
   /**
    * Monthly grid: one row per person, a cell for each half-month, and a month
    * total. Every active person gets a row even with nothing entered, so a
-   * missing submission shows as an empty cell. When a vendor or status filter
+   * missing submission shows as an empty cell. When a vendor, status or billing filter
    * is set, only people with matching timesheets are listed.
    */
   async grid(companyId: string, q: ListTimesheetsQuery) {
@@ -86,7 +87,7 @@ export class TimesheetsService {
         where: this.where(companyId, { ...q, month }),
         include: PERSON_INCLUDE,
       }),
-      q.vendor || q.status ? Promise.resolve([] as Person[]) : this.activePeople(companyId, q.personType, q.search),
+      q.vendor || q.status || q.billing ? Promise.resolve([] as Person[]) : this.activePeople(companyId, q.personType, q.search),
     ]);
 
     type Cell = { periodStart: string; timesheets: ReturnType<TimesheetsService["present"]>[]; totals: Totals };
@@ -313,6 +314,11 @@ export class TimesheetsService {
     if (existing.status !== "SUBMITTED" && existing.status !== "APPROVED") {
       throw new BadRequestException("Only submitted or approved timesheets can be rejected.");
     }
+    if (existing.invoiceLine) {
+      throw new BadRequestException(
+        `This timesheet is billed on invoice ${existing.invoiceLine.invoice.invoiceNumber}. Delete that draft invoice first to change it.`,
+      );
+    }
     const updated = await this.prisma.client.periodTimesheet.update({
       where: { id },
       data: { status: "REJECTED", rejectionReason: reason.trim(), approvedAt: null, approvedById: null },
@@ -455,6 +461,8 @@ export class TimesheetsService {
     if (q.personType === "C2C") where.consultantId = { not: null };
     if (q.vendor) where.vendorName = { equals: cleanVendor(q.vendor), mode: "insensitive" };
     if (q.status) where.status = q.status as PeriodTimesheetStatus;
+    if (q.billing === "billed") where.invoiceLine = { isNot: null };
+    if (q.billing === "unbilled") where.invoiceLine = { is: null };
     if (q.search?.trim()) {
       const s = q.search.trim();
       where.OR = [
@@ -508,6 +516,7 @@ export class TimesheetsService {
       approvedById: t.approvedById,
       rejectionReason: t.rejectionReason,
       notes: t.notes,
+      invoice: t.invoiceLine?.invoice ?? null,
       totals: totalsFor(figures, person.type, otMultiplier),
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,

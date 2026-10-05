@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { calcPayroll } from "@invergis/shared";
 import { periodFor } from "../timesheets/timesheet-period";
 import { buildChecklist, monthBounds } from "./operations-checklist";
+import { refreshOverdue } from "../vendor-invoices/vendor-invoice.sync";
 
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
 // logic 1:1 — same bucketing (last 6 months), same profit/margin math — but
@@ -30,7 +31,7 @@ export class DashboardService {
       // No permission list supplied means an internal call; return everything.
       permissions.length === 0 || permissions.some((p) => p.module === module && p.canView);
 
-    const [employees, expenses] = await Promise.all([
+    const [employees, expenses, c2c] = await Promise.all([
       this.prisma.client.employee.findMany({
         where: { companyId, deleted: "NONE" },
         include: { payrollRecords: true, revenueRecords: true },
@@ -38,18 +39,24 @@ export class DashboardService {
       // Queried directly rather than via the employee include below — company
       // expenses (no employeeId) wouldn't be reachable through that relation.
       this.prisma.client.expenseRecord.findMany({ where: { companyId }, select: { amount: true } }),
+      this.c2cRevenue(companyId),
     ]);
 
-    let payrollTotal = 0, revenueTotal = 0;
+    let payrollTotal = 0, w2Revenue = 0;
     let activeCount = 0;
 
     for (const e of employees) {
       if (e.status === "ACTIVE") activeCount++;
       payrollTotal += e.payrollRecords.reduce((s, p) => s + Number(p.payrollExpense), 0);
-      revenueTotal += e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
+      w2Revenue += e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     }
+    const c2cRevenue = c2c.reduce((s, r) => s + r.revenue, 0);
+    const c2cCost = c2c.reduce((s, r) => s + r.cost, 0);
+    const revenueTotal = w2Revenue + c2cRevenue;
     const expenseTotal = expenses.reduce((s, x) => s + Number(x.amount), 0);
-    const profitTotal = revenueTotal - payrollTotal - expenseTotal;
+    // W2 cost is the payroll actually run; C2C cost is what's passed through
+    // to each consultant's employer. Profit on C2C is the spread.
+    const profitTotal = revenueTotal - payrollTotal - c2cCost - expenseTotal;
 
     const showEmployees = canSee("EMPLOYEES");
     const showPayroll = canSee("PAYROLL");
@@ -67,6 +74,10 @@ export class DashboardService {
       payrollCost: showPayroll ? payrollTotal : null,
       expenseCost: showExpenses ? expenseTotal : null,
       revenueTotal: showRevenue ? revenueTotal : null,
+      w2Revenue: showRevenue ? w2Revenue : null,
+      c2cRevenue: showRevenue ? c2cRevenue : null,
+      c2cCost: showRevenue ? c2cCost : null,
+      c2cMargin: showRevenue ? c2cRevenue - c2cCost : null,
       profitTotal: showProfit ? profitTotal : null,
       marginPercent: showProfit && revenueTotal > 0 ? (profitTotal / revenueTotal) * 100 : null,
     };
@@ -78,15 +89,16 @@ export class DashboardService {
     const canSee = (m: string) => permissions.length === 0 || permissions.some((p) => p.module === m && p.canView);
     if (!canSee("PAYROLL") && !canSee("REVENUE")) return [];
 
-    const [payroll, revenue, expenses] = await Promise.all([
+    const [payroll, revenue, c2c, expenses] = await Promise.all([
       this.prisma.client.payrollRecord.findMany({
         where: { employee: { companyId } },
         select: { payrollDate: true, payrollExpense: true },
       }),
       this.prisma.client.revenueRecord.findMany({
-        where: { employee: { companyId } },
+        where: { companyId },
         select: { invoiceDate: true, revenueAmount: true },
       }),
+      this.c2cRevenue(companyId),
       this.prisma.client.expenseRecord.findMany({
         where: { companyId },
         select: { expenseDate: true, amount: true },
@@ -101,6 +113,8 @@ export class DashboardService {
     };
     payroll.forEach((p) => (bucket(p.payrollDate).payroll += Number(p.payrollExpense)));
     revenue.forEach((r) => (bucket(r.invoiceDate).revenue += Number(r.revenueAmount)));
+    // C2C pass-through cost lands in the month its revenue is invoiced.
+    c2c.forEach((r) => (bucket(r.invoiceDate).expense += r.cost));
     expenses.forEach((x) => (bucket(x.expenseDate).expense += Number(x.amount)));
 
     const months = [...buckets.keys()].sort().slice(-6);
@@ -123,7 +137,8 @@ export class DashboardService {
     const now = new Date();
     const { start, end } = monthBounds(now);
 
-    const [timesheets, payroll, revenue, expenses] = await Promise.all([
+    if (canSee("INVOICES")) await refreshOverdue(this.prisma.client, companyId);
+    const [timesheets, payroll, invoices, expenses] = await Promise.all([
       canSee("TIMESHEETS") ? this.timesheetCoverage(companyId, now) : null,
       canSee("PAYROLL")
         ? this.prisma.client.payrollRecord.findMany({
@@ -133,12 +148,7 @@ export class DashboardService {
             select: { employeeId: true, hours: true, status: true },
           })
         : null,
-      canSee("REVENUE")
-        ? this.prisma.client.revenueRecord.findMany({
-            where: { employee: { companyId }, invoiceDate: { gte: start, lte: end } },
-            select: { amountReceived: true },
-          })
-        : null,
+      canSee("INVOICES") ? this.invoiceProgress(companyId, start, end) : null,
       canSee("EXPENSES")
         ? this.prisma.client.expenseRecord.findMany({
             where: { companyId, expenseDate: { gte: start, lte: end } },
@@ -150,7 +160,7 @@ export class DashboardService {
     return buildChecklist(now, {
       timesheets,
       payroll: payroll?.map((p) => ({ employeeId: p.employeeId, hours: Number(p.hours), status: p.status })) ?? null,
-      revenue: revenue?.map((r) => ({ amountReceived: Number(r.amountReceived) })) ?? null,
+      invoices,
       expenses: expenses ?? null,
     });
   }
@@ -179,6 +189,49 @@ export class DashboardService {
       activePeople: active.length,
       received: active.filter((k) => received.has(k)).length,
       drafts: active.filter((k) => !received.has(k) && drafted.has(k)).length,
+    };
+  }
+
+  /** C2C revenue records with the pass-through cost of each: billed hours ×
+   *  the pay rate captured on the timesheet. Every C2C record comes from a
+   *  vendor invoice line, which is what links it back to that timesheet. */
+  private async c2cRevenue(companyId: string) {
+    const rows = await this.prisma.client.revenueRecord.findMany({
+      where: { companyId, consultantId: { not: null } },
+      select: {
+        invoiceDate: true, revenueAmount: true,
+        vendorInvoiceLine: { select: { hours: true, timesheet: { select: { payRate: true } } } },
+      },
+    });
+    return rows.map((r) => ({
+      invoiceDate: r.invoiceDate,
+      revenue: Number(r.revenueAmount),
+      cost: r.vendorInvoiceLine
+        ? Math.round(Number(r.vendorInvoiceLine.hours) * Number(r.vendorInvoiceLine.timesheet.payRate) * 100) / 100
+        : 0,
+    }));
+  }
+
+  /** Invoicing for this month's approved timesheets, and overdue invoices
+   *  company-wide. "Invoiced" means on an invoice that has been sent. */
+  private async invoiceProgress(companyId: string, start: Date, end: Date) {
+    const [approved, overdue] = await Promise.all([
+      this.prisma.client.periodTimesheet.findMany({
+        where: { companyId, status: "APPROVED", periodStart: { gte: start, lte: end } },
+        select: { invoiceLine: { select: { invoice: { select: { status: true } } } } },
+      }),
+      this.prisma.client.vendorInvoice.findMany({
+        where: { companyId, status: "OVERDUE" },
+        select: { outstandingAmount: true },
+      }),
+    ]);
+    const onInvoice = approved.filter((t) => t.invoiceLine);
+    return {
+      approvedTimesheets: approved.length,
+      invoiced: onInvoice.filter((t) => t.invoiceLine!.invoice.status !== "DRAFT").length,
+      inDraft: onInvoice.filter((t) => t.invoiceLine!.invoice.status === "DRAFT").length,
+      overdueCount: overdue.length,
+      overdueAmount: overdue.reduce((s, i) => s + Number(i.outstandingAmount), 0),
     };
   }
 

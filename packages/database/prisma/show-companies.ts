@@ -33,7 +33,7 @@ async function main() {
         prisma.role.count({ where: { companyId: c.id } }),
         prisma.payrollRecord.count({ where: { employee: { companyId: c.id } } }),
         prisma.expenseRecord.count({ where: { employee: { companyId: c.id } } }),
-        prisma.revenueRecord.count({ where: { employee: { companyId: c.id } } }),
+        prisma.revenueRecord.count({ where: { companyId: c.id } }),
         prisma.vendor.count({ where: { companyId: c.id } }),
         prisma.client.count({ where: { companyId: c.id } }),
         prisma.requirement.count({ where: { companyId: c.id } }),
@@ -113,7 +113,10 @@ async function main() {
       // Children first — foreign keys would otherwise block the delete.
       await prisma.payrollRecord.deleteMany({ where: { employee: { companyId: c.id } } });
       await prisma.expenseRecord.deleteMany({ where: { employee: { companyId: c.id } } });
-      await prisma.revenueRecord.deleteMany({ where: { employee: { companyId: c.id } } });
+      // Vendor invoices first: they hold revenue records (cascade) and block
+      // deleting the timesheets they bill.
+      await prisma.vendorInvoice.deleteMany({ where: { companyId: c.id } });
+      await prisma.revenueRecord.deleteMany({ where: { companyId: c.id } });
       await prisma.employeeDocument.deleteMany({ where: { employee: { companyId: c.id } } });
       await prisma.employeeActivity.deleteMany({ where: { employee: { companyId: c.id } } });
       await prisma.employee.deleteMany({ where: { companyId: c.id } });

@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { PageHeader, Panel, EmptyRow, StatusPill } from "@/components/ui";
+import { IconDownload, IconRefresh, IconSearch } from "@/components/icons";
+import {
+  useVendorInvoices, useVendorSummary, type InvoiceFilters, type VendorInvoiceStatus,
+} from "@/hooks/use-vendor-invoices";
+import { useCan } from "@/hooks/use-permissions";
+import { Figure, date, money, money2, vendorHref } from "@/components/vendor-invoice-ui";
+
+const STATUSES: { value: VendorInvoiceStatus; label: string }[] = [
+  { value: "DRAFT", label: "Draft" },
+  { value: "SENT", label: "Sent" },
+  { value: "PARTIALLY_PAID", label: "Partially paid" },
+  { value: "PAID", label: "Paid" },
+  { value: "OVERDUE", label: "Overdue" },
+];
+
+const EMPTY: InvoiceFilters = { status: "", search: "", month: "" };
+
+export default function VendorInvoicesPage() {
+  const { can } = useCan();
+  const canInvoice = can("INVOICES", "edit");
+  const [view, setView] = useState<"vendors" | "invoices">("vendors");
+  const [filters, setFilters] = useState<InvoiceFilters>(EMPTY);
+
+  // The dashboard links here with ?status=OVERDUE. Read once on mount so the
+  // page stays statically renderable.
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("status");
+    if (status && STATUSES.some((s) => s.value === status)) {
+      setView("invoices");
+      setFilters((f) => ({ ...f, status: status as VendorInvoiceStatus }));
+    }
+  }, []);
+
+  const { data: summary, isLoading: summaryLoading } = useVendorSummary();
+  const { data: invoices, isLoading: invoicesLoading } = useVendorInvoices(filters);
+  const t = summary?.totals;
+
+  const setFilter = (k: keyof InvoiceFilters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setFilters((f) => ({ ...f, [k]: e.target.value }));
+
+  function exportCsv() {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = view === "vendors"
+      ? [
+          ["Vendor", "Invoices sent", "Billed", "Received", "Outstanding", "Overdue", "Drafts", "Last issued"],
+          ...(summary?.vendors ?? []).map((v) => [v.vendorName, v.invoicesSent, v.billed, v.received, v.outstanding, v.overdueAmount, v.drafts, v.lastIssued]),
+        ]
+      : [
+          ["Invoice", "Vendor", "Period", "Issued", "Due", "Total", "Received", "Outstanding", "Status"],
+          ...(invoices ?? []).map((i) => [i.invoiceNumber, i.vendorName, i.periodLabel, i.issueDate, i.dueDate, i.totalAmount, i.amountReceived, i.outstandingAmount, i.status]),
+        ];
+    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `vendor-${view}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Vendor invoices"
+        subtitle="Invoices raised from approved timesheets, and who still owes us money."
+        actions={
+          <>
+            <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
+            {canInvoice && (
+              <Link href="/timesheets?view=list&status=APPROVED&billing=unbilled" className="btn-primary">
+                Invoice approved timesheets
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      <section className="metric-row md:grid-cols-3 xl:grid-cols-5">
+        <Figure label="Billed" value={t ? money(t.billed) : "…"} note={t ? `${t.invoicesSent} invoice${t.invoicesSent === 1 ? "" : "s"} sent` : ""} />
+        <Figure label="Received" value={t ? money(t.received) : "…"} note="Payments recorded" />
+        <Figure label="Outstanding" value={t ? money(t.outstanding) : "…"} tone={t && t.outstanding > 0 ? "warn" : undefined} note="Sent, not yet paid" />
+        <Figure
+          label="Overdue" value={t ? money(t.overdueAmount) : "…"} tone={t && t.overdueCount > 0 ? "bad" : undefined}
+          note={t ? `${t.overdueCount} invoice${t.overdueCount === 1 ? "" : "s"} past due` : ""}
+        />
+        <Figure label="Drafts" value={t ? money(t.draftAmount) : "…"} note={t ? `${t.drafts} not sent yet` : ""} />
+      </section>
+
+      <div className="mb-4 segmented">
+        <button onClick={() => setView("vendors")} className={`segment ${view === "vendors" ? "segment-active" : ""}`}>By vendor</button>
+        <button onClick={() => setView("invoices")} className={`segment ${view === "invoices" ? "segment-active" : ""}`}>All invoices</button>
+      </div>
+
+      {view === "vendors" ? (
+        <Panel title="Vendors" subtitle="Sent invoices only. Most outstanding first.">
+          <div className="overflow-x-auto">
+            <table className="data-table min-w-[820px]">
+              <thead>
+                <tr>
+                  <th>Vendor</th>
+                  <th className="text-right">Invoices sent</th>
+                  <th className="text-right">Billed</th>
+                  <th className="text-right">Received</th>
+                  <th className="text-right">Outstanding</th>
+                  <th className="text-right">Overdue</th>
+                  <th>Last issued</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaryLoading ? <EmptyRow colSpan={7} message="Loading…" />
+                  : !summary?.vendors.length ? <EmptyRow colSpan={7} message="No invoices yet. Approve timesheets, then invoice them from the Timesheets list." />
+                  : summary.vendors.map((v) => (
+                    <tr key={v.vendorName}>
+                      <td>
+                        <Link href={vendorHref(v.vendorName)} className="font-semibold text-ink hover:text-blue">{v.vendorName}</Link>
+                        {v.drafts > 0 && <span className="ml-2 text-[11.5px] text-muted">{v.drafts} draft{v.drafts === 1 ? "" : "s"}</span>}
+                      </td>
+                      <td className="text-right tabular-nums">{v.invoicesSent}</td>
+                      <td className="text-right tabular-nums">{money(v.billed)}</td>
+                      <td className="text-right tabular-nums text-good">{money(v.received)}</td>
+                      <td className={`text-right font-semibold tabular-nums ${v.outstanding > 0 ? "text-warn" : "text-muted"}`}>{money(v.outstanding)}</td>
+                      <td className={`text-right tabular-nums ${v.overdue > 0 ? "font-semibold text-bad" : "text-muted"}`}>
+                        {v.overdue > 0 ? `${money(v.overdueAmount)} · ${v.overdue}` : "—"}
+                      </td>
+                      <td className="whitespace-nowrap">{date(v.lastIssued)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      ) : (
+        <>
+          <section className="filters">
+            <span className="relative flex min-w-[200px] flex-1 items-center sm:max-w-[260px]">
+              <IconSearch className="pointer-events-none absolute left-3 text-muted" />
+              <input value={filters.search} onChange={setFilter("search")} placeholder="Invoice number or vendor" className="input w-full pl-9" />
+            </span>
+            <select value={filters.status} onChange={setFilter("status")} className="input min-w-[140px]" aria-label="Status">
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+            <input type="month" value={filters.month} onChange={setFilter("month")} className="input min-w-[150px]" aria-label="Issue month" />
+            <button onClick={() => setFilters(EMPTY)} className="btn-link inline-flex items-center gap-1 px-1 text-[12.5px]">
+              <IconRefresh size={14} /> Reset
+            </button>
+          </section>
+
+          <Panel title="Invoices" subtitle={invoices ? `${invoices.length} invoice${invoices.length === 1 ? "" : "s"}` : "Loading…"}>
+            <div className="overflow-x-auto">
+              <table className="data-table min-w-[980px]">
+                <thead>
+                  <tr>
+                    <th>Invoice</th><th>Vendor</th><th>Period</th><th>Issued</th><th>Due</th>
+                    <th className="text-right">Total</th><th className="text-right">Received</th><th className="text-right">Outstanding</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoicesLoading ? <EmptyRow colSpan={9} message="Loading…" />
+                    : !invoices?.length ? <EmptyRow colSpan={9} message="No invoices match your filters." />
+                    : invoices.map((i) => (
+                      <tr key={i.id}>
+                        <td><Link href={`/vendor-invoices/${i.id}`} className="font-mono text-[12.5px] font-semibold text-link hover:underline">{i.invoiceNumber}</Link></td>
+                        <td><Link href={vendorHref(i.vendorName)} className="text-ink hover:text-blue">{i.vendorName}</Link></td>
+                        <td className="whitespace-nowrap">{i.periodLabel}</td>
+                        <td className="whitespace-nowrap">{date(i.issueDate)}</td>
+                        <td className="whitespace-nowrap">{date(i.dueDate)}</td>
+                        <td className="text-right font-semibold tabular-nums">{money2(i.totalAmount)}</td>
+                        <td className="text-right tabular-nums text-good">{money2(i.amountReceived)}</td>
+                        <td className={`text-right tabular-nums ${i.outstandingAmount > 0 && i.status !== "DRAFT" ? "font-semibold text-warn" : "text-muted"}`}>
+                          {money2(i.outstandingAmount)}
+                        </td>
+                        <td><StatusPill status={i.status} /></td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </>
+      )}
+    </div>
+  );
+}

@@ -6,8 +6,12 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 export interface RevenueListItem {
   id: string;
   revenueCode: string;
-  employeeId: string;
-  employee: { id: string; name: string; initials: string };
+  employeeId: string | null;
+  employee: { id: string; name: string; initials: string } | null;
+  consultantId: string | null;
+  consultant: { id: string; name: string; initials: string } | null;
+  /** Set when the record was raised by a vendor invoice, which then owns it. */
+  vendorInvoiceLine: { invoice: { id: string; invoiceNumber: string } } | null;
   department: string;
   client: string;
   project?: string | null;
@@ -32,8 +36,12 @@ export interface RevenueListItem {
 
 export interface RevenueSummary {
   totalRevenue: number;
+  w2Revenue: number;
+  c2cRevenue: number;
   netRevenue: number;
   received: number;
+  w2Received: number;
+  c2cReceived: number;
   outstanding: number;
   invoiceCount: number;
   overdueCount: number;

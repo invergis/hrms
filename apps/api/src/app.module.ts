@@ -17,6 +17,7 @@ import { PayrollModule } from "./payroll/payroll.module";
 import { ExpensesModule } from "./expenses/expenses.module";
 import { RevenueModule } from "./revenue/revenue.module";
 import { TimesheetsModule } from "./timesheets/timesheets.module";
+import { VendorInvoicesModule } from "./vendor-invoices/vendor-invoices.module";
 import { ReportsModule } from "./reports/reports.module";
 import { SettingsModule } from "./settings/settings.module";
 import { RecruitmentModule } from "./recruitment/recruitment.module";
@@ -44,6 +45,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     ExpensesModule,
     RevenueModule,
     TimesheetsModule,
+    VendorInvoicesModule,
     ReportsModule,
     SettingsModule,
     RecruitmentModule,

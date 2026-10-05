@@ -36,4 +36,6 @@ export class ListTimesheetsQuery {
   @ApiPropertyOptional() @IsOptional() @IsString() search?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() vendor?: string;
   @ApiPropertyOptional() @IsOptional() @IsIn(["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"]) status?: string;
+  @ApiPropertyOptional({ enum: ["billed", "unbilled"], description: "Whether it's on a vendor invoice" })
+  @IsOptional() @IsIn(["billed", "unbilled"]) billing?: "billed" | "unbilled";
 }

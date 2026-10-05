@@ -7,7 +7,7 @@ import { signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import {
   IconDashboard, IconUsers, IconUser, IconBriefcase, IconWallet, IconReceipt,
-  IconTrendingUp, IconChart, IconSettings, IconCalendar, IconChevronDown, IconMenu, IconX,
+  IconTrendingUp, IconChart, IconSettings, IconCalendar, IconChevronDown, IconMenu, IconX, IconFileText,
 } from "@/components/icons";
 import { useCan } from "@/hooks/use-permissions";
 import { apiFetchClient } from "@/lib/api-client-browser";
@@ -51,6 +51,7 @@ const NAV: NavItem[] = [
   { href: "/timesheets", label: "Timesheets", icon: <IconCalendar />, module: "TIMESHEETS" },
   { href: "/expenses", label: "Expenses", icon: <IconReceipt />, module: "EXPENSES" },
   { href: "/revenue", label: "Revenue", icon: <IconTrendingUp />, module: "REVENUE" },
+  { href: "/vendor-invoices", label: "Vendor invoices", icon: <IconFileText />, module: "INVOICES" },
 ];
 
 const INSIGHTS: NavItem[] = [
@@ -219,7 +220,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
   return (
     <>
       {/* Mobile top bar — the sidebar itself is hidden below lg. */}
-      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-white px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-40 flex print:hidden items-center gap-3 border-b border-line bg-white px-4 py-3 lg:hidden">
         <button onClick={() => setMobileOpen(true)} className="text-ink" aria-label="Open navigation">
           <IconMenu />
         </button>

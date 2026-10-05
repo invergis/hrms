@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { EmployeesService } from "./employees.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -25,6 +26,7 @@ describe("EmployeesService.delete", () => {
         expenseRecord: { count: jest.fn().mockResolvedValue(0), deleteMany: jest.fn() },
         revenueRecord: { count: jest.fn().mockResolvedValue(0), deleteMany: jest.fn() },
         report: { count: jest.fn().mockResolvedValue(0), updateMany: jest.fn() },
+        vendorInvoiceLine: { count: jest.fn().mockResolvedValue(0) },
         $transaction: jest.fn((ops) => Promise.all(ops)),
       },
     };
@@ -77,6 +79,17 @@ describe("EmployeesService.delete", () => {
     expect(prisma.client.payrollRecord.deleteMany).toHaveBeenCalledWith({ where: { employeeId: "emp-1" } });
     expect(prisma.client.expenseRecord.deleteMany).toHaveBeenCalledWith({ where: { employeeId: "emp-1" } });
     expect(prisma.client.revenueRecord.deleteMany).toHaveBeenCalledWith({ where: { employeeId: "emp-1" } });
+  });
+
+  it("refuses a cascade delete when the employee's hours are on vendor invoices", async () => {
+    prisma.client.payrollRecord.count.mockResolvedValue(3);
+    prisma.client.vendorInvoiceLine.count.mockResolvedValue(2);
+
+    await expect(service.delete("company-1", "actor-1", "emp-1", {
+      type: "permanent", reason: "Duplicate Employee", relatedMode: "cascade",
+    })).rejects.toThrow(BadRequestException);
+    expect(prisma.client.$transaction).not.toHaveBeenCalled();
+    expect(prisma.client.employee.delete).not.toHaveBeenCalled();
   });
 
   it("permanent delete with related records and relatedMode=keep marks deleted=PERMANENT but keeps the row and data", async () => {

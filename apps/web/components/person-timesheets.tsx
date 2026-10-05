@@ -78,6 +78,11 @@ export function PersonTimesheets({ type, id }: { type: PersonType; id: string })
                         <div className="text-[11.5px] text-muted">
                           {t.vendorName} · {money2(t.billRate)} / {money2(t.payRate)}{" "}
                           <span className={STATUS_STYLE[t.status]}>{t.status.charAt(0) + t.status.slice(1).toLowerCase()}</span>
+                          {t.invoice && (
+                            <Link href={`/vendor-invoices/${t.invoice.id}`} className="ml-1.5 font-semibold text-link hover:underline">
+                              {t.invoice.invoiceNumber}
+                            </Link>
+                          )}
                         </div>
                       </td>
                       <td className="text-right tabular-nums">{hrs(t.regularHours)}</td>

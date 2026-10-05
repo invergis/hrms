@@ -71,6 +71,8 @@ model Company {
   c2cInvoices       C2CInvoice[]
   c2cPayments       C2CPayment[]
   periodTimesheets  PeriodTimesheet[]
+  vendorInvoices    VendorInvoice[]
+  revenueRecords    RevenueRecord[]
 
   @@map("companies")
 }
@@ -383,26 +385,38 @@ enum RevenuePaymentStatus {
   CANCELLED
 }
 
+// A revenue record belongs to exactly one person — a W2 employee or a C2C
+// consultant (CHECK constraint in the migration). Records raised by a vendor
+// invoice carry vendorInvoiceLineId: the invoice is the source and the
+// record mirrors it, so those are kept in sync by VendorInvoicesService and
+// can't be edited or deleted from the Revenue page. The unique line id is
+// what stops the same work being recorded as revenue twice.
 model RevenueRecord {
-  id             String               @id @default(cuid())
-  revenueCode    String // e.g. RV-9001
-  employeeId     String
-  employee       Employee             @relation(fields: [employeeId], references: [id])
-  department     String
-  client         String
-  project        String?
-  invoiceNumber  String
-  invoiceDate    DateTime
-  dueDate        DateTime?
-  hoursWorked    Decimal              @db.Decimal(8, 2)
-  billingRate    Decimal              @db.Decimal(10, 2)
-  currency       String               @default("USD")
-  paymentStatus  RevenuePaymentStatus @default(PENDING)
-  receivedDate   DateTime?
-  amountReceived Decimal              @default(0) @db.Decimal(12, 2)
-  paymentMethod  PaymentMethod
-  taxAmount      Decimal              @default(0) @db.Decimal(10, 2)
-  discount       Decimal              @default(0) @db.Decimal(10, 2)
+  id                  String               @id @default(cuid())
+  companyId           String
+  company             Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  revenueCode         String // e.g. RV-9001
+  employeeId          String?
+  employee            Employee?            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  consultantId        String?
+  consultant          C2CConsultant?       @relation(fields: [consultantId], references: [id], onDelete: Restrict)
+  vendorInvoiceLineId String?              @unique
+  vendorInvoiceLine   VendorInvoiceLine?   @relation(fields: [vendorInvoiceLineId], references: [id], onDelete: Cascade)
+  department          String
+  client              String
+  project             String?
+  invoiceNumber       String
+  invoiceDate         DateTime
+  dueDate             DateTime?
+  hoursWorked         Decimal              @db.Decimal(8, 2)
+  billingRate         Decimal              @db.Decimal(10, 2)
+  currency            String               @default("USD")
+  paymentStatus       RevenuePaymentStatus @default(PENDING)
+  receivedDate        DateTime?
+  amountReceived      Decimal              @default(0) @db.Decimal(12, 2)
+  paymentMethod       PaymentMethod
+  taxAmount           Decimal              @default(0) @db.Decimal(10, 2)
+  discount            Decimal              @default(0) @db.Decimal(10, 2)
 
   // Persisted derived totals (revenueAmount, netRevenue, outstandingAmount in the old app)
   revenueAmount     Decimal @db.Decimal(12, 2)
@@ -415,7 +429,9 @@ model RevenueRecord {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([companyId, invoiceDate])
   @@index([employeeId])
+  @@index([consultantId])
   @@index([invoiceDate])
   @@map("revenue_records")
 }
@@ -1160,6 +1176,7 @@ model C2CConsultant {
 
   timesheets       C2CTimesheet[]
   periodTimesheets PeriodTimesheet[]
+  revenueRecords   RevenueRecord[]
   invoiceLineItems C2CInvoiceLineItem[]
   paymentLineItems C2CPaymentLineItem[]
 
@@ -1380,11 +1397,112 @@ model PeriodTimesheet {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Set once the timesheet is billed on a vendor invoice. "Invoiced" is
+  // derived from this rather than stored as a status, so it can't drift.
+  invoiceLine VendorInvoiceLine?
+
   @@index([companyId, periodStart])
   @@index([companyId, status])
   @@index([employeeId])
   @@index([consultantId])
   @@map("period_timesheets")
+}
+
+// ---------------------------------------------------------------------------
+// Vendor invoices (the Invoices module).
+//
+// Raised from APPROVED semi-monthly timesheets: one invoice per vendor per
+// half-month period, one line per timesheet. VendorInvoiceLine.timesheetId is
+// unique, which is what stops a timesheet being billed twice. Each line
+// creates one RevenueRecord (W2 or C2C), kept in step with the invoice as
+// payments are recorded.
+//
+// Money is stored, not derived: subtotal is fixed when the invoice is raised,
+// and amountReceived/outstandingAmount/status are recomputed from the payment
+// rows on every payment change (VendorInvoicesService.recompute). OVERDUE is
+// refreshed on read once the due date passes.
+// ---------------------------------------------------------------------------
+
+enum VendorInvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+model VendorInvoice {
+  id                String              @id @default(cuid())
+  companyId         String
+  company           Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoiceNumber     String // e.g. VI-1001, sequential per company
+  vendorName        String // typed, matching PeriodTimesheet.vendorName
+  periodStart       DateTime            @db.Date
+  periodEnd         DateTime            @db.Date
+  issueDate         DateTime            @db.Date
+  dueDate           DateTime            @db.Date
+  subtotal          Decimal             @db.Decimal(12, 2)
+  taxAmount         Decimal             @default(0) @db.Decimal(12, 2)
+  discount          Decimal             @default(0) @db.Decimal(12, 2)
+  totalAmount       Decimal             @db.Decimal(12, 2) // subtotal + tax − discount
+  amountReceived    Decimal             @default(0) @db.Decimal(12, 2)
+  outstandingAmount Decimal             @db.Decimal(12, 2)
+  status            VendorInvoiceStatus @default(DRAFT)
+  sentAt            DateTime?
+  paidAt            DateTime?
+  notes             String?
+  createdById       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lines    VendorInvoiceLine[]
+  payments VendorInvoicePayment[]
+
+  @@unique([companyId, invoiceNumber])
+  @@index([companyId, status])
+  @@index([companyId, vendorName])
+  @@index([companyId, issueDate])
+  @@map("vendor_invoices")
+}
+
+// One per timesheet. Person name, period and figures are copied at creation
+// so the invoice reads the same even if the person is later renamed.
+model VendorInvoiceLine {
+  id           String          @id @default(cuid())
+  invoiceId    String
+  invoice      VendorInvoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  timesheetId  String          @unique
+  timesheet    PeriodTimesheet @relation(fields: [timesheetId], references: [id], onDelete: Restrict)
+  personName   String
+  periodWorked String // "Oct 1–15, 2026"
+  hours        Decimal         @db.Decimal(8, 2) // billable: regular + overtime
+  rate         Decimal         @db.Decimal(10, 2)
+  lineAmount   Decimal         @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+
+  revenueRecord RevenueRecord?
+
+  @@index([invoiceId])
+  @@map("vendor_invoice_lines")
+}
+
+model VendorInvoicePayment {
+  id          String        @id @default(cuid())
+  invoiceId   String
+  invoice     VendorInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount      Decimal       @db.Decimal(12, 2)
+  paymentDate DateTime      @db.Date
+  reference   String?
+  method      PaymentMethod @default(BANK_TRANSFER)
+  notes       String?
+  createdById String?
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("vendor_invoice_payments")
 }
 
 // ------------------------------ Requirements ------------------------------
