@@ -23,6 +23,18 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.2.1
+
+Plain pages — the Privacy Policy, Terms of Use and Cookie Policy among them —
+were served without `sections.css`, because the rule that decided when to load
+it named the views that render a homepage-style section and missed the rest.
+The breadcrumb lost its flex row and stacked one item per line, the page header
+lost its spacing, and the closing call-to-action band rendered unstyled. It now
+loads on every front-end view, and the chrome every template shares — the
+breadcrumb, the page and article headers, the search results, the empty state —
+has moved into `main.css`, where it belongs and where a missed view cannot
+strand it again.
+
 ### 1.2.0
 
 The capability cards, the two offices, and the five plugins the theme is built

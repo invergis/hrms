@@ -1351,7 +1351,85 @@ select {
 .site-footer__copyright { margin: 0; }
 .site-footer__legal-list { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
-/* 14. Utilities and motion ================================================= */
+/* 14. Article and page chrome ============================================ */
+
+/* The breadcrumb, the page and article headers, the search results and the
+   empty state belong to every template rather than to the homepage sections.
+   They used to live in sections.css, which a plain page, a post and the
+   search results never load — so the breadcrumb lost its flex row and stacked
+   one item per line, and the headers lost their spacing entirely. */
+
+/* Breadcrumbs ============================================================== */
+
+.breadcrumbs { position: relative; margin-bottom: 26px; font-size: .875rem; }
+.breadcrumbs__list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.breadcrumbs__item { display: inline-flex; align-items: center; gap: 6px; color: #7D97AF; }
+.breadcrumbs__item a { color: #A8BED2; }
+.breadcrumbs__item a:hover { color: var(--iv-white); }
+.breadcrumbs__sep { color: #4A6884; }
+
+.page-header .breadcrumbs__item,
+.entry-header .breadcrumbs__item { color: var(--iv-muted); }
+.page-header .breadcrumbs__item a,
+.entry-header .breadcrumbs__item a { color: var(--iv-slate); }
+.page-header .breadcrumbs__sep,
+.entry-header .breadcrumbs__sep { color: var(--iv-border-strong); }
+
+/* Article meta ============================================================= */
+
+.entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 20px; font-size: .875rem; color: var(--iv-muted); }
+
+.entry-meta__category {
+	color: var(--iv-primary);
+	font-weight: 600;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	font-size: .75rem;
+}
+
+.entry-header { padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem); padding-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+.entry-title { font-size: var(--iv-fs-h1); text-wrap: balance; }
+.entry-standfirst { margin: 20px 0 0; color: var(--iv-muted); font-size: var(--iv-fs-lead); }
+
+.entry-byline { display: flex; align-items: center; gap: 12px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--iv-border); }
+.entry-byline__avatar { border-radius: 50%; }
+.entry-byline__name { margin: 0; color: var(--iv-ink); font-weight: 600; font-size: var(--iv-fs-small); }
+.entry-byline__role { margin: 0; color: var(--iv-muted); font-size: .8125rem; }
+
+.entry-media { margin-bottom: clamp(2rem, 1.5rem + 2vw, 3rem); }
+.entry-media img { width: 100%; border-radius: var(--iv-radius-lg); }
+.entry-media--inline { margin-bottom: 2rem; }
+
+.entry-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); padding-bottom: var(--iv-section); }
+.entry-layout .entry-content { max-width: var(--iv-max-narrow); margin-inline: auto; }
+body:not(.no-sidebar) .entry-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+body:not(.no-sidebar) .entry-layout .entry-content { margin-inline: 0; }
+
+.entry-sidebar { align-self: start; position: sticky; top: calc(var(--iv-header-h) + 24px); display: grid; gap: 28px; }
+.widget__title { margin: 0 0 14px; font-size: 1rem; }
+
+.entry-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 36px; }
+.entry-tags a { display: inline-block; padding: 6px 12px; background: var(--iv-mist); border-radius: 100px; color: var(--iv-slate); font-size: .8125rem; }
+.entry-tags a:hover { background: var(--iv-primary-light); color: var(--iv-primary); }
+
+.page-header { padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem); padding-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+.page-header__title { font-size: var(--iv-fs-h1); text-wrap: balance; }
+.page-header__lead { margin: 18px 0 0; color: var(--iv-muted); font-size: var(--iv-fs-lead); }
+
+.search-page__form { margin-bottom: clamp(28px, 3vw, 48px); }
+.search-results { display: grid; gap: 4px; }
+.search-result { padding: 24px 0; border-bottom: 1px solid var(--iv-border); }
+.search-result__type { margin: 0 0 6px; color: var(--iv-primary); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.search-result__title { margin: 0 0 8px; font-size: 1.25rem; }
+.search-result__title a { color: var(--iv-ink); }
+.search-result__title a:hover { color: var(--iv-primary); }
+.search-result__excerpt { margin: 0; color: var(--iv-muted); font-size: var(--iv-fs-small); }
+
+.empty-state { padding: clamp(32px, 3vw, 56px); background: var(--iv-mist); border-radius: var(--iv-radius-lg); text-align: center; color: var(--iv-muted); }
+.empty-state__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+.empty-state .btn { margin-top: 20px; width: auto; }
+
+/* 15. Utilities and motion ================================================= */
 
 .is-flipped { transform: rotate(180deg); }
 
@@ -1426,6 +1504,9 @@ select {
 }
 
 @media (max-width: 1024px) {
+	/* The article sidebar drops under the body rather than beside it. */
+	body:not(.no-sidebar) .entry-layout { grid-template-columns: 1fr; }
+	.entry-sidebar { position: static; }
 	.card-grid--insights, .card-grid--why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.card-grid--industries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.site-footer__top { grid-template-columns: 1fr; }
