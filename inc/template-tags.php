@@ -805,3 +805,105 @@ function invergis_thumbnail( $post_id, $size = 'invergis-card', $icon = 'ai', $e
 	</span>
 	<?php
 }
+
+/**
+ * Pull a table of contents out of article HTML, giving every heading an id.
+ *
+ * Elementor and the block editor both emit plain `<h2>`/`<h3>` tags with no
+ * anchors, so the ids are added here rather than expected in the content. A
+ * heading that already carries an id keeps it — a hand-written anchor someone
+ * is linking to must not change.
+ *
+ * @param string $html Rendered post content.
+ * @return array{html:string,items:array<int,array<string,string>>}
+ */
+function invergis_article_toc( $html ) {
+	$items = array();
+	$used  = array();
+
+	$html = (string) preg_replace_callback(
+		'#<h([23])([^>]*)>(.*?)</h\1>#is',
+		static function ( $match ) use ( &$items, &$used ) {
+			$level = (int) $match[1];
+			$attrs = $match[2];
+			$inner = $match[3];
+			$text  = trim( wp_strip_all_tags( $inner ) );
+
+			if ( '' === $text ) {
+				return $match[0];
+			}
+
+			if ( preg_match( '/\bid=["\']([^"\']+)["\']/i', $attrs, $has_id ) ) {
+				$id = $has_id[1];
+			} else {
+				$base = sanitize_title( $text );
+				$base = $base ? $base : 'section';
+				$id   = $base;
+				$n    = 2;
+
+				while ( isset( $used[ $id ] ) ) {
+					$id = $base . '-' . $n;
+					++$n;
+				}
+
+				$attrs .= ' id="' . esc_attr( $id ) . '"';
+			}
+
+			$used[ $id ] = true;
+			$items[]     = array(
+				'id'    => $id,
+				'level' => $level,
+				'text'  => $text,
+			);
+
+			return '<h' . $level . $attrs . '>' . $inner . '</h' . $level . '>';
+		},
+		$html
+	);
+
+	return array( 'html' => $html, 'items' => $items );
+}
+
+/**
+ * The author an article should be published under.
+ *
+ * A WordPress install that was never given a display name shows the login —
+ * "admin" — which is not a byline. Where the display name is still the login,
+ * the company is credited instead.
+ *
+ * @param int|null $post_id Post ID, or null for the current post.
+ * @return array{name:string,role:string,initials:string}
+ */
+function invergis_article_author( $post_id = null ) {
+	$post_id = $post_id ? (int) $post_id : get_the_ID();
+	$user_id = (int) get_post_field( 'post_author', $post_id );
+
+	$name  = (string) get_the_author_meta( 'display_name', $user_id );
+	$login = (string) get_the_author_meta( 'user_login', $user_id );
+	$bio   = (string) get_the_author_meta( 'description', $user_id );
+
+	if ( '' === $name || strtolower( $name ) === strtolower( $login ) ) {
+		$name = invergis_company_name();
+	}
+
+	$initials = '';
+	foreach ( preg_split( '/\s+/', trim( $name ) ) as $word ) {
+		if ( '' !== $word ) {
+			$initials .= mb_strtoupper( mb_substr( $word, 0, 1 ) );
+		}
+	}
+
+	$author = array(
+		'name'     => $name,
+		'role'     => $bio ? wp_trim_words( $bio, 8, '' ) : __( 'Contributor', 'invergis' ),
+		'initials' => mb_substr( $initials, 0, 2 ),
+	);
+
+	/**
+	 * Filter the byline.
+	 *
+	 * @param array $author  name, role, initials.
+	 * @param int   $post_id Post ID.
+	 */
+	return apply_filters( 'invergis_article_author', $author, $post_id );
+}
