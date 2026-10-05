@@ -18,6 +18,19 @@ Assets are versioned by file modification time, so nothing needs a cache purge
 for the new CSS to take effect. If the site sits behind a page cache or CDN that
 strips query strings, clear it after upgrading.
 
+If **Appearance → Themes** still shows the old version number after an upload,
+the upload did not replace the theme — WordPress refuses a zip whose version is
+not newer than the installed one. Check the number there against the one in
+`style.css` before looking for the change on the site.
+
+### 1.2.0
+
+The capability cards, the two offices, and the five plugins the theme is built
+to work with. Of these, only the capability summaries touch stored content: the
+seven Digital Transformation summaries were rewritten, and a migration brings a
+capability page's stored excerpt in line with the new text where that excerpt
+is still the one the theme seeded. An edited excerpt is left alone.
+
 ---
 
 ## Installation
