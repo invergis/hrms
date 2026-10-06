@@ -19,7 +19,7 @@ export class UpsertEmployeeDto {
   @ApiPropertyOptional({ enum: WorkModePreference }) @IsOptional() @IsEnum(WorkModePreference) workMode?: WorkModePreference;
   @ApiProperty() @IsString() startDate!: string;
   @ApiProperty({ enum: EmployeeStatus }) @IsEnum(EmployeeStatus) status!: EmployeeStatus;
-  @ApiProperty() @IsNumber() @Min(0) annualSalary!: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) annualSalary?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() visa?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() emergencyContact?: string;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) hourlyRate?: number;

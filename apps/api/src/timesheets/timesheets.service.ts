@@ -134,8 +134,9 @@ export class TimesheetsService {
   }
 
   /** People who can have timesheets entered, with the rates and vendor to
-   *  pre-fill: C2C from the consultant record; W2 bill rate from the
-   *  employee's billing rate and pay rate from annual salary ÷ 2080. */
+   *  pre-fill: C2C from the consultant record; W2 pay rate from the employee's
+   *  hourly pay rate (annual salary ÷ 2080 for older records without one) and
+   *  bill rate and vendor from their most recent timesheet. */
   async people(companyId: string) {
     const [employees, consultants, lastVendors] = await Promise.all([
       this.prisma.client.employee.findMany({
@@ -151,22 +152,25 @@ export class TimesheetsService {
         },
         orderBy: { name: "asc" },
       }),
-      // Most recent vendor per person, to pre-fill the next period.
+      // Most recent vendor and bill rate per person, to pre-fill the next period.
       this.prisma.client.periodTimesheet.findMany({
         where: { companyId },
         orderBy: { periodStart: "desc" },
         distinct: ["employeeId", "consultantId"],
-        select: { employeeId: true, consultantId: true, vendorName: true },
+        select: { employeeId: true, consultantId: true, vendorName: true, billRate: true },
       }),
     ]);
-    const vendorFor = (employeeId: string | null, consultantId: string | null) =>
-      lastVendors.find((v) => v.employeeId === employeeId && v.consultantId === consultantId)?.vendorName;
+    const lastFor = (employeeId: string | null, consultantId: string | null) =>
+      lastVendors.find((v) => v.employeeId === employeeId && v.consultantId === consultantId);
+    const vendorFor = (employeeId: string | null, consultantId: string | null) => lastFor(employeeId, consultantId)?.vendorName;
 
     return [
       ...employees.map((e) => ({
         type: "W2" as const, id: e.id, name: e.name, initials: e.initials, code: e.employeeCode,
-        defaultBillRate: Number(e.hourlyRate ?? 0),
-        defaultPayRate: Math.round((Number(e.annualSalary) / 2080) * 100) / 100,
+        defaultBillRate: Number(lastFor(e.id, null)?.billRate ?? 0),
+        defaultPayRate: e.hourlyRate != null
+          ? Number(e.hourlyRate)
+          : Math.round((Number(e.annualSalary) / 2080) * 100) / 100,
         defaultVendor: vendorFor(e.id, null) ?? "",
         employerName: null,
       })),

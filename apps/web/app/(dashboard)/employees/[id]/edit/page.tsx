@@ -42,7 +42,6 @@ export default function EditEmployeePage() {
     dob: employee.dob ? employee.dob.slice(0, 10) : "",
     gender: employee.gender ?? "",
     status: employee.status,
-    annualSalary: Number(employee.annualSalary ?? 0),
     visa: employee.visa ?? "",
     emergencyContact: employee.emergencyContact ?? "",
     hourlyRate: employee.hourlyRate ? Number(employee.hourlyRate) : undefined,

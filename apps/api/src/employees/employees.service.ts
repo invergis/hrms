@@ -268,7 +268,7 @@ export class EmployeesService {
         workMode: dto.workMode ?? "ONSITE",
         startDate: new Date(dto.startDate),
         status: dto.status,
-        annualSalary: dto.annualSalary,
+        annualSalary: dto.annualSalary ?? 0,
         visa: dto.visa,
         emergencyContact: dto.emergencyContact,
         hourlyRate: dto.hourlyRate,
