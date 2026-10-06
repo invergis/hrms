@@ -1,12 +1,13 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { dbUrl } from "./db-url";
 
 // Prisma v7 connects through a JS driver adapter instead of the Rust engine.
 // pg's connect timeout defaults to "never"; 5s matches the old Prisma default.
 export function createPrismaClient(log: ("warn" | "error")[] = ["error"]) {
   const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: dbUrl("DATABASE_URL"),
     connectionTimeoutMillis: 5_000,
   });
   return new PrismaClient({ adapter, log });
