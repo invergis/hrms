@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { dbUrl } from "./src/db-url";
 
 // Prisma v7 no longer reads .env or takes connection URLs from schema.prisma.
 // The CLI (migrate, studio) uses the direct URL; the runtime client gets the
@@ -15,6 +16,6 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+    url: dbUrl("DIRECT_URL") ?? dbUrl("DATABASE_URL"),
   },
 });
