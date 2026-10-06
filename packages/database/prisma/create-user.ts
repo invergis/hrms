@@ -3,10 +3,10 @@
  *
  * Run with: pnpm db:create-user -- --name "Jane Doe" --email jane@invergis.com --password "Secret123!" --role "HR Manager"
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 import * as bcrypt from "bcrypt";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 function getArg(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);

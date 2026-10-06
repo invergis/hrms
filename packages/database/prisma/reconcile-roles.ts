@@ -15,9 +15,10 @@
  * Run with:
  *   pnpm --filter @invergis/database exec tsx prisma/reconcile-roles.ts
  */
-import { PrismaClient, AppModule } from "@prisma/client";
+import { createPrismaClient } from "../src";
+import { AppModule } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type Perms = Partial<Record<AppModule, boolean>>;
 

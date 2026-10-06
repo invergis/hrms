@@ -5,9 +5,9 @@
  * Run with:
  *   pnpm --filter @invergis/database exec tsx prisma/show-permissions.ts
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   const roles = await prisma.role.findMany({
