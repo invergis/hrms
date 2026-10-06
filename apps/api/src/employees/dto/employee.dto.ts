@@ -22,7 +22,8 @@ export class UpsertEmployeeDto {
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) annualSalary?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() visa?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() emergencyContact?: string;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) hourlyRate?: number;
+  @ApiPropertyOptional({ description: "Hourly pay rate (what we pay the employee)." }) @IsOptional() @IsNumber() @Min(0) hourlyRate?: number;
+  @ApiPropertyOptional({ description: "Vendor pay rate (what the vendor pays us per hour)." }) @IsOptional() @IsNumber() @Min(0) vendorRate?: number;
 }
 
 export class DeleteEmployeeDto {

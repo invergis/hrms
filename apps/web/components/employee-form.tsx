@@ -93,6 +93,10 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
         <input type="number" step="0.01" className={inputClass} {...form.register("hourlyRate")} />
         {err("hourlyRate") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("hourlyRate")}</p>}
       </label>
+      <label className={labelClass}>VENDOR PAY RATE
+        <input type="number" step="0.01" className={inputClass} {...form.register("vendorRate")} />
+        {err("vendorRate") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("vendorRate")}</p>}
+      </label>
       <label className={labelClass}>VISA STATUS
         <input className={inputClass} {...form.register("visa")} />
       </label>

@@ -5,7 +5,8 @@ import { AuditService } from "../audit/audit.service";
 
 // people() pre-fills the rates on a new timesheet. W2 pay comes from the
 // employee's hourly pay rate (annual salary ÷ 2080 only for older records
-// without one); the bill rate comes from their most recent timesheet.
+// without one); the bill rate from their vendor pay rate, else their most
+// recent timesheet.
 
 describe("TimesheetsService.people", () => {
   let service: TimesheetsService;
@@ -13,7 +14,7 @@ describe("TimesheetsService.people", () => {
 
   const employee = (overrides: object) => ({
     id: "emp-1", name: "Jordan Lee", initials: "JL", employeeCode: "E-1",
-    hourlyRate: null, annualSalary: 0, ...overrides,
+    hourlyRate: null, vendorRate: null, annualSalary: 0, ...overrides,
   });
 
   beforeEach(async () => {
@@ -34,7 +35,7 @@ describe("TimesheetsService.people", () => {
     service = module.get(TimesheetsService);
   });
 
-  it("uses the employee's hourly pay rate and last timesheet's bill rate", async () => {
+  it("uses the hourly pay rate, and the last timesheet's bill rate when no vendor pay rate is set", async () => {
     prisma.client.employee.findMany.mockResolvedValue([employee({ hourlyRate: "45.50", annualSalary: 200000 })]);
     prisma.client.periodTimesheet.findMany.mockResolvedValue([
       { employeeId: "emp-1", consultantId: null, vendorName: "Acme", billRate: "70.00" },
@@ -43,6 +44,17 @@ describe("TimesheetsService.people", () => {
     const [w2] = await service.people("company-1");
 
     expect(w2).toMatchObject({ defaultPayRate: 45.5, defaultBillRate: 70, defaultVendor: "Acme" });
+  });
+
+  it("prefers the employee's vendor pay rate over the last timesheet's bill rate", async () => {
+    prisma.client.employee.findMany.mockResolvedValue([employee({ hourlyRate: "45.50", vendorRate: "80.00" })]);
+    prisma.client.periodTimesheet.findMany.mockResolvedValue([
+      { employeeId: "emp-1", consultantId: null, vendorName: "Acme", billRate: "70.00" },
+    ]);
+
+    const [w2] = await service.people("company-1");
+
+    expect(w2).toMatchObject({ defaultPayRate: 45.5, defaultBillRate: 80 });
   });
 
   it("falls back to annual salary ÷ 2080 when no hourly pay rate is set", async () => {

@@ -84,6 +84,7 @@ export interface EmployeeDetail {
   visa?: string | null;
   emergencyContact?: string | null;
   hourlyRate?: number | string | null;
+  vendorRate?: number | string | null;
   ssnMasked?: string | null;
   payrollCost: number;
   expenseCost: number;

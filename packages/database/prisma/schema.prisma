@@ -235,7 +235,8 @@ model Employee {
   visa             String?
   emergencyContact String?
   photoS3Key       String? // AWS S3 object key for the employee photo
-  hourlyRate       Decimal?           @db.Decimal(10, 2) // for vendor-invoice billing, independent of annualSalary
+  hourlyRate       Decimal?           @db.Decimal(10, 2) // hourly pay rate (what we pay the employee)
+  vendorRate       Decimal?           @db.Decimal(10, 2) // vendor pay rate (what the vendor pays us per hour)
 
   deleted        DeletionState @default(NONE)
   deletionReason String?

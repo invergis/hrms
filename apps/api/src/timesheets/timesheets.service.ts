@@ -135,13 +135,14 @@ export class TimesheetsService {
 
   /** People who can have timesheets entered, with the rates and vendor to
    *  pre-fill: C2C from the consultant record; W2 pay rate from the employee's
-   *  hourly pay rate (annual salary ÷ 2080 for older records without one) and
-   *  bill rate and vendor from their most recent timesheet. */
+   *  hourly pay rate (annual salary ÷ 2080 for older records without one),
+   *  bill rate from their vendor pay rate (else their most recent timesheet),
+   *  and vendor from their most recent timesheet. */
   async people(companyId: string) {
     const [employees, consultants, lastVendors] = await Promise.all([
       this.prisma.client.employee.findMany({
         where: { companyId, status: "ACTIVE", deleted: "NONE" },
-        select: { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, annualSalary: true },
+        select: { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, vendorRate: true, annualSalary: true },
         orderBy: { name: "asc" },
       }),
       this.prisma.client.c2CConsultant.findMany({
@@ -167,7 +168,7 @@ export class TimesheetsService {
     return [
       ...employees.map((e) => ({
         type: "W2" as const, id: e.id, name: e.name, initials: e.initials, code: e.employeeCode,
-        defaultBillRate: Number(lastFor(e.id, null)?.billRate ?? 0),
+        defaultBillRate: Number(e.vendorRate ?? lastFor(e.id, null)?.billRate ?? 0),
         defaultPayRate: e.hourlyRate != null
           ? Number(e.hourlyRate)
           : Math.round((Number(e.annualSalary) / 2080) * 100) / 100,
