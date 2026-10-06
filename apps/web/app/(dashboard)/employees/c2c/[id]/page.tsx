@@ -4,15 +4,14 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useC2CConsultant, useDeleteC2CConsultant } from "@/hooks/use-c2c-consultants";
-import { useC2CTimesheets, useCreateC2CTimesheet } from "@/hooks/use-c2c-timesheets";
+import { useC2CTimesheets } from "@/hooks/use-c2c-timesheets";
 import { PersonTimesheets } from "@/components/person-timesheets";
 import { useC2CInvoiceHistoryByConsultant, toPeriod as toInvoicePeriod } from "@/hooks/use-c2c-invoices";
 import { useC2CPaymentHistoryByConsultant, toPeriod as toPaymentPeriod } from "@/hooks/use-c2c-payments";
-import { C2CTimesheetDialog } from "@/components/c2c-timesheet-dialogs";
 import { EmployeesTabs } from "@/components/employees-tabs";
 import { Panel, EmptyRow, StatusPill, ConfirmDialog } from "@/components/ui";
 import {
-  IconArrowLeft, IconMore, IconPlus, IconUser, IconBriefcase, IconWallet, IconTrendingUp, IconChart, IconDollar, IconCalendar,
+  IconArrowLeft, IconMore, IconUser, IconBriefcase, IconWallet, IconTrendingUp, IconChart, IconDollar, IconCalendar,
 } from "@/components/icons";
 
 const money = (n: number) =>
@@ -120,7 +119,7 @@ export default function C2CConsultantProfilePage() {
       {tab === "Timesheets" && (
         <>
           <PersonTimesheets type="C2C" id={id} />
-          <TimesheetsTab consultantId={id} consultant={c} />
+          <TimesheetsTab consultantId={id} />
         </>
       )}
       {tab === "Invoices" && <InvoicesTab consultantId={id} />}
@@ -222,36 +221,30 @@ function OverviewTab({ c }: { c: any }) {
   );
 }
 
-function TimesheetsTab({ consultantId, consultant }: { consultantId: string; consultant: any }) {
-  const [createOpen, setCreateOpen] = useState(false);
+function TimesheetsTab({ consultantId }: { consultantId: string }) {
   const { data, isLoading } = useC2CTimesheets({ consultantId, pageSize: 100 });
-  const createTimesheet = useCreateC2CTimesheet();
   const items = data?.items ?? [];
 
   return (
     <div className="grid gap-4">
       <Panel
         title="Monthly timesheets (previous system)"
-        subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"}`}
-        action={<button onClick={() => setCreateOpen(true)} className="btn-secondary"><IconPlus /> Log hours</button>}
+        subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"} · read-only. Log new hours in Timesheets.`}
       >
         <div className="overflow-x-auto">
           <table className="data-table min-w-[640px]">
             <thead>
-              <tr>{["Client", "Billing month", "Total hours", "Status", ""].map((h) => <th key={h}>{h}</th>)}</tr>
+              <tr>{["Client", "Billing month", "Total hours", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={5} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={5} message="No timesheets logged yet." />
+              {isLoading ? <EmptyRow colSpan={4} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={4} message="No timesheets in the previous system." />
                 : items.map((t) => (
                   <tr key={t.id}>
                     <td>{t.client.name}</td>
                     <td className="text-[12px] text-muted">{t.label}</td>
                     <td className="font-semibold">{Number(t.totalHours).toFixed(2)}</td>
                     <td><StatusPill status={t.status} /></td>
-                    <td className="text-right">
-                      <Link href={`/employees/c2c/timesheets/${t.id}`} className="icon-btn">View</Link>
-                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -259,16 +252,6 @@ function TimesheetsTab({ consultantId, consultant }: { consultantId: string; con
         </div>
       </Panel>
 
-      {createOpen && (
-        <C2CTimesheetDialog
-          consultantId={consultantId}
-          consultantName={consultant.name}
-          isPending={createTimesheet.isPending}
-          error={createTimesheet.error as any}
-          onCancel={() => setCreateOpen(false)}
-          onSave={(v) => createTimesheet.mutate(v, { onSuccess: () => setCreateOpen(false) })}
-        />
-      )}
     </div>
   );
 }

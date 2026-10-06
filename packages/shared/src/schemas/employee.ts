@@ -17,10 +17,12 @@ export const employeeSchema = z.object({
   workMode: z.enum(["ONSITE", "HYBRID", "REMOTE", "ANY"]).optional(),
   startDate: z.string().min(1, "Date of joining is required."),
   status: z.enum(["ACTIVE", "INACTIVE"]),
-  annualSalary: z.coerce.number().nonnegative("Salary cannot be negative."),
+  // No longer entered on the employee form; kept for older records and for
+  // candidates converted from recruitment.
+  annualSalary: z.coerce.number().nonnegative("Salary cannot be negative.").optional(),
   visa: z.string().optional(),
   emergencyContact: z.string().optional(),
-  hourlyRate: z.coerce.number().nonnegative("Hourly rate cannot be negative.").optional(),
+  hourlyRate: z.coerce.number().nonnegative("Hourly pay rate cannot be negative.").optional(),
 });
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 

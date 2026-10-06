@@ -9,10 +9,9 @@ import {
   type EmployeeDocument,
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
-import { useTimesheets, useCreateTimesheet } from "@/hooks/use-timesheets";
+import { useTimesheets } from "@/hooks/use-timesheets";
 import { PersonTimesheets } from "@/components/person-timesheets";
 import { useInvoiceHistoryByEmployee, toPeriod } from "@/hooks/use-invoices";
-import { TimesheetDialog, ImportTimesheetButton } from "@/components/timesheet-dialogs";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
@@ -49,8 +48,6 @@ export default function EmployeeProfilePage() {
   const deleteEmployee = useDeleteEmployee();
 
   if (isLoading || !e) return <div className="py-12 text-center text-muted">Loading…</div>;
-
-  const monthlySalary = Number(e.annualSalary ?? 0) / 12;
 
   return (
     <div>
@@ -140,8 +137,8 @@ export default function EmployeeProfilePage() {
         ))}
       </div>
 
-      {tab === "Overview" && <OverviewTab employee={e} monthlySalary={monthlySalary} />}
-      {tab === "Payroll" && <PayrollTab employeeId={id} monthlySalary={monthlySalary} employee={e} />}
+      {tab === "Overview" && <OverviewTab employee={e} />}
+      {tab === "Payroll" && <PayrollTab employeeId={id} />}
       {tab === "Timesheets" && (
         <>
           <PersonTimesheets type="W2" id={id} />
@@ -228,7 +225,7 @@ function SectionTitle({ icon, children }: { icon: React.ReactNode; children: Rea
   );
 }
 
-function OverviewTab({ employee: e, monthlySalary }: { employee: any; monthlySalary: number }) {
+function OverviewTab({ employee: e }: { employee: any }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="panel p-5">
@@ -262,24 +259,20 @@ function OverviewTab({ employee: e, monthlySalary }: { employee: any; monthlySal
       <div className="panel p-5 lg:col-span-2">
         <SectionTitle icon={<IconDollar size={17} />}>Compensation</SectionTitle>
         <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          <Row label="Annual salary" value={money(Number(e.annualSalary ?? 0))} />
-          <Row label="Monthly salary" value={money(monthlySalary)} />
+          <Row label="Hourly pay rate" value={e.hourlyRate ? money(Number(e.hourlyRate)) + "/hr" : null} />
           <Row label="Payroll cost" value={money(e.payrollCost)} />
           <Row label="Currency" value="USD" />
-          <Row label="Hourly rate (vendor billing)" value={e.hourlyRate ? money(Number(e.hourlyRate)) : null} />
         </div>
         <p className="mt-2 text-[12px] text-muted">
-          Payroll cost is the total of processed pay runs including employer liability, not the contracted salary.
-          Hourly rate is used only for billing vendors on the Timesheets tab.
+          Payroll cost is the total of processed pay runs including employer liability. The hourly pay rate
+          pre-fills the pay rate on new timesheets.
         </p>
       </div>
     </div>
   );
 }
 
-function PayrollTab({ employeeId, monthlySalary, employee }: {
-  employeeId: string; monthlySalary: number; employee: any;
-}) {
+function PayrollTab({ employeeId }: { employeeId: string }) {
   const { data, isLoading } = usePayrollList({ employeeId, pageSize: 50 });
   const items = data?.items ?? [];
 
@@ -288,8 +281,6 @@ function PayrollTab({ employeeId, monthlySalary, employee }: {
       <div className="panel p-5">
         <SectionTitle icon={<IconDollar size={17} />}>Compensation summary</SectionTitle>
         <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          <Row label="Annual salary" value={money(Number(employee.annualSalary ?? 0))} />
-          <Row label="Monthly salary" value={money(monthlySalary)} />
           <Row label="Pay runs" value={String(items.length)} />
           <Row label="Total paid" value={money(items.reduce((s, p) => s + Number(p.net ?? 0), 0))} />
         </div>
@@ -330,10 +321,8 @@ function PayrollTab({ employeeId, monthlySalary, employee }: {
 }
 
 function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee: any }) {
-  const [createOpen, setCreateOpen] = useState(false);
   const { data, isLoading } = useTimesheets({ employeeId, pageSize: 100 });
   const { data: invoiceHistory } = useInvoiceHistoryByEmployee(employeeId);
-  const createTimesheet = useCreateTimesheet();
   const items = data?.items ?? [];
 
   const timesheetsBilled = items.filter((t) => t.status === "INVOICED").length;
@@ -345,47 +334,32 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
     <div className="grid gap-4">
       <div className="panel p-5">
         <SectionTitle icon={<IconDollar size={17} />}>Vendor billing summary</SectionTitle>
-        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
-          <Row label="Hourly rate" value={employee.hourlyRate ? money(Number(employee.hourlyRate)) : "Not set"} />
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
           <Row label="Timesheets billed" value={String(timesheetsBilled)} />
           <Row label="Total hours logged" value={totalHours.toFixed(2)} />
           <Row label="Total invoiced" value={money(totalInvoiced)} />
           <Row label="Paid to date" value={money(totalPaid)} />
         </div>
-        {!employee.hourlyRate && (
-          <p className="mt-2 text-[12px] text-warn">
-            Set an hourly rate on this employee's profile before generating an invoice.
-          </p>
-        )}
       </div>
 
       <Panel
         title="Monthly timesheets (previous system)"
-        subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"}`}
-        action={
-          <div className="flex items-center gap-2">
-            <ImportTimesheetButton />
-            <button onClick={() => setCreateOpen(true)} className="btn-secondary"><IconPlus /> Log hours</button>
-          </div>
-        }
+        subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"} · read-only. Log new hours in Timesheets.`}
       >
         <div className="overflow-x-auto">
           <table className="data-table min-w-[640px]">
             <thead>
-              <tr>{["Vendor", "Billing month", "Total hours", "Status", ""].map((h) => <th key={h}>{h}</th>)}</tr>
+              <tr>{["Vendor", "Billing month", "Total hours", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={5} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={5} message="No timesheets logged yet." />
+              {isLoading ? <EmptyRow colSpan={4} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={4} message="No timesheets in the previous system." />
                 : items.map((t) => (
                   <tr key={t.id}>
                     <td>{t.vendor.name}</td>
                     <td className="text-[12px] text-muted">{t.label}</td>
                     <td className="font-semibold">{Number(t.totalHours).toFixed(2)}</td>
                     <td><StatusPill status={t.status} /></td>
-                    <td className="text-right">
-                      <Link href={`/employees/timesheets/${t.id}`} className="icon-btn">View</Link>
-                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -421,16 +395,6 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
         </div>
       </Panel>
 
-      {createOpen && (
-        <TimesheetDialog
-          employeeId={employeeId}
-          employeeName={employee.name}
-          isPending={createTimesheet.isPending}
-          error={createTimesheet.error as any}
-          onCancel={() => setCreateOpen(false)}
-          onSave={(v) => createTimesheet.mutate(v, { onSuccess: () => setCreateOpen(false) })}
-        />
-      )}
     </div>
   );
 }

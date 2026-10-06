@@ -89,11 +89,7 @@ export function EmployeeForm({ defaultValues, onSubmit, isPending, submitLabel =
           <option value="INACTIVE">Inactive</option>
         </select>
       </label>
-      <label className={labelClass}>ANNUAL SALARY
-        <input type="number" step="0.01" className={inputClass} {...form.register("annualSalary")} />
-        {err("annualSalary") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("annualSalary")}</p>}
-      </label>
-      <label className={labelClass}>HOURLY RATE (VENDOR BILLING)
+      <label className={labelClass}>HOURLY PAY RATE
         <input type="number" step="0.01" className={inputClass} {...form.register("hourlyRate")} />
         {err("hourlyRate") && <p className="mt-1 text-[12px] font-semibold text-bad">{err("hourlyRate")}</p>}
       </label>
