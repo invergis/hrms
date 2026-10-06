@@ -4,10 +4,11 @@
  *
  * Run with: pnpm db:seed
  */
-import { PrismaClient, AppModule, DeletionState, PaymentMethod, PayrollStatus, ExpenseApprovalStatus, RevenuePaymentStatus, ReportStatus, BackupType, LogLevel } from "@prisma/client";
+import { createPrismaClient } from "../src";
+import { AppModule, DeletionState, PaymentMethod, PayrollStatus, ExpenseApprovalStatus, RevenuePaymentStatus, ReportStatus, BackupType, LogLevel } from "@prisma/client";
 import * as bcrypt from "bcrypt";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   // Reuse the existing company rather than creating another. A plain create()

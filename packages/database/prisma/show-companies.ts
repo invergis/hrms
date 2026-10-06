@@ -11,9 +11,9 @@
  * Run with:
  *   pnpm --filter @invergis/database exec tsx prisma/show-companies.ts
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   const companies = await prisma.company.findMany({ orderBy: { createdAt: "asc" } });

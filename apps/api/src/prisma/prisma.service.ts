@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 // Constructs its own PrismaClient directly (via the @prisma/client dependency
@@ -7,7 +8,14 @@ import { PrismaClient } from "@prisma/client";
 // imports don't reliably resolve at runtime in this monorepo setup.
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  //
+  // Prisma v7 connects through the pg driver adapter. pg's connect timeout
+  // defaults to "never"; 5s matches the old Prisma default.
   readonly client = new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 5_000,
+    }),
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 

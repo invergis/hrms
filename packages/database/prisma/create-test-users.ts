@@ -13,10 +13,10 @@
  *   pnpm --filter @invergis/database exec tsx prisma/create-test-users.ts
  *   pnpm --filter @invergis/database exec tsx prisma/create-test-users.ts --clean
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 import * as bcrypt from "bcrypt";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const PASSWORD = "TestPass!123";
 const EMAIL_DOMAIN = "test.invergis.local"; // clearly not a real domain

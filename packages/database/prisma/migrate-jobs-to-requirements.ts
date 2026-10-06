@@ -10,9 +10,9 @@
  *
  * Run with: pnpm --filter @invergis/database exec tsx prisma/migrate-jobs-to-requirements.ts
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   const postings = await prisma.jobPosting.findMany({ include: { candidates: true } });

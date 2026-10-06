@@ -12,9 +12,9 @@
  * Run with:
  *   pnpm --filter @invergis/database exec tsx prisma/backfill-partners.ts
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const int = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;

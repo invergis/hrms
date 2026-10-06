@@ -19,12 +19,13 @@
  * To remove it again:
  *   pnpm --filter @invergis/database exec tsx prisma/generate-test-data.ts --clean
  */
-import { PrismaClient, EmploymentType, EmployeeStatus, PaymentMethod, PayrollStatus,
+import { createPrismaClient } from "../src";
+import { EmploymentType, EmployeeStatus, PaymentMethod, PayrollStatus,
          ExpenseApprovalStatus, RevenuePaymentStatus, MarketingStatus, PayType,
          WorkModePreference, SubmissionStatus, InterviewType, InterviewResult,
          CandidateStage, RequirementStatus, RequirementPriority } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // Marks generated records so --clean can find them without touching real data.
 const TEST_PREFIX = "TD";
