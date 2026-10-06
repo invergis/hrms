@@ -45,6 +45,7 @@ export default function EditEmployeePage() {
     visa: employee.visa ?? "",
     emergencyContact: employee.emergencyContact ?? "",
     hourlyRate: employee.hourlyRate ? Number(employee.hourlyRate) : undefined,
+    vendorRate: employee.vendorRate ? Number(employee.vendorRate) : undefined,
   } as Partial<EmployeeInput>;
 
   return (

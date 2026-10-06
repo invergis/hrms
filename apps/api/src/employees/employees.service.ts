@@ -272,6 +272,7 @@ export class EmployeesService {
         visa: dto.visa,
         emergencyContact: dto.emergencyContact,
         hourlyRate: dto.hourlyRate,
+        vendorRate: dto.vendorRate,
       },
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Created", module: "Employees", details: `Created employee ${employee.name} (${employee.employeeCode})` });
@@ -304,6 +305,7 @@ export class EmployeesService {
         visa: dto.visa,
         emergencyContact: dto.emergencyContact,
         hourlyRate: dto.hourlyRate,
+        vendorRate: dto.vendorRate,
       },
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Updated", module: "Employees", details: `Updated employee ${employee.name} (${employee.employeeCode})` });

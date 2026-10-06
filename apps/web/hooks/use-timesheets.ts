@@ -6,7 +6,7 @@ import { apiFetchClient } from "@/lib/api-client-browser";
 export type TimesheetStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "INVOICED";
 
 export interface TimesheetEmployee {
-  id: string; name: string; initials: string; employeeCode: string; hourlyRate?: string | number | null;
+  id: string; name: string; initials: string; employeeCode: string; hourlyRate?: string | number | null; vendorRate?: string | number | null;
 }
 export interface TimesheetVendor {
   id: string; name: string; vendorCode: string;

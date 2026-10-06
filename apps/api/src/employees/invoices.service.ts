@@ -5,7 +5,7 @@ import { GenerateInvoiceDto, UpdateInvoiceDto } from "./dto/timesheet.dto";
 import { resolveMonthPeriod } from "./timesheet-period.util";
 import { Prisma } from "@prisma/client";
 
-const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true };
+const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, vendorRate: true };
 const VENDOR_SELECT = { id: true, name: true, vendorCode: true, contactName: true, email: true };
 const LINE_ITEM_INCLUDE = { employee: { select: EMPLOYEE_SELECT } };
 const INVOICE_INCLUDE = { vendor: { select: VENDOR_SELECT }, lineItems: { include: LINE_ITEM_INCLUDE } };
@@ -65,7 +65,7 @@ export class InvoicesService {
     }
 
     const lineItemsData = approved.map((ts) => {
-      const rate = Number(ts.employee.hourlyRate ?? 0);
+      const rate = Number(ts.employee.vendorRate ?? 0);
       const hoursWorked = Number(ts.totalHours);
       return { employeeId: ts.employeeId, timesheetId: ts.id, hoursWorked, rate, subtotal: hoursWorked * rate };
     });

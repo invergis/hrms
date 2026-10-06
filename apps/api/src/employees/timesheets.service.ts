@@ -6,7 +6,7 @@ import { parseTimesheetFile } from "./timesheet-parser";
 import { resolveMonthPeriod } from "./timesheet-period.util";
 import { Prisma, Timesheet, TimesheetSource } from "@prisma/client";
 
-const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true };
+const EMPLOYEE_SELECT = { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, vendorRate: true };
 const VENDOR_SELECT = { id: true, name: true, vendorCode: true };
 const TIMESHEET_INCLUDE = {
   employee: { select: EMPLOYEE_SELECT },

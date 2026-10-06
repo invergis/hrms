@@ -260,12 +260,13 @@ function OverviewTab({ employee: e }: { employee: any }) {
         <SectionTitle icon={<IconDollar size={17} />}>Compensation</SectionTitle>
         <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
           <Row label="Hourly pay rate" value={e.hourlyRate ? money(Number(e.hourlyRate)) + "/hr" : null} />
+          <Row label="Vendor pay rate" value={e.vendorRate ? money(Number(e.vendorRate)) + "/hr" : null} />
           <Row label="Payroll cost" value={money(e.payrollCost)} />
           <Row label="Currency" value="USD" />
         </div>
         <p className="mt-2 text-[12px] text-muted">
-          Payroll cost is the total of processed pay runs including employer liability. The hourly pay rate
-          pre-fills the pay rate on new timesheets.
+          Payroll cost is the total of processed pay runs including employer liability. The hourly pay rate and
+          vendor pay rate pre-fill the pay and bill rates on new timesheets.
         </p>
       </div>
     </div>
@@ -334,7 +335,8 @@ function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee:
     <div className="grid gap-4">
       <div className="panel p-5">
         <SectionTitle icon={<IconDollar size={17} />}>Vendor billing summary</SectionTitle>
-        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
+          <Row label="Vendor pay rate" value={employee.vendorRate ? money(Number(employee.vendorRate)) + "/hr" : "Not set"} />
           <Row label="Timesheets billed" value={String(timesheetsBilled)} />
           <Row label="Total hours logged" value={totalHours.toFixed(2)} />
           <Row label="Total invoiced" value={money(totalInvoiced)} />
