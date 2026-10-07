@@ -50,6 +50,34 @@ function invergis_meta_fields( $box ) {
 			'use_cases'  => array( 'label' => __( 'Use cases', 'invergis' ), 'type' => 'textarea', 'rows' => 5, 'help' => $list_hint ),
 			'tech'       => array( 'label' => __( 'Capabilities applied', 'invergis' ), 'type' => 'textarea', 'rows' => 5, 'help' => $list_hint ),
 		),
+		'case_study' => array(
+			'cs_region'         => array( 'label' => __( 'Region', 'invergis' ), 'type' => 'text', 'help' => __( 'Shown as a tag at the top, e.g. North America. Leave empty to omit the tag.', 'invergis' ) ),
+			'cs_sector'         => array( 'label' => __( 'Industry', 'invergis' ), 'type' => 'text', 'help' => __( 'Shown as a tag at the top, e.g. Financial Services.', 'invergis' ) ),
+			'cs_summary'        => array(
+				'label' => __( 'Engagement summary', 'invergis' ),
+				'type'  => 'textarea',
+				'rows'  => 5,
+				'help'  => __( 'Fifty to seventy words, set beside the first section as a pull quote. Leave empty to omit the panel.', 'invergis' ),
+			),
+			'cs_challenge'      => array(
+				'label' => __( 'The challenge', 'invergis' ),
+				'type'  => 'textarea',
+				'rows'  => 6,
+				'help'  => __( 'One question per line, formatted as "Question | Answer". For example: What business challenges was the client facing? | Their settlement run took four days.', 'invergis' ),
+			),
+			'cs_transformation' => array(
+				'label' => __( 'The transformation', 'invergis' ),
+				'type'  => 'textarea',
+				'rows'  => 8,
+				'help'  => $pair_hint . ' ' . __( 'Same question-and-answer form as the challenge.', 'invergis' ),
+			),
+			'cs_impact'         => array(
+				'label' => __( 'The impact', 'invergis' ),
+				'type'  => 'textarea',
+				'rows'  => 5,
+				'help'  => __( 'One outcome per line, formatted as "Figure | What it means". For example: 4 days to 40 minutes | The settlement run now finishes before the market opens.', 'invergis' ),
+			),
+		),
 		'job' => array(
 			'job_location'         => array( 'label' => __( 'Location', 'invergis' ), 'type' => 'text', 'help' => __( 'For example: Dallas, TX (Hybrid) or Remote — United States.', 'invergis' ) ),
 			'job_type'             => array(
@@ -87,6 +115,7 @@ function invergis_add_meta_boxes() {
 	add_meta_box( 'invergis-service', __( 'Service Details', 'invergis' ), 'invergis_render_meta_box', 'service', 'normal', 'high', array( 'box' => 'service' ) );
 	add_meta_box( 'invergis-industry', __( 'Industry Details', 'invergis' ), 'invergis_render_meta_box', 'industry', 'normal', 'high', array( 'box' => 'industry' ) );
 	add_meta_box( 'invergis-job', __( 'Job Details', 'invergis' ), 'invergis_render_meta_box', 'job', 'normal', 'high', array( 'box' => 'job' ) );
+	add_meta_box( 'invergis-case-study', __( 'Case Study Details', 'invergis' ), 'invergis_render_meta_box', 'case_study', 'normal', 'high', array( 'box' => 'case_study' ) );
 
 	if ( invergis_seo_enabled() ) {
 		foreach ( get_post_types( array( 'public' => true ) ) as $post_type ) {

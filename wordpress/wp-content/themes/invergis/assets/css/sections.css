@@ -990,6 +990,168 @@ a.cap-card__inner:hover .cap-card__go {
 	.article-layout .entry-content { font-size: 1.0625rem; }
 }
 
+
+/* The case study ============================================================
+   Three sections of question-and-answer, a narrow measure, and a pull quote in
+   the margin beside the first of them. The section headings are deliberately
+   lighter than the questions underneath: that reversal — large and thin over
+   small and bold — is what carries the hierarchy, so there are no rules or
+   boxes anywhere in the main column. */
+
+.case-study .breadcrumbs { margin: 0; padding-block: clamp(20px, 2vw, 28px); font-size: 0.875rem; }
+
+.case-study__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 28px;
+	padding: 0;
+	list-style: none;
+}
+
+.case-study__tags li {
+	padding: 6px 14px;
+	background: var(--iv-mist);
+	border-radius: 100px;
+	color: var(--iv-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	letter-spacing: .01em;
+}
+
+.case-study__title {
+	max-width: 20ch;
+	margin: 0;
+	font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.25rem);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+	color: var(--iv-navy);
+	text-wrap: balance;
+}
+
+.case-study__standfirst {
+	max-width: 58ch;
+	margin: 22px 0 0;
+	font-size: var(--iv-fs-lead);
+	line-height: 1.6;
+	color: var(--iv-muted);
+}
+
+.case-study__body {
+	display: grid;
+	grid-template-columns: minmax(0, 900px) minmax(0, 1fr);
+	/* The row gap is the spacing between sections, so the first section of the
+	   second row does not also carry a margin and double it. */
+	column-gap: clamp(28px, 3vw, 48px);
+	row-gap: clamp(48px, 5vw, 88px);
+	/* The quote sits beside the first section rather than running the height of
+	   the page, so the grid aligns to the top and the aside keeps its own size. */
+	align-items: start;
+	padding-block: clamp(44px, 5vw, 76px);
+}
+
+/* The lead section, the quote and everything after it are grid children, so
+   the quote sits in the margin on desktop and follows the first section on a
+   narrow screen without the markup changing. */
+.case-study__section--lead { grid-column: 1; grid-row: 1; min-width: 0; }
+.case-study__rest { grid-column: 1; grid-row: 2; min-width: 0; }
+.case-study__prose { grid-column: 1; }
+
+.case-study__rest .case-study__section + .case-study__section { margin-top: clamp(48px, 5vw, 88px); }
+
+.case-study__heading {
+	margin: 0 0 clamp(24px, 2.4vw, 36px);
+	font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
+	font-weight: 300;
+	line-height: 1.15;
+	letter-spacing: .02em;
+	text-transform: uppercase;
+	color: var(--iv-navy);
+}
+
+.case-study__qa { margin: 0; }
+
+.case-study__qa dt {
+	margin: 0;
+	color: var(--iv-ink);
+	font-size: 1.0625rem;
+	font-weight: 700;
+	line-height: 1.5;
+}
+
+.case-study__qa dd {
+	margin: 10px 0 0;
+	color: var(--iv-slate);
+	font-size: 1.0625rem;
+	line-height: 1.75;
+}
+
+.case-study__qa dd + dt { margin-top: 32px; }
+
+.case-study__metrics { margin: 0; padding: 0; list-style: none; }
+
+.case-study__metrics li {
+	position: relative;
+	padding-left: 22px;
+	color: var(--iv-slate);
+	font-size: 1.0625rem;
+	line-height: 1.75;
+}
+
+.case-study__metrics li + li { margin-top: 20px; }
+
+.case-study__metrics li::before {
+	content: "";
+	position: absolute;
+	left: 0; top: .72em;
+	width: 7px; height: 7px;
+	border-radius: 50%;
+	background: var(--iv-primary);
+}
+
+.case-study__metrics strong { color: var(--iv-ink); font-weight: 700; }
+.case-study__metrics strong + span::before { content: " — "; color: var(--iv-border-strong); }
+
+.case-study__prose { margin-top: clamp(48px, 5vw, 88px); }
+
+/* The only panel on the page. */
+.case-study__summary {
+	grid-column: 2;
+	/*
+	 * Spanning every row rather than sitting in the first one. A tall quote in
+	 * a single row sets that row's height, which pushed the second section
+	 * hundreds of pixels down the page; spanning lets its height be carried by
+	 * the rows it crosses, and align-self keeps it at the top where it belongs.
+	 */
+	/* "1 / -1" would resolve against the explicit grid, of which there is none,
+	   and silently mean row 1 only — hence the explicit span. */
+	grid-row: 1 / span 2;
+	align-self: start;
+	padding: clamp(26px, 2.4vw, 36px);
+	background: color-mix(in srgb, var(--iv-primary) 7%, white);
+	border-radius: 14px;
+}
+
+.case-study__summary p {
+	margin: 0;
+	color: var(--iv-ink);
+	font-size: 1rem;
+	line-height: 1.65;
+}
+
+@media (max-width: 1080px) {
+	/* One column, and the placements go with it: the children then fall in
+	   document order — first section, quote, the rest. */
+	.case-study__body { grid-template-columns: minmax(0, 1fr); }
+	.case-study__section--lead,
+	.case-study__rest,
+	.case-study__prose,
+	.case-study__summary { grid-column: auto; grid-row: auto; align-self: auto; }
+	.case-study__summary { margin-top: clamp(32px, 4vw, 48px); }
+	.case-study__title { max-width: none; }
+}
+
 .tech-list { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .tech-list__item {
