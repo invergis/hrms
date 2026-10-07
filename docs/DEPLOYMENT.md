@@ -3,7 +3,7 @@
 Two supported paths. Pick one:
 
 - **[Managed hosting](#option-a--managed-hosting-recommended)** — Vercel + Railway/Render. Least ops work, generous free tiers, automatic HTTPS.
-- **[Self-hosted Docker](#option-b--self-hosted-docker)** — one VPS, full control, you manage backups and TLS.
+- **[Self-hosted VPS](#option-b--self-hosted-vps-hostinger)** — Hostinger VPS with Docker + Caddy, database on Neon.
 
 ---
 
@@ -97,56 +97,56 @@ Then **log in and change the password immediately** — the seeded one (`Invergi
 
 ---
 
-## Option B — Self-hosted Docker
+## Option B — Self-hosted VPS (Hostinger)
 
-Requires a VPS with Docker installed (2GB RAM minimum).
+The web app, API and Caddy run in Docker on one VPS; the database stays on
+Neon. Caddy serves both apps over HTTPS and renews certificates itself.
+Requires Ubuntu 22.04/24.04 with at least 2 GB RAM (Hostinger KVM 1 or larger).
 
-```bash
-git clone https://github.com/invergis/hrms.git
-cd hrms
-cp .env.example .env.production
-```
+### 1. DNS
 
-Edit `.env.production` with real values:
+Create two `A` records pointing at the VPS IP, e.g. `hrms.yourdomain.com` and
+`api.hrms.yourdomain.com`. Wait until they resolve (`dig +short <name>`) before
+first start, or Caddy can't get certificates.
 
-```
-POSTGRES_PASSWORD=<strong password>
-AUTH_SECRET=<generated>
-JWT_ACCESS_SECRET=<generated>
-JWT_REFRESH_SECRET=<generated>
-NEXT_PUBLIC_API_URL=https://api.yourdomain.com
-NEXT_PUBLIC_WEB_URL=https://yourdomain.com
-```
+### 2. Clone with a read-only deploy key
 
-Then:
+The repo is private. On the VPS, as root:
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-docker compose -f docker-compose.prod.yml --env-file .env.production exec api pnpm db:seed
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub
 ```
 
-Migrations run automatically on API container start.
+Add that key in GitHub → repo Settings → Deploy keys (leave write access off), then:
 
-### TLS
-
-The compose file serves plain HTTP on ports 3000 and 4000. **Do not expose those directly to the internet.** Put a reverse proxy in front — Caddy is the least effort since it handles certificates automatically:
-
-```caddyfile
-yourdomain.com {
-    reverse_proxy localhost:3000
-}
-
-api.yourdomain.com {
-    reverse_proxy localhost:4000
-}
+```bash
+git clone git@github.com:invergis/hrms.git /opt/hrms
+bash /opt/hrms/deploy/setup-vps.sh
 ```
+
+The setup script installs Docker, opens only ports 22/80/443, adds 2 GB swap
+for builds, and creates `/opt/hrms/.env.production` from the template.
+
+### 3. Configure
+
+Edit `/opt/hrms/.env.production`. Copy `DATABASE_URL`, `DIRECT_URL`,
+`ENCRYPTION_KEY`, `JWT_*` and `AUTH_SECRET` from the current host — a different
+`ENCRYPTION_KEY` makes existing encrypted PII unreadable.
+
+### 4. Start
+
+```bash
+/opt/hrms/deploy/deploy.sh
+```
+
+Migrations run when the API container starts. Check
+`https://api.hrms.yourdomain.com/api/health` and log in on the web domain.
+Logs: `docker compose -f docker-compose.prod.yml logs -f api`.
 
 ### Updating
 
-```bash
-git pull
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-```
+Run `/opt/hrms/deploy/deploy.sh` again — it pulls `main` and rebuilds.
 
 ---
 
