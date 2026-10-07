@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PeriodTimesheet, PeriodTimesheetStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { DraftResult, VendorInvoicesService } from "../vendor-invoices/vendor-invoices.service";
 import { ListTimesheetsQuery, UpsertTimesheetDto } from "./dto/timesheet.dto";
 import { MonthPeriod, labelFor, monthOf, monthPeriods, parseMonth, periodFor } from "./timesheet-period";
 import { PersonKind, Totals, sumTotals, totalsFor } from "./timesheet.calc";
@@ -68,7 +69,11 @@ function assertOnOrAfterJoining(person: { name: string; startDate: Date | null }
 
 @Injectable()
 export class TimesheetsService {
-  constructor(private prisma: PrismaService, private auditService: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+    private vendorInvoices: VendorInvoicesService,
+  ) {}
 
   // ---------------------------------------------------------------- reads
 
@@ -321,32 +326,53 @@ export class TimesheetsService {
   }
 
   /** Bulk approve, following payroll: approves the drafts and submissions
-   *  among the selection, skips the rest, and reports what was skipped. */
+   *  among the selection, skips the rest, and reports what was skipped.
+   *  Approved timesheets go straight onto their vendor's draft invoice for
+   *  the month (a new draft if there isn't one), in the same transaction. */
   async approve(companyId: string, actorId: string, ids: string[]) {
-    return this.transition(companyId, actorId, ids, {
-      verb: "approve", action: "Approved",
-      allowed: APPROVABLE,
-      data: () => ({ status: "APPROVED", approvedAt: new Date(), approvedById: actorId, rejectionReason: null }),
-    });
+    let drafts: DraftResult[] = [];
+    const result = await this.vendorInvoices.withNumberingRetryMessage(() =>
+      this.transition(companyId, actorId, ids, {
+        verb: "approve", action: "Approved",
+        allowed: APPROVABLE,
+        data: () => ({ status: "APPROVED", approvedAt: new Date(), approvedById: actorId, rejectionReason: null }),
+        after: async (tx, approvedIds) => {
+          drafts = await this.vendorInvoices.draftInvoicesFor(tx, companyId, approvedIds, { createdById: actorId });
+        },
+      }),
+    );
+    await this.vendorInvoices.logDrafts(companyId, actorId, drafts, " — from approved timesheets");
+    return {
+      ...result,
+      invoices: drafts.map((d) => ({ id: d.id, invoiceNumber: d.invoiceNumber, vendorName: d.vendorName, isNew: d.isNew })),
+    };
   }
 
-  /** Sends a submitted or approved timesheet back with a reason. */
+  /** Sends a submitted or approved timesheet back with a reason. If it's on
+   *  a draft invoice it comes off it; once the invoice is sent it's locked. */
   async reject(companyId: string, actorId: string, id: string, reason: string) {
     const existing = await this.assertExists(companyId, id);
     if (existing.status !== "SUBMITTED" && existing.status !== "APPROVED") {
       throw new BadRequestException("Only submitted or approved timesheets can be rejected.");
     }
-    if (existing.invoiceLine) {
+    const invoice = existing.invoiceLine?.invoice;
+    if (invoice && invoice.status !== "DRAFT") {
       throw new BadRequestException(
-        `This timesheet is billed on invoice ${existing.invoiceLine.invoice.invoiceNumber}. Delete that draft invoice first to change it.`,
+        `This timesheet is billed on invoice ${invoice.invoiceNumber}, which has been sent, so it can't be rejected.`,
       );
     }
-    const updated = await this.prisma.client.periodTimesheet.update({
-      where: { id },
-      data: { status: "REJECTED", rejectionReason: reason.trim(), approvedAt: null, approvedById: null },
-      include: PERSON_INCLUDE,
+    const updated = await this.prisma.client.$transaction(async (tx) => {
+      await this.vendorInvoices.removeFromDraft(tx, id);
+      return tx.periodTimesheet.update({
+        where: { id },
+        data: { status: "REJECTED", rejectionReason: reason.trim(), approvedAt: null, approvedById: null },
+        include: PERSON_INCLUDE,
+      });
     });
-    await this.log(companyId, actorId, "Rejected", `${this.describe(updated)} — ${reason.trim()}`);
+    await this.log(
+      companyId, actorId, "Rejected",
+      `${this.describe(updated)} — ${reason.trim()}${invoice ? ` (removed from draft invoice ${invoice.invoiceNumber})` : ""}`,
+    );
     return this.get(companyId, id);
   }
 
@@ -354,7 +380,11 @@ export class TimesheetsService {
 
   private async transition(
     companyId: string, actorId: string, ids: string[],
-    opts: { verb: string; action: string; allowed: PeriodTimesheetStatus[]; data: () => Prisma.PeriodTimesheetUpdateInput },
+    opts: {
+      verb: string; action: string; allowed: PeriodTimesheetStatus[]; data: () => Prisma.PeriodTimesheetUpdateInput;
+      /** Extra writes that must land with the status change, given the ids that changed. */
+      after?: (tx: Prisma.TransactionClient, ids: string[]) => Promise<void>;
+    },
   ) {
     const unique = [...new Set(ids)];
     const records = await this.prisma.client.periodTimesheet.findMany({
@@ -377,10 +407,12 @@ export class TimesheetsService {
       throw new BadRequestException(`Nothing to ${opts.verb} — ${reason}.`);
     }
 
-    // One transaction: a bulk approval either lands completely or not at all.
-    await this.prisma.client.$transaction(
-      eligible.map((r) => this.prisma.client.periodTimesheet.update({ where: { id: r.id }, data: opts.data() })),
-    );
+    // One transaction: a bulk approval — and its invoice drafts — either
+    // lands completely or not at all.
+    await this.prisma.client.$transaction(async (tx) => {
+      for (const r of eligible) await tx.periodTimesheet.update({ where: { id: r.id }, data: opts.data() });
+      await opts.after?.(tx, eligible.map((r) => r.id));
+    });
     await this.log(
       companyId, actorId, opts.action,
       `${eligible.length} timesheet(s): ${eligible.map((r) => this.describe(r)).join("; ")}` +

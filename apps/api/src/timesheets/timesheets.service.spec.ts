@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { TimesheetsService } from "./timesheets.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { VendorInvoicesService } from "../vendor-invoices/vendor-invoices.service";
 
 // people() pre-fills the rates on a new timesheet. W2 pay comes from the
 // employee's hourly pay rate (annual salary ÷ 2080 only for older records
@@ -30,6 +31,7 @@ describe("TimesheetsService.people", () => {
         TimesheetsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: VendorInvoicesService, useValue: {} },
       ],
     }).compile();
     service = module.get(TimesheetsService);
@@ -93,6 +95,7 @@ describe("TimesheetsService.create — date of joining", () => {
         TimesheetsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: VendorInvoicesService, useValue: {} },
       ],
     }).compile();
     service = module.get(TimesheetsService);

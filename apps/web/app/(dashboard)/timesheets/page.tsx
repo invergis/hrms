@@ -60,6 +60,8 @@ export default function TimesheetsPage() {
     if (status || billing) {
       setFilters((f) => ({
         ...f,
+        // Work from any month can be waiting to be invoiced, not just this one.
+        ...(billing === "unbilled" ? { month: "" } : {}),
         ...(status && status in STATUS_LABEL ? { status: status as TimesheetStatus } : {}),
         ...(billing === "billed" || billing === "unbilled" ? { billing } : {}),
       }));
@@ -112,10 +114,23 @@ export default function TimesheetsPage() {
     m.mutate(ids, {
       onSuccess: (r: any) => {
         const done = r.approved ?? r.submitted ?? 0;
+        const invoices: { id: string; invoiceNumber: string; vendorName: string }[] = r.invoices ?? [];
         setFlash({
           tone: "good",
-          text: `${done} timesheet${done === 1 ? "" : "s"} ${kind === "approve" ? "approved" : "submitted"}` +
-            (r.skipped ? ` · ${r.skipped} skipped (${r.skippedNames.join(", ")})` : ""),
+          text: (
+            <>
+              {done} timesheet{done === 1 ? "" : "s"} {kind === "approve" ? "approved" : "submitted"}
+              {invoices.length > 0 && <> · added to draft invoice{invoices.length === 1 ? "" : "s"}{" "}
+                {invoices.map((c, i) => (
+                  <span key={c.id}>
+                    {i > 0 && ", "}
+                    <Link href={`/vendor-invoices/${c.id}`} className="underline">{c.invoiceNumber}</Link> ({c.vendorName})
+                  </span>
+                ))}
+              </>}
+              {r.skipped > 0 && ` · ${r.skipped} skipped (${r.skippedNames.join(", ")})`}
+            </>
+          ),
         });
         setSelected(new Set());
       },
@@ -143,7 +158,8 @@ export default function TimesheetsPage() {
   }
 
   // Unapproved timesheets are selected to submit or approve; approved,
-  // unbilled ones to invoice. Invoiced timesheets are locked.
+  // unbilled ones to invoice (approval drafts them automatically, so these are
+  // mostly ones approved earlier). Invoiced timesheets are locked.
   const canSelect = (t: PeriodTimesheet) =>
     !t.invoice && (t.status === "APPROVED" ? canInvoice : canEdit);
   const selectable = items.filter(canSelect);
@@ -184,6 +200,13 @@ export default function TimesheetsPage() {
 
       <section className="filters">
         <input type="month" value={filters.month} onChange={setFilter("month")} className="input min-w-[150px]" aria-label="Month" />
+        {filters.month ? (
+          <button onClick={() => { setFilters((f) => ({ ...f, month: "" })); setSelected(new Set()); }} className="btn-link text-[12.5px]">
+            All months
+          </button>
+        ) : (
+          <span className="text-[12.5px] font-semibold text-muted">All months</span>
+        )}
         <span className="relative flex min-w-[200px] flex-1 items-center sm:max-w-[260px]">
           <IconSearch className="pointer-events-none absolute left-3 text-muted" />
           <input value={filters.search} onChange={setFilter("search")} placeholder="Search person or code" className="input w-full pl-9" />
@@ -241,7 +264,7 @@ export default function TimesheetsPage() {
         )}
         {view === "grid" && canInvoice && (
           <button
-            onClick={() => { setView("list"); setFilters((f) => ({ ...f, status: "APPROVED", billing: "unbilled" })); setSelected(new Set()); }}
+            onClick={() => { setView("list"); setFilters((f) => ({ ...f, month: "", status: "APPROVED", billing: "unbilled" })); setSelected(new Set()); }}
             className="btn-link text-[12.5px]"
           >
             Invoice approved timesheets →
@@ -363,7 +386,7 @@ export default function TimesheetsPage() {
                           {canEdit && isApprovable(t) && (
                             <button onClick={() => runBulk("approve", [t.id])} disabled={approve.isPending} className="icon-btn-success">Approve</button>
                           )}
-                          {canEdit && !t.invoice && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
+                          {canEdit && (!t.invoice || t.invoice.status === "DRAFT") && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
                             <button onClick={() => setRejectTarget(t)} className="icon-btn">Reject</button>
                           )}
                           {canDelete && isEditable(t) && (
@@ -417,7 +440,7 @@ export default function TimesheetsPage() {
               tone: "good",
               text: (
                 <>
-                  Created {r.created.length} draft invoice{r.created.length === 1 ? "" : "s"}:{" "}
+                  Added to {r.created.length} draft invoice{r.created.length === 1 ? "" : "s"}:{" "}
                   {r.created.map((c, i) => (
                     <span key={c.id}>
                       {i > 0 && ", "}
@@ -558,6 +581,7 @@ function RejectDialog({ timesheet, onCancel, onConfirm, isPending, error }: {
     >
       <p className="mb-3 text-[13px] text-[#526176]">
         {timesheet.person.name} · {timesheet.period.label} · {timesheet.vendorName}. It goes back for correction and can be edited and resubmitted.
+        {timesheet.invoice && <> It will also be taken off draft invoice {timesheet.invoice.invoiceNumber}.</>}
       </p>
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad">{error}</div>}
       <label className="field-label">
