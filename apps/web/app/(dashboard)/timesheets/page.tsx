@@ -30,6 +30,8 @@ const STATUS_LABEL: Record<TimesheetStatus, string> = {
   DRAFT: "Draft", SUBMITTED: "Submitted", APPROVED: "Approved", REJECTED: "Rejected",
 };
 const isEditable = (t: PeriodTimesheet) => t.status === "DRAFT" || t.status === "REJECTED";
+// Matches the API: drafts and submissions with hours can be approved.
+const isApprovable = (t: PeriodTimesheet) => (t.status === "DRAFT" || t.status === "SUBMITTED") && t.totals.totalHours > 0;
 
 type DialogState =
   | { mode: "add"; initial: Partial<TimesheetFormValues> }
@@ -289,8 +291,10 @@ export default function TimesheetsPage() {
                             periodEnd={grid.periods[i].periodEnd}
                             active={row.active}
                             canEdit={canEdit}
+                            approving={approve.isPending}
                             onAdd={() => addFor(`${row.person.type}:${row.person.id}`, cell.periodStart)}
                             onEdit={(t) => setDialog({ mode: "edit", timesheet: t })}
+                            onApprove={(t) => runBulk("approve", [t.id])}
                           />
                         </td>
                       ))}
@@ -356,7 +360,7 @@ export default function TimesheetsPage() {
                           {canEdit && isEditable(t) && (
                             <button onClick={() => setDialog({ mode: "edit", timesheet: t })} className="icon-btn">Edit</button>
                           )}
-                          {canEdit && t.status !== "APPROVED" && (
+                          {canEdit && isApprovable(t) && (
                             <button onClick={() => runBulk("approve", [t.id])} disabled={approve.isPending} className="icon-btn-success">Approve</button>
                           )}
                           {canEdit && !t.invoice && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
@@ -484,9 +488,9 @@ function PersonCell({ person, inactive }: { person: PeriodTimesheet["person"]; i
   );
 }
 
-function GridCellView({ cell, periodEnd, active, canEdit, onAdd, onEdit }: {
-  cell: GridCell; periodEnd: string; active: boolean; canEdit: boolean;
-  onAdd: () => void; onEdit: (t: PeriodTimesheet) => void;
+function GridCellView({ cell, periodEnd, active, canEdit, approving, onAdd, onEdit, onApprove }: {
+  cell: GridCell; periodEnd: string; active: boolean; canEdit: boolean; approving: boolean;
+  onAdd: () => void; onEdit: (t: PeriodTimesheet) => void; onApprove: (t: PeriodTimesheet) => void;
 }) {
   const started = cell.periodStart <= new Date().toISOString().slice(0, 10);
   if (cell.timesheets.length === 0) {
@@ -511,16 +515,24 @@ function GridCellView({ cell, periodEnd, active, canEdit, onAdd, onEdit }: {
             </span>
           </>
         );
-        return editable ? (
-          <button
-            key={t.id} onClick={() => onEdit(t)}
-            className="flex max-w-[220px] flex-wrap items-center gap-x-2 rounded-[6px] border-0 bg-transparent p-0 text-left hover:opacity-80"
-            title={t.rejectionReason ? `Rejected: ${t.rejectionReason}` : "Edit"}
-          >
-            {body}
-          </button>
-        ) : (
-          <div key={t.id} className="flex max-w-[220px] flex-wrap items-center gap-x-2">{body}</div>
+        const approvable = canEdit && isApprovable(t);
+        return (
+          <div key={t.id} className="grid max-w-[220px] justify-items-start gap-1">
+            {editable ? (
+              <button
+                onClick={() => onEdit(t)}
+                className="flex w-full flex-wrap items-center gap-x-2 rounded-[6px] border-0 bg-transparent p-0 text-left hover:opacity-80"
+                title={t.rejectionReason ? `Rejected: ${t.rejectionReason}` : "Edit"}
+              >
+                {body}
+              </button>
+            ) : (
+              <div className="flex w-full flex-wrap items-center gap-x-2">{body}</div>
+            )}
+            {approvable && (
+              <button onClick={() => onApprove(t)} disabled={approving} className="icon-btn-success">Approve</button>
+            )}
+          </div>
         );
       })}
     </div>
