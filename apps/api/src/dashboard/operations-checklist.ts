@@ -10,9 +10,9 @@ export interface ChecklistPayrollRow {
   status: string;
 }
 
-/** The current half-month period's timesheet coverage. */
+/** The current month's timesheet coverage. */
 export interface ChecklistTimesheets {
-  periodLabel: string; // "Oct 1–15, 2026"
+  periodLabel: string; // "October 2026"
   activePeople: number; // active W2 employees + active C2C consultants
   received: number; // of those, how many have a submitted or approved timesheet
   drafts: number; // of the rest, how many have one saved but not submitted
@@ -62,7 +62,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * Builds the checklist from this month's rows. A section passed as null is
  * one the caller can't view, and its items are omitted entirely.
  *
- * - timesheets: coverage of the current half-month period
+ * - timesheets: coverage of the current month
  * - payroll: records whose pay period overlaps the month
  * - invoices: vendor invoicing of the month's approved timesheets
  * - expenses: records with an expense date in the month

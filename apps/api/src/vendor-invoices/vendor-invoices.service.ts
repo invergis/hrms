@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, VendorInvoiceStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { monthPeriods, parseMonth, periodFor } from "../timesheets/timesheet-period";
+import { labelFor, monthOf, monthPeriods, parseMonth, periodFor } from "../timesheets/timesheet-period";
 import { billableHours } from "../timesheets/timesheet.calc";
 import {
   CreateVendorInvoicesDto, ListVendorInvoicesQuery, RecordPaymentDto, UpdateVendorInvoiceDto,
@@ -202,7 +202,7 @@ export class VendorInvoicesService {
 
   /**
    * Raises invoices from approved, unbilled timesheets: one per vendor per
-   * half-month period, one line per timesheet, and one revenue record per
+   * month, one line per timesheet, and one revenue record per
    * line. Ineligible timesheets in the selection are skipped and reported,
    * like bulk approval. All invoices are created in one transaction, so a
    * failure leaves nothing half-made.
@@ -238,10 +238,10 @@ export class VendorInvoicesService {
       throw new BadRequestException(`Nothing to invoice — only approved timesheets that haven't been invoiced can be. Skipped: ${skippedNames.join(", ")}.`);
     }
 
-    // One group per vendor per half-month period.
+    // One group per vendor per month (legacy half-month rows join their month).
     const groups = new Map<string, typeof eligible>();
     for (const t of eligible) {
-      const key = `${vendorKey(t.vendorName)}|${iso(t.periodStart)}`;
+      const key = `${vendorKey(t.vendorName)}|${monthOf(t.periodStart)}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(t);
     }
@@ -291,7 +291,7 @@ export class VendorInvoicesService {
             const line = await tx.vendorInvoiceLine.create({
               data: {
                 invoiceId: invoice.id, timesheetId: l.t.id,
-                personName: nameOf(l.t), periodWorked: period.label,
+                personName: nameOf(l.t), periodWorked: labelFor(l.t.periodStart, l.t.periodEnd),
                 hours: l.hours, rate: l.rate, lineAmount: l.amount,
               },
             });
@@ -314,7 +314,7 @@ export class VendorInvoicesService {
                 revenueAmount: l.amount,
                 netRevenue: l.amount,
                 outstandingAmount: l.amount,
-                description: `${nameOf(l.t)} · ${period.label}`,
+                description: `${nameOf(l.t)} · ${labelFor(l.t.periodStart, l.t.periodEnd)}`,
               },
             });
           }
@@ -457,7 +457,7 @@ export class VendorInvoicesService {
       vendorName: i.vendorName,
       periodStart: iso(i.periodStart),
       periodEnd: iso(i.periodEnd),
-      periodLabel: periodFor(i.periodStart).label,
+      periodLabel: labelFor(i.periodStart, i.periodEnd),
       issueDate: iso(i.issueDate),
       dueDate: iso(i.dueDate),
       subtotal: Number(i.subtotal),

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 
-// Semi-monthly timesheets (the Timesheets module). Separate from
+// Monthly timesheets (the Timesheets module). Separate from
 // use-timesheets.ts, which serves the older monthly W2 timesheets.
 
 export type PersonType = "W2" | "C2C";
@@ -32,7 +32,6 @@ export interface Person {
 export interface Period {
   periodStart: string;
   periodEnd: string;
-  half: 1 | 2;
   label: string;
 }
 
@@ -87,7 +86,6 @@ export interface PersonMonth {
 
 export interface TimesheetFilters {
   month?: string;
-  half?: "" | "1" | "2";
   personType?: "" | PersonType;
   search?: string;
   vendor?: string;

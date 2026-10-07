@@ -166,14 +166,14 @@ export class DashboardService {
   }
 
   /** How many active people have their timesheet in for the current
-   *  half-month period. Received = submitted or approved. */
+   *  month. Received = submitted or approved. */
   private async timesheetCoverage(companyId: string, now: Date) {
     const period = periodFor(now);
     const [employees, consultants, sheets] = await Promise.all([
       this.prisma.client.employee.findMany({ where: { companyId, status: "ACTIVE", deleted: "NONE" }, select: { id: true } }),
       this.prisma.client.c2CConsultant.findMany({ where: { companyId, status: "ACTIVE" }, select: { id: true } }),
       this.prisma.client.periodTimesheet.findMany({
-        where: { companyId, periodStart: period.periodStart },
+        where: { companyId, periodStart: { gte: period.periodStart, lte: period.periodEnd } },
         select: { employeeId: true, consultantId: true, status: true },
       }),
     ]);

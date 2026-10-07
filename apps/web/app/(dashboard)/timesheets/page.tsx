@@ -36,7 +36,7 @@ type DialogState =
   | { mode: "edit"; timesheet: PeriodTimesheet };
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
-const EMPTY_FILTERS: TimesheetFilters = { month: thisMonth(), half: "", personType: "", search: "", vendor: "", status: "", billing: "" };
+const EMPTY_FILTERS: TimesheetFilters = { month: thisMonth(), personType: "", search: "", vendor: "", status: "", billing: "" };
 
 export default function TimesheetsPage() {
   const { can } = useCan();
@@ -89,15 +89,10 @@ export default function TimesheetsPage() {
   const items = list?.items ?? [];
   const totals: Totals | undefined = view === "list" ? list?.totals : grid?.totals;
 
-  // The period whose missing timesheets matter most: today's period in the
-  // current month, otherwise the month's second half.
-  const missing = useMemo(() => {
-    if (!grid) return null;
-    const today = new Date().toISOString().slice(0, 10);
-    const idx = grid.periods.findIndex((p) => p.periodStart <= today && today <= p.periodEnd);
-    const i = idx >= 0 ? idx : 1;
-    return { count: grid.missing[i]?.count ?? 0, label: grid.periods[i]?.label ?? "" };
-  }, [grid]);
+  const missing = useMemo(
+    () => grid ? { count: grid.missing[0]?.count ?? 0, label: grid.periods[0]?.label ?? "" } : null,
+    [grid],
+  );
 
   const closeDialog = () => { setDialog(null); create.reset(); update.reset(); };
 
@@ -127,7 +122,7 @@ export default function TimesheetsPage() {
   }
 
   function addFor(personKey: string, periodStart: string) {
-    setDialog({ mode: "add", initial: { personKey, month: periodStart.slice(0, 7), half: periodStart.endsWith("-01") ? "1" : "2" } });
+    setDialog({ mode: "add", initial: { personKey, month: periodStart.slice(0, 7) } });
   }
 
   function exportCsv() {
@@ -159,7 +154,7 @@ export default function TimesheetsPage() {
     <div>
       <PageHeader
         title="Timesheets"
-        subtitle="Semi-monthly hours for W2 employees and C2C consultants, totalled by month."
+        subtitle="Monthly hours for W2 employees and C2C consultants."
         actions={
           <>
             <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
@@ -187,11 +182,6 @@ export default function TimesheetsPage() {
 
       <section className="filters">
         <input type="month" value={filters.month} onChange={setFilter("month")} className="input min-w-[150px]" aria-label="Month" />
-        <select value={filters.half} onChange={setFilter("half")} className="input min-w-[140px]" aria-label="Period">
-          <option value="">Whole month</option>
-          <option value="1">1st – 15th</option>
-          <option value="2">16th – month end</option>
-        </select>
         <span className="relative flex min-w-[200px] flex-1 items-center sm:max-w-[260px]">
           <IconSearch className="pointer-events-none absolute left-3 text-muted" />
           <input value={filters.search} onChange={setFilter("search")} placeholder="Search person or code" className="input w-full pl-9" />
@@ -268,7 +258,7 @@ export default function TimesheetsPage() {
       {view === "grid" ? (
         <Panel
           title={grid?.label ?? "Monthly grid"}
-          subtitle="One row per person. Empty cells are periods with no timesheet yet."
+          subtitle="One row per person. Empty cells are months with no timesheet yet."
         >
           <div className="overflow-x-auto">
             <table className="data-table min-w-[860px]">
@@ -276,7 +266,7 @@ export default function TimesheetsPage() {
                 <tr>
                   <th>Person</th>
                   {(grid?.periods ?? []).map((p) => (
-                    <th key={p.periodStart} className={filters.half && String(p.half) !== filters.half ? "opacity-40" : ""}>{p.label}</th>
+                    <th key={p.periodStart}>{p.label}</th>
                   ))}
                   <th className="text-right">Month hours</th>
                   <th className="text-right">Billable</th>
@@ -293,7 +283,7 @@ export default function TimesheetsPage() {
                         <PersonCell person={row.person} inactive={!row.active} />
                       </td>
                       {row.cells.map((cell, i) => (
-                        <td key={cell.periodStart} className={`align-top ${filters.half && String(i + 1) !== filters.half ? "opacity-40" : ""}`}>
+                        <td key={cell.periodStart} className="align-top">
                           <GridCellView
                             cell={cell}
                             periodEnd={grid.periods[i].periodEnd}

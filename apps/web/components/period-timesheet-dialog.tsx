@@ -9,7 +9,6 @@ import {
 export interface TimesheetFormValues {
   personKey: string; // "W2:<id>" or "C2C:<id>"
   month: string; // "2026-10"
-  half: "1" | "2";
   vendorName: string;
   regularHours: number | "";
   overtimeHours: number | "";
@@ -28,7 +27,6 @@ export function formFromTimesheet(t: PeriodTimesheet): TimesheetFormValues {
   return {
     personKey: `${t.person.type}:${t.person.id}`,
     month: t.periodStart.slice(0, 7),
-    half: String(t.period.half) as "1" | "2",
     vendorName: t.vendorName,
     regularHours: t.regularHours, overtimeHours: t.overtimeHours,
     ptoHours: t.ptoHours, holidayHours: t.holidayHours,
@@ -42,7 +40,7 @@ export function toRequest(v: TimesheetFormValues, submit: boolean) {
   const [personType, personId] = v.personKey.split(":") as [PersonType, string];
   return {
     personType, personId,
-    periodDate: `${v.month}-${v.half === "1" ? "01" : "16"}`,
+    periodDate: `${v.month}-01`,
     vendorName: v.vendorName,
     regularHours: v.regularHours, overtimeHours: v.overtimeHours,
     ptoHours: v.ptoHours, holidayHours: v.holidayHours,
@@ -67,7 +65,7 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
   const { data: people } = useTimesheetPeople();
   const { data: vendors } = useTimesheetVendors();
   const [values, setValues] = useState<TimesheetFormValues>({
-    personKey: "", month: new Date().toISOString().slice(0, 7), half: new Date().getDate() <= 15 ? "1" : "2",
+    personKey: "", month: new Date().toISOString().slice(0, 7),
     vendorName: "", regularHours: "", overtimeHours: "", ptoHours: "", holidayHours: "",
     billRate: "", payRate: "", notes: "",
     ...initial,
@@ -114,7 +112,7 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
   return (
     <FormDialog
       title={title}
-      subtitle="Hours for one half-month period. Monthly totals are added up from these."
+      subtitle="Hours for one month."
       onCancel={onCancel}
       footer={
         <>
@@ -163,14 +161,8 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
             )}
           </select>
         </Field>
-        <Field label="Month" required>
+        <Field label="Month" required span={2}>
           <input type="month" className={formInput} value={values.month} onChange={set("month")} />
-        </Field>
-        <Field label="Period" required>
-          <select className={formInput} value={values.half} onChange={set("half")}>
-            <option value="1">1st – 15th</option>
-            <option value="2">16th – month end</option>
-          </select>
         </Field>
         <Field label="Vendor (billed to)" required span={2}>
           <input

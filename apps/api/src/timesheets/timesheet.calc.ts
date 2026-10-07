@@ -1,4 +1,4 @@
-// Money and hours math for semi-monthly timesheets. Pure functions over plain
+// Money and hours math for monthly timesheets. Pure functions over plain
 // numbers: callers Number() every Prisma Decimal before it reaches here,
 // because `+` on Decimal objects concatenates strings.
 //

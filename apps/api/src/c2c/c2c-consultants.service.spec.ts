@@ -69,7 +69,7 @@ describe("C2CConsultantsService", () => {
     expect(prisma.client.c2CConsultant.delete).not.toHaveBeenCalled();
   });
 
-  it("refuses to delete a consultant with semi-monthly timesheets", async () => {
+  it("refuses to delete a consultant with timesheets", async () => {
     prisma.client.periodTimesheet.count.mockResolvedValue(1);
     await expect(service.delete("company-1", "actor-1", "con-1")).rejects.toThrow(BadRequestException);
     expect(prisma.client.c2CConsultant.delete).not.toHaveBeenCalled();

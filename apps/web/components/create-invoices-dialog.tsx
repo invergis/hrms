@@ -8,11 +8,12 @@ import { useCreateVendorInvoices, type CreateInvoicesResult } from "@/hooks/use-
 const money2 = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
 const hrs = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US");
 const today = () => new Date().toISOString().slice(0, 10);
+const monthLabel = (date: string) =>
+  new Date(`${date.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /**
  * Confirms invoicing a selection of approved timesheets. Previews the
- * grouping the server applies — one invoice per vendor per half-month
- * period, one line per timesheet — so nothing is a surprise.
+ * grouping the server applies — one invoice per vendor per month, one line per timesheet — so nothing is a surprise.
  */
 export function CreateInvoicesDialog({ timesheets, onCancel, onCreated }: {
   timesheets: PeriodTimesheet[];
@@ -27,8 +28,8 @@ export function CreateInvoicesDialog({ timesheets, onCancel, onCreated }: {
   const groups = useMemo(() => {
     const map = new Map<string, { vendor: string; period: string; sheets: PeriodTimesheet[] }>();
     for (const t of timesheets) {
-      const key = `${t.vendorName.trim().toLowerCase()}|${t.periodStart}`;
-      if (!map.has(key)) map.set(key, { vendor: t.vendorName, period: t.period.label, sheets: [] });
+      const key = `${t.vendorName.trim().toLowerCase()}|${t.periodStart.slice(0, 7)}`;
+      if (!map.has(key)) map.set(key, { vendor: t.vendorName, period: monthLabel(t.periodStart), sheets: [] });
       map.get(key)!.sheets.push(t);
     }
     return [...map.values()].sort((a, b) => a.vendor.localeCompare(b.vendor) || a.period.localeCompare(b.period));
@@ -63,7 +64,7 @@ export function CreateInvoicesDialog({ timesheets, onCancel, onCreated }: {
       }
     >
       <p className="mb-4 text-[13px] text-[#526176]">
-        One invoice per vendor per period. Regular and overtime hours are billed at each timesheet&apos;s bill rate;
+        One invoice per vendor per month. Regular and overtime hours are billed at each timesheet&apos;s bill rate;
         PTO and holiday aren&apos;t. Invoices start as drafts, and each line is recorded as W2 or C2C revenue.
       </p>
 
