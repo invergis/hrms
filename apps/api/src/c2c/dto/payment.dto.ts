@@ -2,9 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, Min } from "class-validator";
 import { C2CPaymentStatus } from "@prisma/client";
 
-// Mirrors GenerateC2CInvoiceDto, but generates a payment to the employer/W2
-// company from INVOICED C2CTimesheets (already billed to the client) that
-// don't yet have a payment line item, for an employer name + billing month.
+// Generates a payment to the employer/W2 company from approved
+// C2CTimesheets that don't yet have a payment line item, for an employer
+// name + billing month.
 // The employer isn't a managed record (see C2CConsultant.employerName), so
 // payments group by matching that same free-text name exactly.
 export class GenerateC2CPaymentDto {

@@ -9,13 +9,11 @@ const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode
 const LINE_ITEM_INCLUDE = { consultant: { select: CONSULTANT_SELECT } };
 const PAYMENT_INCLUDE = { lineItems: { include: LINE_ITEM_INCLUDE } };
 
-/** The third pipeline stage: pays the employer/W2 company for consultants'
- *  hours already billed to the client. Structurally identical to
- *  C2CInvoicesService.generate, but pulls from INVOICED (not APPROVED)
- *  timesheets that don't yet have a payment line item — a consultant's
- *  hours must be invoiced to the client before we pay their employer, and
- *  a timesheet's "already paid" state is simply whether a
- *  C2CPaymentLineItem references it (no extra status needed).
+/** Pays the employer/W2 company for consultants' approved hours. Pulls
+ *  APPROVED timesheets (and INVOICED ones, billed under the old C2C
+ *  invoices) that don't yet have a payment line item — a timesheet's
+ *  "already paid" state is simply whether a C2CPaymentLineItem references
+ *  it (no extra status needed).
  *
  *  The employer isn't a managed record (C2CConsultant.employerName is free
  *  text), so payments group by matching that exact text — not an FK —
@@ -54,14 +52,14 @@ export class C2CPaymentsService {
 
     const payable = await this.prisma.client.c2CTimesheet.findMany({
       where: {
-        companyId, periodStart, periodEnd, status: "INVOICED",
+        companyId, periodStart, periodEnd, status: { in: ["APPROVED", "INVOICED"] },
         consultant: { employerName: dto.employerName },
         paymentLineItem: null,
       },
       include: { consultant: { select: CONSULTANT_SELECT } },
     });
     if (payable.length === 0) {
-      throw new BadRequestException(`No invoiced-but-unpaid timesheets found for ${dto.employerName} in ${label}.`);
+      throw new BadRequestException(`No approved, unpaid timesheets found for ${dto.employerName} in ${label}.`);
     }
 
     const existing = await this.prisma.client.c2CPayment.findUnique({
@@ -138,7 +136,7 @@ export class C2CPaymentsService {
 
   /** Only draft payments can be deleted — sent/paid ones are financial
    *  history. Deleting simply removes the payment + line items; the
-   *  underlying timesheets stay INVOICED and become payable again since
+   *  underlying timesheets keep their status and become payable again since
    *  the deleted line items no longer reference them. */
   async delete(companyId: string, actorId: string, id: string) {
     const existing = await this.assertExists(companyId, id);

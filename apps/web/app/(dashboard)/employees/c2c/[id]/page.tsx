@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useC2CConsultant, useDeleteC2CConsultant } from "@/hooks/use-c2c-consultants";
 import { useC2CTimesheets } from "@/hooks/use-c2c-timesheets";
 import { PersonTimesheets } from "@/components/person-timesheets";
-import { useC2CInvoiceHistoryByConsultant, toPeriod as toInvoicePeriod } from "@/hooks/use-c2c-invoices";
 import { useC2CPaymentHistoryByConsultant, toPeriod as toPaymentPeriod } from "@/hooks/use-c2c-payments";
 import { EmployeesTabs } from "@/components/employees-tabs";
 import { Panel, EmptyRow, StatusPill, ConfirmDialog } from "@/components/ui";
@@ -19,7 +18,7 @@ const money = (n: number) =>
 const date = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 
-const TABS = ["Overview", "Timesheets", "Invoices", "Payments"] as const;
+const TABS = ["Overview", "Timesheets", "Payments"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function C2CConsultantProfilePage() {
@@ -122,7 +121,6 @@ export default function C2CConsultantProfilePage() {
           <TimesheetsTab consultantId={id} />
         </>
       )}
-      {tab === "Invoices" && <InvoicesTab consultantId={id} />}
       {tab === "Payments" && <PaymentsTab consultantId={id} />}
 
       {deleteOpen && (
@@ -253,40 +251,6 @@ function TimesheetsTab({ consultantId }: { consultantId: string }) {
       </Panel>
 
     </div>
-  );
-}
-
-function InvoicesTab({ consultantId }: { consultantId: string }) {
-  const { data: history } = useC2CInvoiceHistoryByConsultant(consultantId);
-  const rows = history ?? [];
-  return (
-    <Panel title="Client invoices" subtitle={`${rows.length} invoice line(s)`}>
-      <div className="overflow-x-auto">
-        <table className="data-table min-w-[680px]">
-          <thead>
-            <tr>{["Invoice", "Client", "Period", "Hours", "Subtotal", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {rows.length === 0
-              ? <EmptyRow colSpan={6} message="No invoices include this consultant yet." />
-              : rows.map((r) => (
-                <tr key={r.invoiceId}>
-                  <td>
-                    <Link href={`/employees/c2c/invoices/${r.invoiceId}`} className="font-mono text-[12px] font-semibold text-blue hover:underline">
-                      {r.invoiceNumber}
-                    </Link>
-                  </td>
-                  <td>{r.client.name}</td>
-                  <td className="text-[12px] text-muted">{toInvoicePeriod(r.periodStart, r.periodEnd).label}</td>
-                  <td>{Number(r.hoursWorked).toFixed(2)}</td>
-                  <td className="font-semibold">{money(Number(r.subtotal))}</td>
-                  <td><StatusPill status={r.status} /></td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
   );
 }
 

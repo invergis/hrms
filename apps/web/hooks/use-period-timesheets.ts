@@ -3,8 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 
-// Monthly timesheets (the Timesheets module). Separate from
-// use-timesheets.ts, which serves the older monthly W2 timesheets.
+// Monthly timesheets (the Timesheets module).
 
 export type PersonType = "W2" | "C2C";
 export type TimesheetStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";

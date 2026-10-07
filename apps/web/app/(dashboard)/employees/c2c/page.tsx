@@ -63,7 +63,6 @@ export default function C2CEmployeesPage() {
             <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
             <Link href="/employees/c2c/vendors" className="btn-secondary">Clients</Link>
             <Link href="/employees/c2c/timesheets" className="btn-secondary">Timesheets</Link>
-            <Link href="/employees/c2c/invoices" className="btn-secondary">Invoices</Link>
             <Link href="/employees/c2c/payments" className="btn-secondary">Payments</Link>
             <Link href="/employees/c2c/new" className="btn-primary"><IconPlus /> Add consultant</Link>
           </>

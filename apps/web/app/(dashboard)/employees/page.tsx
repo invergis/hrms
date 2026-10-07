@@ -73,8 +73,6 @@ export default function EmployeesPage() {
         actions={
           <>
             <Link href="/dashboard" className="btn-secondary"><IconArrowLeft /> Dashboard</Link>
-            <Link href="/employees/timesheets" className="btn-secondary">Timesheets</Link>
-            <Link href="/employees/invoices" className="btn-secondary">Invoices</Link>
             <button onClick={exportCsv} className="btn-secondary"><IconDownload /> Export CSV</button>
             <Link href="/employees/new" className="btn-primary"><IconPlus /> Add employee</Link>
           </>

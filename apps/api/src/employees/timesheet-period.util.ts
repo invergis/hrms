@@ -3,8 +3,8 @@ function monthLabel(d: Date) {
 }
 
 /** First and last calendar day (UTC) of the month containing `dateInput`,
- *  plus a display label — shared by TimesheetsService (billing month a
- *  timesheet belongs to) and InvoicesService (the month it invoices). */
+ *  plus a display label — shared by C2CTimesheetsService (billing month a
+ *  timesheet belongs to) and C2CPaymentsService (the month it pays). */
 export function resolveMonthPeriod(dateInput: string | Date) {
   const d = new Date(dateInput);
   const periodStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
