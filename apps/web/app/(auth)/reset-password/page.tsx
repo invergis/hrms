@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema, type ResetPasswordInput } from "@invergis/shared";
+import { AuthShell } from "@/components/auth-shell";
 
 export default function ResetPasswordPage() {
   return (
@@ -41,9 +42,8 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm panel p-8 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold">Set a new password</h1>
+    <AuthShell>
+        <h1 className="mb-1.5 text-[26px] font-bold tracking-tight">Set a new password</h1>
         <p className="mb-6 subtitle">
           Must be at least 10 characters, matching your organization's password policy.
         </p>
@@ -82,7 +82,6 @@ function ResetPasswordForm() {
             Update password
           </button>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

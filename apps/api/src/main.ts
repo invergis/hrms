@@ -1,11 +1,17 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // In production the API sits behind one reverse proxy (Caddy). Without this,
+  // every request appears to come from the proxy, so rate limits and login
+  // lockouts would be shared by all users.
+  app.set("trust proxy", 1);
 
   app.use(helmet());
   app.enableCors({
