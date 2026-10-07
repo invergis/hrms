@@ -4,13 +4,16 @@ import { AuditService } from "../audit/audit.service";
 import { EncryptionService } from "../common/crypto/encryption.service";
 import { UpsertEmployeeDto, DeleteEmployeeDto } from "./dto/employee.dto";
 import { DeletionState, Prisma } from "@prisma/client";
+import { describeEmployeeChanges } from "./employee-changes";
 
 export interface ListEmployeesQuery {
   search?: string;
   department?: string;
+  employment?: string;
+  /** ACTIVE / INACTIVE, or DELETED for removed employees only. */
   status?: string;
   includeDeleted?: boolean;
-  sortBy?: "name" | "department" | "startDate" | "profit";
+  sortBy?: "name" | "title" | "department" | "startDate" | "profit";
   sortDir?: "asc" | "desc";
   page?: number;
   pageSize?: number;
@@ -27,27 +30,39 @@ export class EmployeesService {
   /** Search + department/status filter + sort + pagination — same shape as
    *  the old app's filterEmployees()/renderEmployees(). */
   async list(companyId: string, query: ListEmployeesQuery) {
-    const { search, department, status, includeDeleted, sortBy = "name", sortDir = "asc", page = 1, pageSize = 20 } = query;
+    const { search, department, employment, status, includeDeleted, sortBy = "name", sortDir = "asc", page = 1, pageSize = 20 } = query;
+    const deletedOnly = status === "DELETED";
 
     const where: Prisma.EmployeeWhereInput = {
       companyId,
-      ...(includeDeleted ? {} : { deleted: DeletionState.NONE }),
+      ...(deletedOnly ? { deleted: { not: DeletionState.NONE } } : includeDeleted ? {} : { deleted: DeletionState.NONE }),
       ...(department ? { department } : {}),
-      ...(status ? { status: status as any } : {}),
+      ...(employment ? { employment: employment as any } : {}),
+      ...(status && !deletedOnly ? { status: status as any } : {}),
       ...(search
         ? {
             OR: [
               { name: { contains: search, mode: "insensitive" } },
+              { title: { contains: search, mode: "insensitive" } },
               { department: { contains: search, mode: "insensitive" } },
               { employeeCode: { contains: search, mode: "insensitive" } },
               { email: { contains: search, mode: "insensitive" } },
+              { workLocation: { contains: search, mode: "insensitive" } },
             ],
           }
         : {}),
     };
 
-    const orderBy: Prisma.EmployeeOrderByWithRelationInput =
-      sortBy === "department" ? { department: sortDir } : sortBy === "startDate" ? { startDate: sortDir } : { name: sortDir };
+    // Active employees always come first, then inactive, then deleted — enums
+    // sort in declaration order, so ascending gives exactly that.
+    const groupOrder: Prisma.EmployeeOrderByWithRelationInput[] = [{ deleted: "asc" }, { status: "asc" }];
+    const orderBy: Prisma.EmployeeOrderByWithRelationInput[] = [
+      ...groupOrder,
+      sortBy === "department" ? { department: sortDir }
+      : sortBy === "title" ? { title: sortDir }
+      : sortBy === "startDate" ? { startDate: sortDir }
+      : { name: sortDir },
+    ];
     // "profit" sort is computed in-memory below since it's derived from related records, not a column.
 
     const [total, employees] = await Promise.all([
@@ -72,7 +87,8 @@ export class EmployeesService {
     });
 
     if (sortBy === "profit") {
-      items = items.sort((a, b) => (sortDir === "asc" ? a.profit - b.profit : b.profit - a.profit));
+      const rank = (e: (typeof items)[number]) => (e.deleted !== DeletionState.NONE ? 2 : e.status === "ACTIVE" ? 0 : 1);
+      items = items.sort((a, b) => rank(a) - rank(b) || (sortDir === "asc" ? a.profit - b.profit : b.profit - a.profit));
       items = items.slice((page - 1) * pageSize, page * pageSize);
     }
 
@@ -84,7 +100,7 @@ export class EmployeesService {
   async summary(companyId: string) {
     const employees = await this.prisma.client.employee.findMany({
       where: { companyId },
-      select: { status: true, deleted: true, visa: true, employment: true },
+      select: { status: true, deleted: true, visa: true, employment: true, department: true },
     });
 
     const live = employees.filter((e) => e.deleted === "NONE");
@@ -104,6 +120,10 @@ export class EmployeesService {
     });
     const topVisa = [...visaCounts.entries()].sort((a, b) => b[1] - a[1])[0];
 
+    // Departments in use, for the directory's filter chips.
+    const deptCounts = new Map<string, number>();
+    live.forEach((e) => deptCounts.set(e.department, (deptCounts.get(e.department) ?? 0) + 1));
+
     return {
       total: live.length,
       active: live.filter((e) => e.status === "ACTIVE").length,
@@ -112,6 +132,9 @@ export class EmployeesService {
       onVisa: withVisa.length,
       topVisaType: topVisa ? topVisa[0] : null,
       topVisaCount: topVisa ? topVisa[1] : 0,
+      departments: [...deptCounts.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     };
   }
 
@@ -276,11 +299,13 @@ export class EmployeesService {
       },
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Created", module: "Employees", details: `Created employee ${employee.name} (${employee.employeeCode})` });
+    await this.recordActivity(employee.id, actorId, "Employee created", `${employee.name} (${employee.employeeCode})`);
     return employee;
   }
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertEmployeeDto) {
-    await this.assertExists(companyId, id);
+    const before = await this.assertExists(companyId, id);
+    const changes = describeEmployeeChanges(before, { ...dto });
     const employee = await this.prisma.client.employee.update({
       where: { id },
       data: {
@@ -309,6 +334,8 @@ export class EmployeesService {
       },
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Updated", module: "Employees", details: `Updated employee ${employee.name} (${employee.employeeCode})` });
+    // Each saved section shows in the profile's history with what changed.
+    if (changes.length) await this.recordActivity(id, actorId, "Profile updated", changes.join("; "));
     return employee;
   }
 
