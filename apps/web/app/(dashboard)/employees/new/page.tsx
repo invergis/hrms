@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCreateEmployee, useEmployeeSummary } from "@/hooks/use-employees";
 import { IconArrowLeft, IconArrowRight, IconCheck } from "@/components/icons";
+import { FormPageHeader } from "@/components/ui";
 import {
   EMPTY_VALUES, FIELDS, FieldGrid, departmentOptions, employmentLabel, formatDate, payloadFromValues, validate,
   workModeLabel, type FieldKey, type FormValues,
@@ -145,15 +146,10 @@ export default function NewEmployeePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1240px] lg:px-4 xl:px-6">
-      {/* Header */}
-      <Link
-        href="/employees"
-        className="inline-flex items-center gap-1.5 rounded-[6px] text-[13px] font-medium text-muted no-underline hover:text-ink"
-      >
-        <IconArrowLeft size={15} /> Employees
-      </Link>
-      <h1 className="m-0 mt-5 text-[26px] font-semibold leading-tight tracking-[-.5px] text-ink sm:text-[30px]">Add employee</h1>
-      <p className="mb-0 mt-2 text-[14.5px] text-muted">Create a new employee record and complete the required information.</p>
+      <FormPageHeader
+        backHref="/employees" backLabel="Employees" title="Add employee"
+        description="Create a new employee record and complete the required information."
+      />
 
       {draft && (
         <div className="mt-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-[#cfe0f3] bg-blue-soft px-4 py-3 text-[13.5px]">

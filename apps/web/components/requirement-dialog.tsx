@@ -32,6 +32,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
 
   return (
     <FormDialog
+      variant="spacious"
       title={title}
       subtitle="What's needed, and the terms it can be filled on."
       onCancel={onCancel}
@@ -51,7 +52,7 @@ export function RequirementDialog({ title, initial, onCancel, onSave, isPending,
         )
       }
     >
-      {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
 
       <FormSection title="Requirement" columns={4}>
         <Field label="Requirement title" required span={2}>

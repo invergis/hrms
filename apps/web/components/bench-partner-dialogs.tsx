@@ -28,6 +28,7 @@ export function VendorDialog({ title, initial, onCancel, onSave, isPending, erro
 
   return (
     <FormDialog
+      variant="spacious"
       title={title}
       subtitle="Vendor details, agreement terms and contact information."
       onCancel={onCancel}
@@ -43,7 +44,7 @@ export function VendorDialog({ title, initial, onCancel, onSave, isPending, erro
         </>
       }
     >
-      {error && <div className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {error && <div role="alert" className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
 
       <FormSection title="Company" columns={4}>
         <Field label="Vendor name" required>

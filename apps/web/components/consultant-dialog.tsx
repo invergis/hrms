@@ -71,6 +71,7 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
 
   return (
     <FormDialog
+      variant="spacious"
       title={title}
       subtitle="Move between sections — everything is saved together."
       size="full"
@@ -93,21 +94,24 @@ export function ConsultantDialog({ title, initial, onCancel, onSave, isPending, 
         </>
       }
     >
-      {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
 
-      {/* Tabs, not scrolling: sixty fields never fit on one screen, so the
-          form is split and each section is sized to fit without scrolling. */}
-      <div className="mb-4 flex flex-wrap gap-1.5 border-b border-line pb-2.5">
-        {SECTIONS.map((s) => (
+      {/* Sixty fields don't belong on one screen, so the form is split into
+          sections; the tab bar stays pinned while a section scrolls. */}
+      <div role="tablist" aria-label="Consultant sections" className="sticky top-0 z-10 -mx-5 flex gap-1 overflow-x-auto border-b border-[#E2E8F0] bg-white px-5 [scrollbar-width:none] sm:-mx-8 sm:px-8">
+        {SECTIONS.map((s, i) => (
           <button
             key={s}
+            role="tab"
+            aria-selected={section === s}
             onClick={() => setSection(s)}
-            className={`rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors ${
+            className={`-mb-px flex shrink-0 cursor-pointer items-center gap-2 border-0 border-b-2 bg-transparent px-3 py-3.5 text-[13.5px] transition-colors ${
               section === s
-                ? "border-blue bg-blue text-white"
-                : "border-line bg-white text-[#526176] hover:bg-[#f3f6fb]"
+                ? "border-blue font-semibold text-ink"
+                : "border-transparent font-medium text-muted hover:text-ink"
             }`}
           >
+            <span className={`grid h-[22px] w-[22px] place-items-center rounded-full text-[11.5px] font-semibold ${section === s ? "bg-blue text-white" : "bg-surface text-muted"}`}>{i + 1}</span>
             {s}
           </button>
         ))}

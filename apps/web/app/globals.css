@@ -221,6 +221,40 @@
   }
 }
 
+/* Spacious forms (FormDialog variant="spacious"): roomier controls to match
+   the Add employee page. Scoped to the dialog, so compact forms are unchanged. */
+.form-spacious :is(input:not([type=checkbox]):not([type=radio]), select) {
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-color: #D5DFEB;
+}
+.form-spacious textarea {
+  min-height: 96px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border-color: #D5DFEB;
+}
+.form-spacious :is(input, select, textarea)::placeholder {
+  color: #9aa7b8;
+}
+.form-spacious :is(input, select, textarea):hover {
+  border-color: #c2cfdf;
+}
+.form-spacious :is(input, select, textarea):focus {
+  border-color: #176FB1;
+}
+.form-spacious input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+}
+/* Checkbox rows (formCheckboxRow) line up with the inputs beside them. */
+.form-spacious label > div:has(> input[type=checkbox]),
+.form-spacious label > span:has(> input[type=checkbox]) {
+  min-height: 46px;
+  font-size: 14px;
+}
+
 /* Phones: let fixed-minimum filter controls shrink and share the row, so a
    filter bar never pushes the page wider than the viewport. Outside @layer so
    it outranks the min-w-[…] utilities set on individual controls. */

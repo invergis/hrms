@@ -224,6 +224,7 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
 
   return (
     <FormDialog
+      variant="spacious"
       title={title}
       subtitle="Schedule the round and record who is involved."
       onCancel={onCancel}
@@ -241,7 +242,7 @@ export function InterviewDialog({ title, initial, onCancel, onSave, isPending, e
         </>
       }
     >
-      {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
 
       <FormSection title="Who" columns={4}>
         <Field label="Consultant" required>
