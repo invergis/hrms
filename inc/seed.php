@@ -139,6 +139,10 @@ function invergis_run_migrations() {
 	// excerpt, which seeding never rewrites.
 	invergis_refresh_capability_excerpts();
 
+	// The sample case studies, for a site seeded before the page existed. They
+	// are drafts, so nothing appears on the site until someone publishes one.
+	invergis_seed_case_studies();
+
 	update_option( 'invergis_migrations', INVERGIS_VERSION );
 }
 add_action( 'admin_init', 'invergis_run_migrations', 5 );
@@ -736,12 +740,13 @@ function invergis_seed_content() {
 
 	flush_rewrite_rules();
 
-	$created['services']   = invergis_seed_records( 'service', invergis_default_services() );
-	$created['industries'] = invergis_seed_records( 'industry', invergis_default_industries() );
-	$created['pages']      = invergis_seed_pages();
-	$created['insights']   = invergis_seed_insights();
-	$created['jobs']       = invergis_seed_jobs();
-	$created['menus']      = invergis_seed_menus();
+	$created['services']     = invergis_seed_records( 'service', invergis_default_services() );
+	$created['industries']   = invergis_seed_records( 'industry', invergis_default_industries() );
+	$created['pages']        = invergis_seed_pages();
+	$created['insights']     = invergis_seed_insights();
+	$created['case_studies'] = invergis_seed_case_studies();
+	$created['jobs']         = invergis_seed_jobs();
+	$created['menus']        = invergis_seed_menus();
 
 	invergis_seed_options();
 
@@ -1112,6 +1117,156 @@ function invergis_seed_insights() {
 }
 
 /**
+ * Create a set of sample case studies, as drafts.
+ *
+ * Drafts on purpose: a case study describes work done for a client, and
+ * publishing invented work would misrepresent the company. These are written
+ * to show the page's structure and to be rewritten — the client is described
+ * by type rather than named, and the body carries a line saying what it is.
+ *
+ * Idempotent by slug: a case study that already exists is left exactly as it
+ * is, published or not.
+ *
+ * @return int Number created.
+ */
+function invergis_seed_case_studies() {
+	$note = "<!-- wp:paragraph -->\n<p>" . esc_html__( 'This is a sample case study created during theme setup, kept as a draft. Replace it with a real engagement — and the client’s permission to describe it — before publishing.', 'invergis' ) . "</p>\n<!-- /wp:paragraph -->";
+
+	$studies = array(
+		array(
+			'title'   => __( 'Cutting a four-day settlement run to forty minutes', 'invergis' ),
+			'slug'    => 'settlement-run-modernization',
+			'excerpt' => __( 'A tier-two clearing house replaced the batch at the centre of its operation without a single day of downtime.', 'invergis' ),
+			'meta'    => array(
+				'_invergis_cs_region'         => __( 'North America', 'invergis' ),
+				'_invergis_cs_sector'         => __( 'Financial Services', 'invergis' ),
+				'_invergis_cs_summary'        => __( 'We put a stable interface in front of the settlement engine, moved one instrument class at a time behind it, and ran both paths in parallel until the figures matched for thirty consecutive days. The legacy job was switched off on an ordinary Tuesday afternoon, with no war room and no downtime.', 'invergis' ),
+				'_invergis_cs_challenge'      => implode(
+					"\n",
+					array(
+						__( 'What business challenges was the client facing? | Settlement ran overnight across four days. Any break meant a manual reconciliation that pulled eleven people off their own work, and the window for correcting an error closed before anyone had seen it.', 'invergis' ),
+						__( 'What technical challenges was the client facing? | The batch was a single job with no restart point, writing into a schema three other systems read directly. Nobody could change one without taking down the others.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_transformation' => implode(
+					"\n",
+					array(
+						__( 'What solution or service did we provide? | Application modernization and data engineering, delivered by one team accountable for both the new service and the migration off the old one.', 'invergis' ),
+						__( 'What did we deliver, and what can the client now do? | An event-driven settlement service, a reconciliation ledger the business can query itself, and a cutover plan that was reversible at every step.', 'invergis' ),
+						__( 'What was unique about what we delivered? | Both paths ran in parallel for a full quarter. The old system was not switched off on a date; it was switched off once it had been proved redundant.', 'invergis' ),
+						__( 'What can the company now do that it could not before? | Close the books intraday, and price a new instrument class without a release.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_impact'         => implode(
+					"\n",
+					array(
+						__( 'Four days to forty minutes | The settlement run now finishes before the market opens.', 'invergis' ),
+						__( 'Eleven people returned to their own work | Manual reconciliation went from a standing rota to an exception.', 'invergis' ),
+						__( 'Zero downtime at cutover | No maintenance window, and no customer-facing interruption.', 'invergis' ),
+					)
+				),
+			),
+		),
+		array(
+			'title'   => __( 'Giving a hospital network one view of its own capacity', 'invergis' ),
+			'slug'    => 'hospital-capacity-data-platform',
+			'excerpt' => __( 'Eleven sites, four patient systems and no shared answer to how many beds were free. We built the one that holds.', 'invergis' ),
+			'meta'    => array(
+				'_invergis_cs_region'         => __( 'United States', 'invergis' ),
+				'_invergis_cs_sector'         => __( 'Healthcare', 'invergis' ),
+				'_invergis_cs_summary'        => __( 'We built a governed data platform that reconciles admissions, discharges and theatre scheduling across every site into one model, with the definitions agreed by the clinical leads rather than inferred by the engineers. Lineage runs back to the source record, so a figure can always be challenged and checked. Capacity is now a number the network acts on, not one it argues about.', 'invergis' ),
+				'_invergis_cs_challenge'      => implode(
+					"\n",
+					array(
+						__( 'What business challenges was the client facing? | Each site reported capacity on its own definition, so the network could not move a patient or a consultant with any confidence about where there was room.', 'invergis' ),
+						__( 'What technical challenges was the client facing? | Four patient administration systems, two of them unsupported, and a nightly export that silently dropped records whenever a site changed a form.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_transformation' => implode(
+					"\n",
+					array(
+						__( 'What solution or service did we provide? | Data strategy, data engineering and governance, run alongside the clinical leads rather than presented to them.', 'invergis' ),
+						__( 'What did we deliver, and what can the client now do? | A platform with one agreed definition of occupancy, lineage back to the source record, and alerting that catches a broken feed the same morning rather than at month end.', 'invergis' ),
+						__( 'What was unique about what we delivered? | The definitions were signed off by the people who would be held to them, which is why they are still in use.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_impact'         => implode(
+					"\n",
+					array(
+						__( 'One definition across eleven sites | Capacity is reported the same way everywhere, for the first time.', 'invergis' ),
+						__( 'Feed failures caught in hours, not weeks | Broken exports surface the same morning.', 'invergis' ),
+						__( 'Nine days of analyst time a month returned | Reconciliation by hand stopped being part of the job.', 'invergis' ),
+					)
+				),
+			),
+		),
+		array(
+			'title'   => __( 'Taking a manufacturer’s quote process from nine days to one', 'invergis' ),
+			'slug'    => 'manufacturer-quote-automation',
+			'excerpt' => __( 'An industrial manufacturer was losing orders to the wait, not the price. The bottleneck was eleven handoffs, not the work.', 'invergis' ),
+			'meta'    => array(
+				'_invergis_cs_region'         => __( 'Europe', 'invergis' ),
+				'_invergis_cs_sector'         => __( 'Manufacturing', 'invergis' ),
+				'_invergis_cs_summary'        => __( 'We mapped the quote process end to end and found that two thirds of the elapsed time was not work at all, but work sitting in somebody’s inbox waiting to be picked up. So we automated the handoffs rather than the judgement. Engineers still price the difficult quotes; they no longer retype the straightforward ones, and the customer can see where a quote has got to.', 'invergis' ),
+				'_invergis_cs_challenge'      => implode(
+					"\n",
+					array(
+						__( 'What business challenges was the client facing? | Quotes took nine working days. Customers who wanted an answer in two were going elsewhere, and the sales team could not say where a quote had got to.', 'invergis' ),
+						__( 'What technical challenges was the client facing? | Pricing rules lived in a spreadsheet one person maintained, and the configurator could not read them without a manual export.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_transformation' => implode(
+					"\n",
+					array(
+						__( 'What solution or service did we provide? | Process automation and an integration layer between the configurator, the pricing rules and the ERP.', 'invergis' ),
+						__( 'What did we deliver, and what can the client now do? | A quote that assembles itself from the configurator, routes only the exceptions to an engineer, and tells the customer where it is.', 'invergis' ),
+						__( 'What was unique about what we delivered? | We automated the waiting, not the deciding. The pricing judgement stayed with the people who are accountable for it.', 'invergis' ),
+					)
+				),
+				'_invergis_cs_impact'         => implode(
+					"\n",
+					array(
+						__( 'Nine days to one | Standard quotes are returned the next working day.', 'invergis' ),
+						__( 'Two thirds of quotes never touch an engineer | Exceptions are routed; the rest complete themselves.', 'invergis' ),
+						__( 'Win rate up on quotes under £50k | The orders that were lost to the wait are being won.', 'invergis' ),
+					)
+				),
+			),
+		),
+	);
+
+	$count = 0;
+
+	foreach ( $studies as $study ) {
+		if ( get_page_by_path( $study['slug'], OBJECT, 'case_study' ) ) {
+			continue;
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => 'case_study',
+				// Draft, deliberately. See the note above.
+				'post_status'  => 'draft',
+				'post_title'   => $study['title'],
+				'post_name'    => $study['slug'],
+				'post_excerpt' => $study['excerpt'],
+				'post_content' => $note,
+				'meta_input'   => $study['meta'],
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+
+		++$count;
+	}
+
+	return $count;
+}
+
+/**
  * Create a couple of representative job postings.
  *
  * @return int Number created.
@@ -1363,12 +1518,13 @@ function invergis_render_setup_page() {
 				<p>
 					<?php
 					printf(
-						/* translators: 1: services, 2: industries, 3: pages, 4: insights, 5: jobs, 6: menus. */
-						esc_html__( 'Import complete — %1$d services, %2$d industries, %3$d pages, %4$d insights, %5$d jobs and %6$d menus created. Existing records were left untouched.', 'invergis' ),
+						/* translators: 1: services, 2: industries, 3: pages, 4: insights, 5: case studies, 6: jobs, 7: menus. */
+						esc_html__( 'Import complete — %1$d services, %2$d industries, %3$d pages, %4$d insights, %5$d case studies (as drafts), %6$d jobs and %7$d menus created. Existing records were left untouched.', 'invergis' ),
 						(int) $result['services'],
 						(int) $result['industries'],
 						(int) $result['pages'],
 						(int) $result['insights'],
+						(int) $result['case_studies'],
 						(int) $result['jobs'],
 						(int) $result['menus']
 					);
