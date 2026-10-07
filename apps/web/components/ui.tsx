@@ -1,6 +1,6 @@
 "use client";
 
-
+import { createContext, useContext } from "react";
 import Link from "next/link";
 
 /**
@@ -176,9 +176,33 @@ export function ConfirmDialog({
 // responsive grid so a form of twenty fields fits on one screen.
 // ---------------------------------------------------------------------------
 
+/** Header for full-page forms (Add employee, Add C2C consultant): a quiet
+ *  back link, a large title and one line of description. */
+export function FormPageHeader({ backHref, backLabel, title, description }: {
+  backHref: string; backLabel: string; title: string; description: string;
+}) {
+  return (
+    <header>
+      <Link href={backHref} className="inline-flex items-center gap-1.5 rounded-[6px] text-[13px] font-medium text-muted no-underline hover:text-ink">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        {backLabel}
+      </Link>
+      <h1 className="m-0 mt-5 text-[26px] font-semibold leading-tight tracking-[-.5px] text-ink sm:text-[30px]">{title}</h1>
+      <p className="mb-0 mt-2 text-[14.5px] text-muted">{description}</p>
+    </header>
+  );
+}
+
+/** "compact" packs long forms onto one screen; "spacious" matches the Add
+ *  employee page (sentence-case labels, taller inputs, divided sections). */
+type FormVariant = "compact" | "spacious";
+const FormVariantContext = createContext<FormVariant>("compact");
+
 /** Wider than DialogShell, and scrolls the body rather than the whole dialog. */
 export function FormDialog({
-  title, subtitle, onCancel, footer, children, size = "wide",
+  title, subtitle, onCancel, footer, children, size = "wide", variant = "compact",
 }: {
   title: string;
   subtitle?: string;
@@ -186,7 +210,45 @@ export function FormDialog({
   footer: React.ReactNode;
   children: React.ReactNode;
   size?: "wide" | "full";
+  variant?: FormVariant;
 }) {
+  if (variant === "spacious") {
+    return (
+      <FormVariantContext.Provider value="spacious">
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#16233A]/25 backdrop-blur-[2px] p-2 sm:p-6"
+          onClick={onCancel}
+        >
+          <div
+            role="dialog" aria-modal="true" aria-labelledby="form-dialog-title"
+            className="form-spacious flex max-h-[calc(100dvh-16px)] w-full max-w-[1240px] flex-col overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-[0_20px_50px_rgba(22,35,58,.14)] sm:max-h-[calc(100dvh-48px)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-5 py-5 sm:px-8 sm:py-6">
+              <div className="min-w-0">
+                <h2 id="form-dialog-title" className="m-0 text-[22px] font-semibold tracking-[-.4px] text-ink">{title}</h2>
+                {subtitle && <p className="mb-0 mt-1 text-[14px] text-muted">{subtitle}</p>}
+              </div>
+              <button
+                onClick={onCancel}
+                aria-label="Close"
+                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-[22px] leading-none text-muted transition-colors hover:bg-surface hover:text-ink"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-8 [&>[role=alert]]:mb-0 [&>[role=alert]]:mt-6">{children}</div>
+
+            <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#E2E8F0] bg-white px-5 py-4 sm:px-8 [&_.btn-primary]:h-10 [&_.btn-primary]:px-5 [&_.btn-secondary]:h-10 [&_.btn-secondary]:px-4">
+              {footer}
+            </footer>
+          </div>
+        </div>
+      </FormVariantContext.Provider>
+    );
+  }
+
   const width = size === "full" ? "max-w-[1600px]" : "max-w-[1440px]";
 
   return (
@@ -234,6 +296,18 @@ export function FormSection({
   children: React.ReactNode;
   columns?: 2 | 3 | 4;
 }) {
+  if (useContext(FormVariantContext) === "spacious") {
+    // Divided sections rather than cards; two columns, three on wide screens
+    // for the longer groups.
+    return (
+      <section className="border-b border-[#EDF1F6] py-7 last:border-b-0">
+        <h3 className="m-0 text-[15px] font-semibold text-ink">{title}</h3>
+        {description && <p className="mb-0 mt-1 text-[13px] text-muted">{description}</p>}
+        <div className={`mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 ${columns >= 3 ? "lg:grid-cols-3" : ""}`}>{children}</div>
+      </section>
+    );
+  }
+
   const grid = {
     2: "sm:grid-cols-2",
     3: "sm:grid-cols-2 lg:grid-cols-3",
@@ -264,12 +338,33 @@ export function Field({
   span?: 1 | 2 | 3 | 4;
   children: React.ReactNode;
 }) {
-  const spanClass = {
-    1: "",
-    2: "sm:col-span-2",
-    3: "sm:col-span-2 lg:col-span-3",
-    4: "sm:col-span-2 lg:col-span-4",
-  }[span];
+  const spacious = useContext(FormVariantContext) === "spacious";
+  const spanClass = spacious
+    ? { 1: "", 2: "sm:col-span-2", 3: "sm:col-span-2 lg:col-span-3", 4: "sm:col-span-2 lg:col-span-3" }[span]
+    : {
+        1: "",
+        2: "sm:col-span-2",
+        3: "sm:col-span-2 lg:col-span-3",
+        4: "sm:col-span-2 lg:col-span-4",
+      }[span];
+
+  if (spacious) {
+    return (
+      <label className={`block min-w-0 ${spanClass}`}>
+        <span className="mb-2 flex items-center gap-1 text-[13px] font-semibold text-[#2b3a52]">
+          {label}
+          {required && <><span aria-hidden className="text-bad">*</span><span className="sr-only">(required)</span></>}
+        </span>
+        {children}
+        {error ? (
+          <span className="mt-1.5 flex items-start gap-1.5 text-[12.5px] font-medium text-[#B42335]">
+            <span aria-hidden className="mt-px grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full bg-bad text-[10px] font-bold text-white">!</span>
+            {error}
+          </span>
+        ) : hint ? <span className="mt-1.5 block text-[12.5px] text-muted">{hint}</span> : null}
+      </label>
+    );
+  }
 
   return (
     <label className={`block ${spanClass}`}>

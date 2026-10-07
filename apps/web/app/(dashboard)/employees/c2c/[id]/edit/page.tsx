@@ -1,12 +1,9 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { useC2CConsultant, useUpdateC2CConsultant } from "@/hooks/use-c2c-consultants";
 import { C2CConsultantForm } from "@/components/c2c-consultant-form";
-import { EmployeesTabs } from "@/components/employees-tabs";
-import { PageHeader, Panel } from "@/components/ui";
-import { IconArrowLeft } from "@/components/icons";
+import { FormPageHeader } from "@/components/ui";
 import type { C2CConsultantInput } from "@invergis/shared";
 
 export default function EditC2CConsultantPage() {
@@ -43,34 +40,27 @@ export default function EditC2CConsultantPage() {
   } as Partial<C2CConsultantInput>;
 
   return (
-    <div className="max-w-4xl">
-      <EmployeesTabs />
-      <PageHeader
-        title="Edit C2C consultant"
-        subtitle={`${consultant.name} · ${consultant.consultantCode}`}
-        actions={
-          <Link href={`/employees/c2c/${id}`} className="btn-secondary">
-            <IconArrowLeft /> Back to profile
-          </Link>
-        }
+    <div className="mx-auto w-full max-w-[1240px] lg:px-4 xl:px-6">
+      <FormPageHeader
+        backHref={`/employees/c2c/${id}`} backLabel="Back to profile" title="Edit C2C consultant"
+        description={`${consultant.name} · ${consultant.consultantCode}`}
       />
 
       {updateConsultant.isError && (
-        <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">
+        <div role="alert" className="mt-6 rounded-[10px] border border-[#F5C6CC] bg-bad-bg px-4 py-3 text-[13.5px] font-semibold text-[#8E1D2B]">
           {(updateConsultant.error as Error).message}
         </div>
       )}
 
-      <Panel title="Consultant details">
-        <div className="px-5 pb-5">
-          <C2CConsultantForm
-            defaultValues={defaults}
-            onSubmit={handleSubmit}
-            isPending={updateConsultant.isPending}
-            submitLabel="Save changes"
-          />
-        </div>
-      </Panel>
+      <div className="mt-8">
+        <C2CConsultantForm
+          defaultValues={defaults}
+          onSubmit={handleSubmit}
+          isPending={updateConsultant.isPending}
+          submitLabel="Save changes"
+          cancelHref={`/employees/c2c/${id}`}
+        />
+      </div>
     </div>
   );
 }

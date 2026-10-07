@@ -74,6 +74,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
 
   return (
     <FormDialog
+      variant="spacious"
       title={title}
       subtitle="Fields marked with an asterisk are required."
       onCancel={onCancel}
@@ -96,7 +97,7 @@ export function CandidateDialog({ title, initial, defaultJobId, onCancel, onSave
       }
     >
       {error && (
-        <div className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>
+        <div role="alert" className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>
       )}
 
       <FormSection title="Candidate" description="Who they are and what they applied for." columns={4}>
