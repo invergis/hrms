@@ -9,9 +9,7 @@ import {
   type EmployeeDocument,
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
-import { useTimesheets } from "@/hooks/use-timesheets";
 import { PersonTimesheets } from "@/components/person-timesheets";
-import { useInvoiceHistoryByEmployee, toPeriod } from "@/hooks/use-invoices";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
@@ -139,12 +137,7 @@ export default function EmployeeProfilePage() {
 
       {tab === "Overview" && <OverviewTab employee={e} />}
       {tab === "Payroll" && <PayrollTab employeeId={id} />}
-      {tab === "Timesheets" && (
-        <>
-          <PersonTimesheets type="W2" id={id} />
-          <TimesheetsTab employeeId={id} employee={e} />
-        </>
-      )}
+      {tab === "Timesheets" && <PersonTimesheets type="W2" id={id} />}
       {tab === "Documents" && <DocumentsTab employeeId={id} />}
       {tab === "History" && <HistoryTab employeeId={id} />}
 
@@ -317,86 +310,6 @@ function PayrollTab({ employeeId }: { employeeId: string }) {
           </table>
         </div>
       </Panel>
-    </div>
-  );
-}
-
-function TimesheetsTab({ employeeId, employee }: { employeeId: string; employee: any }) {
-  const { data, isLoading } = useTimesheets({ employeeId, pageSize: 100 });
-  const { data: invoiceHistory } = useInvoiceHistoryByEmployee(employeeId);
-  const items = data?.items ?? [];
-
-  const timesheetsBilled = items.filter((t) => t.status === "INVOICED").length;
-  const totalHours = items.reduce((s, t) => s + Number(t.totalHours), 0);
-  const totalInvoiced = (invoiceHistory ?? []).reduce((s, r) => s + Number(r.subtotal), 0);
-  const totalPaid = (invoiceHistory ?? []).filter((r) => r.status === "PAID").reduce((s, r) => s + Number(r.subtotal), 0);
-
-  return (
-    <div className="grid gap-4">
-      <div className="panel p-5">
-        <SectionTitle icon={<IconDollar size={17} />}>Vendor billing summary</SectionTitle>
-        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
-          <Row label="Vendor pay rate" value={employee.vendorRate ? money(Number(employee.vendorRate)) + "/hr" : "Not set"} />
-          <Row label="Timesheets billed" value={String(timesheetsBilled)} />
-          <Row label="Total hours logged" value={totalHours.toFixed(2)} />
-          <Row label="Total invoiced" value={money(totalInvoiced)} />
-          <Row label="Paid to date" value={money(totalPaid)} />
-        </div>
-      </div>
-
-      <Panel
-        title="Monthly timesheets (previous system)"
-        subtitle={`${items.length} timesheet${items.length === 1 ? "" : "s"} · read-only. Log new hours in Timesheets.`}
-      >
-        <div className="overflow-x-auto">
-          <table className="data-table min-w-[640px]">
-            <thead>
-              <tr>{["Vendor", "Billing month", "Total hours", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {isLoading ? <EmptyRow colSpan={4} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={4} message="No timesheets in the previous system." />
-                : items.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.vendor.name}</td>
-                    <td className="text-[12px] text-muted">{t.label}</td>
-                    <td className="font-semibold">{Number(t.totalHours).toFixed(2)}</td>
-                    <td><StatusPill status={t.status} /></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-
-      <Panel title="Vendor invoices" subtitle={`${(invoiceHistory ?? []).length} invoice line(s)`}>
-        <div className="overflow-x-auto">
-          <table className="data-table min-w-[680px]">
-            <thead>
-              <tr>{["Invoice", "Vendor", "Period", "Hours", "Subtotal", "Status"].map((h) => <th key={h}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {(invoiceHistory ?? []).length === 0
-                ? <EmptyRow colSpan={6} message="No invoices include this employee yet." />
-                : (invoiceHistory ?? []).map((r) => (
-                  <tr key={r.invoiceId}>
-                    <td>
-                      <Link href={`/employees/invoices/${r.invoiceId}`} className="font-mono text-[12px] font-semibold text-blue hover:underline">
-                        {r.invoiceNumber}
-                      </Link>
-                    </td>
-                    <td>{r.vendor.name}</td>
-                    <td className="text-[12px] text-muted">{toPeriod(r.periodStart, r.periodEnd).label}</td>
-                    <td>{Number(r.hoursWorked).toFixed(2)}</td>
-                    <td className="font-semibold">{money(Number(r.subtotal))}</td>
-                    <td><StatusPill status={r.status} /></td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-
     </div>
   );
 }

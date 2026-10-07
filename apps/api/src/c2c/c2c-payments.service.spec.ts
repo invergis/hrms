@@ -4,10 +4,10 @@ import { C2CPaymentsService } from "./c2c-payments.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
-// Payments must only ever be generated from timesheets that are already
-// INVOICED (billed to the client) and don't yet have a payment line item —
-// paying for hours we haven't billed, or paying twice, would silently
-// break the Timesheets -> Invoices -> Payments pipeline the user asked for.
+// Payments must only ever be generated from approved timesheets (or ones
+// billed under the old C2C invoices) that don't yet have a payment line
+// item — paying for unapproved hours, or paying twice, would silently
+// overpay the employer.
 // The employer isn't a managed record, so payments group by matching its
 // free-text name exactly.
 describe("C2CPaymentsService.generate", () => {
@@ -43,12 +43,12 @@ describe("C2CPaymentsService.generate", () => {
     service = module.get(C2CPaymentsService);
   });
 
-  it("rejects generating a payment when there are no invoiced-but-unpaid timesheets", async () => {
+  it("rejects generating a payment when there are no approved, unpaid timesheets", async () => {
     prisma.client.c2CTimesheet.findMany.mockResolvedValue([]);
     await expect(service.generate("company-1", "actor-1", dto)).rejects.toThrow(BadRequestException);
   });
 
-  it("only queries INVOICED timesheets without an existing payment line item, scoped to the employer's consultants", async () => {
+  it("only queries APPROVED/INVOICED timesheets without an existing payment line item, scoped to the employer's consultants", async () => {
     prisma.client.c2CTimesheet.findMany.mockResolvedValue([
       { id: "ts-1", consultantId: "con-1", totalHours: 80, consultant: { payRate: 95 } },
     ]);
@@ -58,7 +58,7 @@ describe("C2CPaymentsService.generate", () => {
     expect(prisma.client.c2CTimesheet.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          status: "INVOICED",
+          status: { in: ["APPROVED", "INVOICED"] },
           consultant: { employerName: "Nexus IT Partners" },
           paymentLineItem: null,
         }),

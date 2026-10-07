@@ -19,21 +19,20 @@ export interface ListC2CConsultantsQuery {
 const CONSULTANT_INCLUDE = {
   client: { select: { id: true, name: true } },
   timesheets: { select: { totalHours: true } },
-  invoiceLineItems: { select: { subtotal: true } },
+  revenueRecords: { select: { revenueAmount: true } },
   paymentLineItems: { select: { subtotal: true } },
 };
 
-/** A consultant's revenue is what we've billed clients for their hours
- *  (C2CInvoiceLineItem), cost is what we've paid the employer/W2 company
- *  (C2CPaymentLineItem) — both derived from the same underlying timesheets,
- *  so profit can never drift from actual invoiced/paid hours. */
-function withFinancials<T extends { timesheets: { totalHours: Prisma.Decimal }[]; invoiceLineItems: { subtotal: Prisma.Decimal }[]; paymentLineItems: { subtotal: Prisma.Decimal }[] }>(c: T) {
+/** A consultant's revenue is what we've billed for their hours (the
+ *  RevenueRecords their vendor invoice lines create); cost is what we've
+ *  paid the employer/W2 company (C2CPaymentLineItem). */
+function withFinancials<T extends { timesheets: { totalHours: Prisma.Decimal }[]; revenueRecords: { revenueAmount: Prisma.Decimal }[]; paymentLineItems: { subtotal: Prisma.Decimal }[] }>(c: T) {
   const totalHours = c.timesheets.reduce((s, t) => s + Number(t.totalHours), 0);
-  const revenue = c.invoiceLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
+  const revenue = c.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
   const cost = c.paymentLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
   const profit = revenue - cost;
   const margin = revenue ? (profit / revenue) * 100 : 0;
-  const { timesheets, invoiceLineItems, paymentLineItems, ...rest } = c;
+  const { timesheets, revenueRecords, paymentLineItems, ...rest } = c;
   return { ...rest, totalHours, revenue, cost, profit, margin };
 }
 
@@ -167,14 +166,13 @@ export class C2CConsultantsService {
    *  as history. */
   async delete(companyId: string, actorId: string, id: string) {
     const consultant = await this.assertExists(companyId, id);
-    const [timesheets, invoiceLineItems, paymentLineItems, periodTimesheets] = await Promise.all([
+    const [timesheets, paymentLineItems, periodTimesheets] = await Promise.all([
       this.prisma.client.c2CTimesheet.count({ where: { consultantId: id } }),
-      this.prisma.client.c2CInvoiceLineItem.count({ where: { consultantId: id } }),
       this.prisma.client.c2CPaymentLineItem.count({ where: { consultantId: id } }),
       this.prisma.client.periodTimesheet.count({ where: { consultantId: id } }),
     ]);
-    if (timesheets + invoiceLineItems + paymentLineItems + periodTimesheets > 0) {
-      throw new BadRequestException("This consultant has timesheet, invoice, or payment history and can't be deleted.");
+    if (timesheets + paymentLineItems + periodTimesheets > 0) {
+      throw new BadRequestException("This consultant has timesheet or payment history and can't be deleted.");
     }
     await this.prisma.client.c2CConsultant.delete({ where: { id } });
     await this.log(companyId, actorId, "Deleted", `Deleted C2C consultant ${consultant.name} (${consultant.consultantCode})`);

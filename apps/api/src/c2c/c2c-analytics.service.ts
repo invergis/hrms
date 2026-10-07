@@ -18,10 +18,8 @@ export class C2CAnalyticsService {
   /** Total C2C Consultants / Active C2C / Client Revenue / C2C Cost / Gross
    *  Profit / Pending Payment for the C2C dashboard cards.
    *
-   *  Revenue/Cost are tied to the same filtered set of timesheets (by
-   *  period date range), so the numbers can never drift out of sync with
-   *  each other — mirrors how BenchAnalyticsService loads everything up
-   *  front rather than issuing separate aggregate queries per card. */
+   *  Mirrors how BenchAnalyticsService loads everything up front rather
+   *  than issuing separate aggregate queries per card. */
   async dashboard(companyId: string, filters: C2CDashboardFilters) {
     const consultantWhere: Prisma.C2CConsultantWhereInput = {
       companyId,
@@ -48,10 +46,17 @@ export class C2CAnalyticsService {
     });
     const timesheetIds = timesheets.map((t) => t.id);
 
-    const [invoiceLineItems, paymentLineItems] = await Promise.all([
-      this.prisma.client.c2CInvoiceLineItem.findMany({
-        where: { timesheetId: { in: timesheetIds } },
-        select: { subtotal: true, invoice: { select: { status: true } } },
+    // Client revenue comes from vendor invoices (their RevenueRecords), dated
+    // by invoice date; C2C cost from payments to employers, tied to the
+    // filtered timesheets.
+    const [revenueRecords, paymentLineItems] = await Promise.all([
+      this.prisma.client.revenueRecord.findMany({
+        where: {
+          companyId,
+          consultantId: { in: consultantIds },
+          ...(dateFrom || dateTo ? { invoiceDate: { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) } } : {}),
+        },
+        select: { revenueAmount: true, amountReceived: true },
       }),
       this.prisma.client.c2CPaymentLineItem.findMany({
         where: { timesheetId: { in: timesheetIds } },
@@ -59,14 +64,12 @@ export class C2CAnalyticsService {
       }),
     ]);
 
-    const clientRevenue = invoiceLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
+    const clientRevenue = revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const c2cCost = paymentLineItems.reduce((s, li) => s + Number(li.subtotal), 0);
-    // Actually collected from the client — invoice marked Paid — vs. money
-    // owed to employer vendors that hasn't gone out yet (payment still
-    // Draft or Sent) and money that has (payment marked Paid).
-    const receivedPayment = invoiceLineItems
-      .filter((li) => li.invoice.status === "PAID")
-      .reduce((s, li) => s + Number(li.subtotal), 0);
+    // Actually collected from the client vs. money owed to employer vendors
+    // that hasn't gone out yet (payment still Draft or Sent) and money that
+    // has (payment marked Paid).
+    const receivedPayment = revenueRecords.reduce((s, r) => s + Number(r.amountReceived), 0);
     const sentPayment = paymentLineItems
       .filter((li) => li.payment.status === "PAID")
       .reduce((s, li) => s + Number(li.subtotal), 0);

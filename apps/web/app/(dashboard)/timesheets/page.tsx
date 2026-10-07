@@ -376,7 +376,7 @@ export default function TimesheetsPage() {
       )}
 
       <p className="mt-3 text-[12px] text-muted">
-        Older monthly timesheets are still on <Link href="/employees/timesheets" className="text-link hover:underline">W2 timesheets</Link> and{" "}
+        Older C2C timesheets, used for employer payments, are on{" "}
         <Link href="/employees/c2c/timesheets" className="text-link hover:underline">C2C timesheets</Link>.
       </p>
 

@@ -93,13 +93,12 @@ export class C2CVendorsService {
 
   async delete(companyId: string, actorId: string, id: string) {
     const vendor = await this.assertExists(companyId, id);
-    const [consultants, timesheets, invoices] = await Promise.all([
+    const [consultants, timesheets] = await Promise.all([
       this.prisma.client.c2CConsultant.count({ where: { clientId: id } }),
       this.prisma.client.c2CTimesheet.count({ where: { clientId: id } }),
-      this.prisma.client.c2CInvoice.count({ where: { clientId: id } }),
     ]);
-    if (consultants + timesheets + invoices > 0) {
-      throw new BadRequestException("This client is referenced by C2C consultants, timesheets, or invoices and can't be deleted.");
+    if (consultants + timesheets > 0) {
+      throw new BadRequestException("This client is referenced by C2C consultants or timesheets and can't be deleted.");
     }
     await this.prisma.client.c2CVendor.delete({ where: { id } });
     await this.log(companyId, actorId, "Deleted", `Deleted C2C client ${vendor.name} (${vendor.vendorCode})`);

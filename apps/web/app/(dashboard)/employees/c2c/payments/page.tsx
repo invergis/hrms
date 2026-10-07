@@ -43,12 +43,11 @@ function C2CPaymentsView() {
       <EmployeesTabs />
       <PageHeader
         title="C2C Vendor Payments"
-        subtitle="Pay the employer / W2 company for hours already invoiced to the client."
+        subtitle="Pay the employer / W2 company for consultants' approved hours."
         actions={
           <>
             <Link href="/employees/c2c" className="btn-secondary"><IconArrowLeft /> C2C Employees</Link>
             <Link href="/employees/c2c/timesheets" className="btn-secondary">Timesheets</Link>
-            <Link href="/employees/c2c/invoices" className="btn-secondary">Invoices</Link>
           </>
         }
       />
@@ -112,7 +111,7 @@ function GeneratePaymentPanel() {
   const generatePayment = useGenerateC2CPayment();
 
   return (
-    <Panel title="Generate vendor payment" subtitle="Pulls every invoiced-but-unpaid timesheet for the employer and month into one draft payment">
+    <Panel title="Generate vendor payment" subtitle="Pulls every approved, unpaid timesheet for the employer and month into one draft payment">
       <div className="flex flex-wrap items-end gap-3 px-5 pb-5">
         <label className="filter-label">EMPLOYER / W2 COMPANY
           <select value={employerName} onChange={(e) => setEmployerName(e.target.value)} className="input ml-1.5 min-w-[180px]">
