@@ -59,8 +59,10 @@ export interface VendorInvoiceDetail extends Omit<VendorInvoiceRow, "lineCount">
 
 export interface VendorSummaryRow {
   vendorName: string;
+  invoices: number; // all, drafts included
   invoicesSent: number;
   drafts: number;
+  draftAmount: number;
   billed: number;
   received: number;
   outstanding: number;
@@ -72,7 +74,7 @@ export interface VendorSummaryRow {
 export interface VendorSummary {
   totals: {
     billed: number; received: number; outstanding: number; overdueAmount: number; overdueCount: number;
-    invoicesSent: number; drafts: number; draftAmount: number;
+    invoices: number; invoicesSent: number; drafts: number; draftAmount: number;
   };
   vendors: VendorSummaryRow[];
 }

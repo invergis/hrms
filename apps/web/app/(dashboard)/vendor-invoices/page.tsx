@@ -98,8 +98,8 @@ export default function VendorInvoicesPage() {
         ]
       : view === "vendors"
       ? [
-          ["Vendor", "Invoices sent", "Billed", "Received", "Outstanding", "Overdue", "Drafts", "Last issued"],
-          ...(summary?.vendors ?? []).map((v) => [v.vendorName, v.invoicesSent, v.billed, v.received, v.outstanding, v.overdueAmount, v.drafts, v.lastIssued]),
+          ["Vendor", "Invoices", "Sent", "Drafts", "Draft amount", "Billed", "Received", "Outstanding", "Overdue", "Last issued"],
+          ...(summary?.vendors ?? []).map((v) => [v.vendorName, v.invoices, v.invoicesSent, v.drafts, v.draftAmount, v.billed, v.received, v.outstanding, v.overdueAmount, v.lastIssued]),
         ]
       : invoiceRows(invoices);
     const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -217,13 +217,17 @@ export default function VendorInvoicesPage() {
       ) : view === "people" ? (
         <PeopleTable report={monthly} month={peopleMonth} isLoading={monthlyLoading} onPick={pickPerson} />
       ) : view === "vendors" ? (
-        <Panel title="Vendors" subtitle="Sent invoices only. Most outstanding first.">
+        <Panel
+          title="Vendors"
+          subtitle={`Every invoice, drafts included${t ? ` · ${t.invoices} invoice${t.invoices === 1 ? "" : "s"}` : ""}. Billed, received and outstanding count sent invoices only.`}
+        >
           <div className="overflow-x-auto">
-            <table className="data-table min-w-[820px]">
+            <table className="data-table min-w-[920px]">
               <thead>
                 <tr>
                   <th>Vendor</th>
-                  <th className="text-right">Invoices sent</th>
+                  <th className="text-right">Invoices</th>
+                  <th className="text-right">Drafts</th>
                   <th className="text-right">Billed</th>
                   <th className="text-right">Received</th>
                   <th className="text-right">Outstanding</th>
@@ -232,15 +236,18 @@ export default function VendorInvoicesPage() {
                 </tr>
               </thead>
               <tbody>
-                {summaryLoading ? <EmptyRow colSpan={7} message="Loading…" />
-                  : !summary?.vendors.length ? <EmptyRow colSpan={7} message="No invoices yet. Approve timesheets, then invoice them from the Timesheets list." />
+                {summaryLoading ? <EmptyRow colSpan={8} message="Loading…" />
+                  : !summary?.vendors.length ? <EmptyRow colSpan={8} message="No invoices yet. Approve timesheets, then invoice them from the Timesheets list." />
                   : summary.vendors.map((v) => (
                     <tr key={v.vendorName}>
                       <td>
                         <Link href={vendorHref(v.vendorName)} className="font-semibold text-ink hover:text-blue">{v.vendorName}</Link>
-                        {v.drafts > 0 && <span className="ml-2 text-[11.5px] text-muted">{v.drafts} draft{v.drafts === 1 ? "" : "s"}</span>}
                       </td>
-                      <td className="text-right tabular-nums">{v.invoicesSent}</td>
+                      <td className="text-right tabular-nums">
+                        {v.invoices}
+                        <span className="ml-1 text-[11.5px] text-muted">({v.invoicesSent} sent{v.drafts ? ` · ${v.drafts} draft` : ""})</span>
+                      </td>
+                      <td className={`text-right tabular-nums ${v.drafts ? "text-warn" : "text-muted"}`}>{v.drafts ? money(v.draftAmount) : "—"}</td>
                       <td className="text-right tabular-nums">{money(v.billed)}</td>
                       <td className="text-right tabular-nums text-good">{money(v.received)}</td>
                       <td className={`text-right font-semibold tabular-nums ${v.outstanding > 0 ? "text-warn" : "text-muted"}`}>{money(v.outstanding)}</td>

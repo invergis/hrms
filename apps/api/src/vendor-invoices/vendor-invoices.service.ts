@@ -139,8 +139,10 @@ export class VendorInvoicesService {
       orderBy: { issueDate: "desc" },
     });
 
+    // Every invoice counts toward a vendor; money billed, received and owed
+    // only once an invoice is sent. Drafts show as their own amount.
     type VendorRow = {
-      vendorName: string; invoicesSent: number; drafts: number;
+      vendorName: string; invoices: number; invoicesSent: number; drafts: number; draftAmount: number;
       billed: number; received: number; outstanding: number;
       overdue: number; overdueAmount: number; lastIssued: string | null;
     };
@@ -150,12 +152,13 @@ export class VendorInvoicesService {
       if (!vendors.has(key)) {
         // Newest invoice first, so the display name is the most recent spelling.
         vendors.set(key, {
-          vendorName: inv.vendorName, invoicesSent: 0, drafts: 0, billed: 0, received: 0,
+          vendorName: inv.vendorName, invoices: 0, invoicesSent: 0, drafts: 0, draftAmount: 0, billed: 0, received: 0,
           outstanding: 0, overdue: 0, overdueAmount: 0, lastIssued: iso(inv.issueDate),
         });
       }
       const v = vendors.get(key)!;
-      if (inv.status === "DRAFT") { v.drafts++; continue; }
+      v.invoices++;
+      if (inv.status === "DRAFT") { v.drafts++; v.draftAmount += Number(inv.totalAmount); continue; }
       v.invoicesSent++;
       v.billed += Number(inv.totalAmount);
       v.received += Number(inv.amountReceived);
@@ -164,7 +167,10 @@ export class VendorInvoicesService {
     }
 
     const rows = [...vendors.values()]
-      .map((v) => ({ ...v, billed: round2(v.billed), received: round2(v.received), outstanding: round2(v.outstanding), overdueAmount: round2(v.overdueAmount) }))
+      .map((v) => ({
+        ...v, billed: round2(v.billed), received: round2(v.received), outstanding: round2(v.outstanding),
+        overdueAmount: round2(v.overdueAmount), draftAmount: round2(v.draftAmount),
+      }))
       .sort((a, b) => b.outstanding - a.outstanding || a.vendorName.localeCompare(b.vendorName));
 
     const sum = (k: "billed" | "received" | "outstanding" | "overdueAmount") => round2(rows.reduce((s, r) => s + r[k], 0));
@@ -173,6 +179,7 @@ export class VendorInvoicesService {
         billed: sum("billed"), received: sum("received"), outstanding: sum("outstanding"),
         overdueAmount: sum("overdueAmount"),
         overdueCount: rows.reduce((s, r) => s + r.overdue, 0),
+        invoices: invoices.length,
         invoicesSent: rows.reduce((s, r) => s + r.invoicesSent, 0),
         drafts: rows.reduce((s, r) => s + r.drafts, 0),
         draftAmount: round2(invoices.filter((i) => i.status === "DRAFT").reduce((s, i) => s + Number(i.totalAmount), 0)),
