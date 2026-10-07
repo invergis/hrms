@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "next-auth/react";
+import { Eye, EyeOff } from "lucide-react";
 import { loginSchema, mfaVerifySchema, type LoginInput, type MfaVerifyInput } from "@invergis/shared";
+import { AuthShell } from "@/components/auth-shell";
 
 export default function LoginPage() {
   return (
@@ -29,6 +31,7 @@ function LoginForm() {
 
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const loginForm = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
   const mfaForm = useForm<MfaVerifyInput>({ resolver: zodResolver(mfaVerifySchema) });
@@ -69,20 +72,12 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-6 flex justify-center">
-          {/* Plain img, not next/image — the optimizer adds nothing for a
-              fixed-size static asset and has failed intermittently here. */}
-          <img src="/logo.png" alt="Invergis Technologies" width={220} className="h-auto w-[220px] max-w-full" />
-        </div>
-
-        <div className="panel p-6 sm:p-8">
-          <h1 className="mb-1 text-[20px] font-bold tracking-tight">
-            {mfaToken ? "Two-factor authentication" : "Sign in"}
+    <AuthShell>
+          <h1 className="mb-1.5 text-[26px] font-bold tracking-tight">
+            {mfaToken ? "Two-factor authentication" : "Welcome back"}
           </h1>
-          <p className="subtitle mb-6">
-            {mfaToken ? "Enter the 6-digit code from your authenticator app." : "Access your payroll workspace."}
+          <p className="mb-8 text-[14px] text-muted">
+            {mfaToken ? "Enter the 6-digit code from your authenticator app." : "Sign in to your Invergis workspace."}
           </p>
 
           {wasExpired && !serverError && (
@@ -99,7 +94,7 @@ function LoginForm() {
             <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="grid gap-4">
               <label className="field-label">
                 EMAIL
-                <input type="email" className="input" {...loginForm.register("email")} />
+                <input type="email" autoComplete="username" autoFocus className="input h-11 text-[14px]" {...loginForm.register("email")} />
                 {loginForm.formState.errors.email && (
                   <span className="text-[12px] font-normal text-bad">{loginForm.formState.errors.email.message}</span>
                 )}
@@ -110,13 +105,28 @@ function LoginForm() {
                   PASSWORD
                   <a href="/forgot-password" className="text-[12px] font-semibold text-blue hover:underline">Forgot password?</a>
                 </span>
-                <input type="password" className="input" {...loginForm.register("password")} />
+                <span className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    className="input h-11 w-full pr-11 text-[14px]"
+                    {...loginForm.register("password")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted hover:text-ink"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </span>
                 {loginForm.formState.errors.password && (
                   <span className="text-[12px] font-normal text-bad">{loginForm.formState.errors.password.message}</span>
                 )}
               </label>
 
-              <button type="submit" disabled={loginForm.formState.isSubmitting} className="btn-primary w-full justify-center disabled:opacity-60">
+              <button type="submit" disabled={loginForm.formState.isSubmitting} className="btn-primary mt-2 h-11 w-full justify-center text-[14px] disabled:opacity-60">
                 {loginForm.formState.isSubmitting ? "Signing in…" : "Sign in"}
               </button>
             </form>
@@ -127,6 +137,8 @@ function LoginForm() {
                 <input
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
                   maxLength={6}
                   className="input h-auto text-center text-[20px] tracking-[0.4em]"
                   {...mfaForm.register("code")}
@@ -135,7 +147,7 @@ function LoginForm() {
                   <span className="text-[12px] font-normal text-bad">{mfaForm.formState.errors.code.message}</span>
                 )}
               </label>
-              <button type="submit" disabled={mfaForm.formState.isSubmitting} className="btn-primary w-full justify-center disabled:opacity-60">
+              <button type="submit" disabled={mfaForm.formState.isSubmitting} className="btn-primary h-11 w-full justify-center text-[14px] disabled:opacity-60">
                 Verify
               </button>
               <button type="button" onClick={() => { setMfaToken(null); setServerError(null); }} className="btn-link">
@@ -143,8 +155,6 @@ function LoginForm() {
               </button>
             </form>
           )}
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
