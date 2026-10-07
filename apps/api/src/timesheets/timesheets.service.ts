@@ -3,7 +3,7 @@ import { PeriodTimesheet, PeriodTimesheetStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { ListTimesheetsQuery, UpsertTimesheetDto } from "./dto/timesheet.dto";
-import { HalfMonthPeriod, monthOf, monthPeriods, parseMonth, periodFor } from "./timesheet-period";
+import { MonthPeriod, labelFor, monthOf, monthPeriods, parseMonth, periodFor } from "./timesheet-period";
 import { PersonKind, Totals, sumTotals, totalsFor } from "./timesheet.calc";
 
 const PERSON_INCLUDE = {
@@ -71,7 +71,7 @@ export class TimesheetsService {
   }
 
   /**
-   * Monthly grid: one row per person, a cell for each half-month, and a month
+   * Monthly grid: one row per person, a cell for the month, and a month
    * total. Every active person gets a row even with nothing entered, so a
    * missing submission shows as an empty cell. When a vendor, status or billing filter
    * is set, only people with matching timesheets are listed.
@@ -104,16 +104,14 @@ export class TimesheetsService {
       const presented = this.present(t, otMultiplier);
       const key = personKey(presented.person);
       if (!rows.has(key)) rows.set(key, newRow(presented.person, false));
-      const cell = rows.get(key)!.cells.find((c) => c.periodStart === presented.periodStart);
-      cell?.timesheets.push(presented);
+      // Legacy half-month rows fall in the month's single cell too.
+      rows.get(key)!.cells[0].timesheets.push(presented);
     }
 
     const list = [...rows.values()];
     for (const row of list) {
       for (const cell of row.cells) cell.totals = sumTotals(cell.timesheets.map((t) => t.totals));
-      // Restricted to the chosen half when the period filter is set.
-      const counted = q.half ? [row.cells[Number(q.half) - 1]] : row.cells;
-      row.totals = sumTotals(counted.map((c) => c.totals));
+      row.totals = sumTotals(row.cells.map((c) => c.totals));
     }
     list.sort((a, b) => a.person.type.localeCompare(b.person.type) || a.person.name.localeCompare(b.person.name));
 
@@ -376,10 +374,10 @@ export class TimesheetsService {
     };
   }
 
-  /** Validates the person, snaps the date to its half-month period, and
+  /** Validates the person, snaps the date to its month, and
    *  returns the columns to write. */
   private async resolveInput(companyId: string, dto: UpsertTimesheetDto) {
-    let period: HalfMonthPeriod;
+    let period: MonthPeriod;
     try {
       period = periodFor(dto.periodDate);
     } catch {
@@ -423,13 +421,14 @@ export class TimesheetsService {
   /** Friendly duplicate check ahead of the database's unique index. */
   private async assertNoDuplicate(
     companyId: string,
-    data: { employeeId?: string; consultantId?: string; periodStart: Date; vendorName: string },
+    data: { employeeId?: string; consultantId?: string; periodStart: Date; periodEnd: Date; vendorName: string },
     excludeId?: string,
   ) {
     const clash = await this.prisma.client.periodTimesheet.findFirst({
       where: {
         companyId,
-        periodStart: data.periodStart,
+        // Any row in the month clashes, including a legacy half-month one.
+        periodStart: { gte: data.periodStart, lte: data.periodEnd },
         vendorName: { equals: data.vendorName, mode: "insensitive" },
         ...(data.employeeId ? { employeeId: data.employeeId } : { consultantId: data.consultantId }),
         ...(excludeId ? { id: { not: excludeId } } : {}),
@@ -459,8 +458,8 @@ export class TimesheetsService {
     const where: Prisma.PeriodTimesheetWhereInput = { companyId };
     if (q.month) {
       if (!parseMonth(q.month)) throw new BadRequestException("Month must look like 2026-10.");
-      const { start, end, periods } = monthPeriods(q.month);
-      where.periodStart = q.half ? periods[Number(q.half) - 1].periodStart : { gte: start, lte: end };
+      const { start, end } = monthPeriods(q.month);
+      where.periodStart = { gte: start, lte: end };
     }
     if (q.personType === "W2") where.employeeId = { not: null };
     if (q.personType === "C2C") where.consultantId = { not: null };
@@ -512,7 +511,7 @@ export class TimesheetsService {
       employerName: t.consultant?.employerName ?? null,
       periodStart: iso(t.periodStart),
       periodEnd: iso(t.periodEnd),
-      period: this.presentPeriod(periodFor(t.periodStart)),
+      period: this.presentPeriod({ periodStart: t.periodStart, periodEnd: t.periodEnd, label: labelFor(t.periodStart, t.periodEnd) }),
       vendorName: t.vendorName,
       ...figures,
       status: t.status,
@@ -528,8 +527,8 @@ export class TimesheetsService {
     };
   }
 
-  private presentPeriod(p: HalfMonthPeriod) {
-    return { periodStart: iso(p.periodStart), periodEnd: iso(p.periodEnd), half: p.half, label: p.label };
+  private presentPeriod(p: Pick<MonthPeriod, "periodStart" | "periodEnd" | "label">) {
+    return { periodStart: iso(p.periodStart), periodEnd: iso(p.periodEnd), label: p.label };
   }
 
   private async overtimeMultiplier(companyId: string) {
@@ -544,7 +543,7 @@ export class TimesheetsService {
   }
 
   private describe(t: TimesheetWithPerson) {
-    return `${personOf(t).name} · ${periodFor(t.periodStart).label} · ${t.vendorName}`;
+    return `${personOf(t).name} · ${labelFor(t.periodStart, t.periodEnd)} · ${t.vendorName}`;
   }
 
   private log(companyId: string, userId: string, action: string, details: string) {

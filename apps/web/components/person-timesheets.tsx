@@ -18,7 +18,7 @@ const STATUS_STYLE: Record<TimesheetStatus, string> = {
 
 /**
  * Read-only monthly timesheet history for a profile: one row per month with
- * hours by type and amounts, expandable to the half-month periods beneath.
+ * hours by type and amounts, expandable to the timesheets beneath.
  * Entry and approval happen in the Timesheets module.
  */
 export function PersonTimesheets({ type, id }: { type: PersonType; id: string }) {
@@ -34,7 +34,7 @@ export function PersonTimesheets({ type, id }: { type: PersonType; id: string })
   return (
     <Panel
       title="Timesheets by month"
-      subtitle="Semi-monthly entries added up by month. Entered and approved in the Timesheets module."
+      subtitle="Monthly entries. Entered and approved in the Timesheets module."
       action={<Link href="/timesheets" className="btn-link text-[13px]">Open Timesheets →</Link>}
       className="mb-5"
     >
@@ -52,7 +52,7 @@ export function PersonTimesheets({ type, id }: { type: PersonType; id: string })
           </thead>
           <tbody>
             {isLoading ? <EmptyRow colSpan={9} message="Loading…" />
-              : !data?.length ? <EmptyRow colSpan={9} message="No semi-monthly timesheets yet." />
+              : !data?.length ? <EmptyRow colSpan={9} message="No timesheets yet." />
               : data.map((m) => (
                 <Fragment key={m.month}>
                   <tr className="cursor-pointer" onClick={() => toggle(m.month)}>

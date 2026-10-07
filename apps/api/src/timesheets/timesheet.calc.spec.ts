@@ -1,5 +1,5 @@
 import { billableAmount, payCost, sumTotals, totalsFor } from "./timesheet.calc";
-import { monthPeriods, periodFor } from "./timesheet-period";
+import { labelFor, monthPeriods, periodFor } from "./timesheet-period";
 
 const base = { regularHours: 0, overtimeHours: 0, ptoHours: 0, holidayHours: 0, billRate: 0, payRate: 0 };
 
@@ -51,22 +51,27 @@ describe("timesheet calc", () => {
 describe("timesheet periods", () => {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-  it("snaps the 1st–15th to the first half", () => {
+  it("snaps any day to its whole month", () => {
     const p = periodFor("2026-10-15");
-    expect([iso(p.periodStart), iso(p.periodEnd), p.half]).toEqual(["2026-10-01", "2026-10-15", 1]);
+    expect([iso(p.periodStart), iso(p.periodEnd), p.label]).toEqual(["2026-10-01", "2026-10-31", "October 2026"]);
   });
 
-  it("snaps the 16th onward to the second half, ending on the last day", () => {
-    expect(iso(periodFor("2026-10-16").periodEnd)).toBe("2026-10-31");
-    expect(iso(periodFor("2026-09-30").periodEnd)).toBe("2026-09-30");
+  it("ends the month on its last day", () => {
+    expect(iso(periodFor("2026-09-01").periodEnd)).toBe("2026-09-30");
     expect(iso(periodFor("2028-02-20").periodEnd)).toBe("2028-02-29");
     expect(iso(periodFor("2027-02-20").periodEnd)).toBe("2027-02-28");
   });
 
-  it("returns both periods of a month", () => {
+  it("returns one period for a month", () => {
     const m = monthPeriods("2026-12");
-    expect(m.periods.map((p) => p.label)).toEqual(["Dec 1–15, 2026", "Dec 16–31, 2026"]);
+    expect(m.periods.map((p) => p.label)).toEqual(["December 2026"]);
     expect(m.label).toBe("December 2026");
+  });
+
+  it("still labels legacy half-month rows", () => {
+    const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
+    expect(labelFor(d("2026-10-01"), d("2026-10-15"))).toBe("Oct 1–15, 2026");
+    expect(labelFor(d("2026-10-16"), d("2026-10-31"))).toBe("Oct 16–31, 2026");
   });
 
   it("rejects malformed months", () => {

@@ -1346,10 +1346,11 @@ model C2CPaymentLineItem {
 }
 
 // ---------------------------------------------------------------------------
-// Semi-monthly timesheets (the Timesheets module).
+// Monthly timesheets (the Timesheets module).
 //
-// One row per person, per half-month period (1st–15th, 16th–month end), per
-// vendor billed. The person is EITHER a W2 Employee OR a C2C consultant —
+// One row per person, per month (1st to the last day), per vendor billed.
+// Rows entered before the switch from semi-monthly keep their half-month
+// dates (1st–15th, 16th–month end); the CHECK allows both shapes. The person is EITHER a W2 Employee OR a C2C consultant —
 // the migration adds a CHECK that exactly one of the two is set, plus
 // partial unique indexes that stop the same person/period/vendor being
 // entered twice (a plain @@unique can't, because Postgres treats NULLs as
@@ -1410,8 +1411,8 @@ model PeriodTimesheet {
 // ---------------------------------------------------------------------------
 // Vendor invoices (the Invoices module).
 //
-// Raised from APPROVED semi-monthly timesheets: one invoice per vendor per
-// half-month period, one line per timesheet. VendorInvoiceLine.timesheetId is
+// Raised from APPROVED monthly timesheets: one invoice per vendor per
+// month, one line per timesheet. VendorInvoiceLine.timesheetId is
 // unique, which is what stops a timesheet being billed twice. Each line
 // creates one RevenueRecord (W2 or C2C), kept in step with the invoice as
 // payments are recorded.
@@ -1474,7 +1475,7 @@ model VendorInvoiceLine {
   timesheetId  String          @unique
   timesheet    PeriodTimesheet @relation(fields: [timesheetId], references: [id], onDelete: Restrict)
   personName   String
-  periodWorked String // "Oct 1–15, 2026"
+  periodWorked String // "October 2026"
   hours        Decimal         @db.Decimal(8, 2) // billable: regular + overtime
   rate         Decimal         @db.Decimal(10, 2)
   lineAmount   Decimal         @db.Decimal(12, 2)

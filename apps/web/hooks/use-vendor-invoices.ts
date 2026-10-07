@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 
-// Vendor invoices raised from approved semi-monthly timesheets.
+// Vendor invoices raised from approved monthly timesheets.
 
 export type VendorInvoiceStatus = "DRAFT" | "SENT" | "PARTIALLY_PAID" | "PAID" | "OVERDUE";
 

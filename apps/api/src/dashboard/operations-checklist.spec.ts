@@ -14,7 +14,7 @@ describe("monthBounds", () => {
 describe("buildChecklist", () => {
   it("marks an empty month outstanding, except expenses", () => {
     const c = buildChecklist(NOW, {
-      timesheets: { periodLabel: "Oct 1–15, 2026", activePeople: 3, received: 0, drafts: 0 },
+      timesheets: { periodLabel: "October 2026", activePeople: 3, received: 0, drafts: 0 },
       payroll: [], invoices: { approvedTimesheets: 0, invoiced: 0, inDraft: 0, overdueCount: 0, overdueAmount: 0 }, expenses: [],
     });
     expect(c.label).toBe("October 2026");
@@ -23,14 +23,14 @@ describe("buildChecklist", () => {
     expect(c.completed).toBe(2);
     expect(item(c, "invoicesSent")).toMatchObject({ done: false, detail: "No approved timesheets yet this month" });
     expect(item(c, "paymentsReceived")).toMatchObject({ done: true, detail: "No invoices overdue" });
-    expect(item(c, "timesheets")).toMatchObject({ done: false, detail: "0 of 3 received · Oct 1–15, 2026" });
+    expect(item(c, "timesheets")).toMatchObject({ done: false, detail: "0 of 3 received · October 2026" });
     expect(item(c, "payrollApproved")).toMatchObject({ done: false, detail: "No payroll yet this month" });
     expect(item(c, "expensesApproved")).toMatchObject({ done: true, detail: "No expenses this month" });
   });
 
   it("reports partial approval with counts", () => {
     const c = buildChecklist(NOW, {
-      timesheets: { periodLabel: "Oct 1–15, 2026", activePeople: 4, received: 2, drafts: 1 },
+      timesheets: { periodLabel: "October 2026", activePeople: 4, received: 2, drafts: 1 },
       payroll: [
         { employeeId: "a", hours: 80, status: "PAID" },
         { employeeId: "b", hours: 80, status: "PENDING" },
@@ -39,7 +39,7 @@ describe("buildChecklist", () => {
       invoices: { approvedTimesheets: 4, invoiced: 1, inDraft: 2, overdueCount: 2, overdueAmount: 12500.4 },
       expenses: [{ approvalStatus: "PENDING" }, { approvalStatus: "APPROVED" }],
     });
-    expect(item(c, "timesheets")).toMatchObject({ done: false, detail: "2 of 4 received (1 in draft) · Oct 1–15, 2026" });
+    expect(item(c, "timesheets")).toMatchObject({ done: false, detail: "2 of 4 received (1 in draft) · October 2026" });
     expect(item(c, "payrollRun")).toMatchObject({ done: true, detail: "3 records" });
     expect(item(c, "payrollApproved")).toMatchObject({ done: false, detail: "2 of 3 still pending" });
     expect(item(c, "invoicesSent")).toMatchObject({ done: false, detail: "3 of 4 approved not invoiced (2 on draft invoices)" });
@@ -50,14 +50,14 @@ describe("buildChecklist", () => {
 
   it("is done when every active person's timesheet is in", () => {
     const c = buildChecklist(NOW, {
-      timesheets: { periodLabel: "Oct 1–15, 2026", activePeople: 5, received: 5, drafts: 0 },
+      timesheets: { periodLabel: "October 2026", activePeople: 5, received: 5, drafts: 0 },
       payroll: [
         { employeeId: "a", hours: 40, status: "PAID" },
         { employeeId: "a", hours: 40, status: "PAID" },
       ],
       invoices: { approvedTimesheets: 6, invoiced: 6, inDraft: 0, overdueCount: 0, overdueAmount: 0 }, expenses: null,
     });
-    expect(item(c, "timesheets")).toMatchObject({ done: true, detail: "All 5 received · Oct 1–15, 2026" });
+    expect(item(c, "timesheets")).toMatchObject({ done: true, detail: "All 5 received · October 2026" });
     expect(item(c, "payrollApproved")).toMatchObject({ done: true, detail: "All 2 approved" });
     expect(item(c, "invoicesSent")).toMatchObject({ done: true, detail: "All 6 approved timesheets invoiced" });
   });
