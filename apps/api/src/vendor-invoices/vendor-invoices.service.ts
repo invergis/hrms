@@ -7,6 +7,7 @@ import { billableHours } from "../timesheets/timesheet.calc";
 import {
   CreateVendorInvoicesDto, ListVendorInvoicesQuery, RecordPaymentDto, UpdateVendorInvoiceDto,
 } from "./dto/vendor-invoice.dto";
+import { monthlyInvoiceReport } from "./vendor-invoice.monthly";
 import { addDays, invoiceTotals, lineAmount, nextInvoiceNumber, round2 } from "./vendor-invoice.calc";
 import { recomputeInvoice, refreshOverdue } from "./vendor-invoice.sync";
 
@@ -54,6 +55,12 @@ export class VendorInvoicesService {
       const { start, end } = monthPeriods(q.month);
       where.issueDate = { gte: start, lte: end };
     }
+    if (q.period) {
+      if (!parseMonth(q.period)) throw new BadRequestException("Month must look like 2026-10.");
+      const { start, end } = monthPeriods(q.period);
+      // Legacy half-month invoices start inside the month too.
+      where.periodStart = { gte: start, lte: end };
+    }
     if (q.search?.trim()) {
       const s = q.search.trim();
       where.OR = [
@@ -75,6 +82,56 @@ export class VendorInvoicesService {
    * outstanding count sent invoices only; drafts are listed separately
    * because nothing is owed on an invoice that hasn't gone out.
    */
+  /** Month-by-month figures for a year, company-wide and per person. Each
+   *  invoice counts in the month its work was done. */
+  async monthly(companyId: string, year?: string) {
+    const y = year?.trim() || String(new Date().getUTCFullYear());
+    if (!/^\d{4}$/.test(y)) throw new BadRequestException("Year must look like 2026.");
+    await refreshOverdue(this.prisma.client, companyId);
+
+    const invoices = await this.prisma.client.vendorInvoice.findMany({
+      where: { companyId, periodStart: { gte: dateOnly(`${y}-01-01`), lte: dateOnly(`${y}-12-31`) } },
+      include: {
+        _count: { select: { payments: true } },
+        lines: {
+          orderBy: { createdAt: "asc" },
+          include: {
+            timesheet: {
+              select: {
+                employeeId: true, consultantId: true,
+                employee: { select: { employeeCode: true } },
+                consultant: { select: { consultantCode: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return monthlyInvoiceReport(y, invoices.map((inv) => ({
+      id: inv.id,
+      periodStart: inv.periodStart,
+      status: inv.status,
+      sentAt: inv.sentAt,
+      taxAmount: Number(inv.taxAmount),
+      discount: Number(inv.discount),
+      totalAmount: Number(inv.totalAmount),
+      amountReceived: Number(inv.amountReceived),
+      outstandingAmount: Number(inv.outstandingAmount),
+      paymentCount: inv._count.payments,
+      lines: inv.lines.map((l) => ({
+        lineAmount: Number(l.lineAmount),
+        person: {
+          type: l.timesheet.employeeId ? ("W2" as const) : ("C2C" as const),
+          id: (l.timesheet.employeeId ?? l.timesheet.consultantId)!,
+          // The name as billed; the code identifies the person.
+          name: l.personName,
+          code: l.timesheet.employee?.employeeCode ?? l.timesheet.consultant?.consultantCode ?? "",
+        },
+      })),
+    })));
+  }
+
   async summary(companyId: string) {
     await refreshOverdue(this.prisma.client, companyId);
     const invoices = await this.prisma.client.vendorInvoice.findMany({
@@ -82,8 +139,10 @@ export class VendorInvoicesService {
       orderBy: { issueDate: "desc" },
     });
 
+    // Every invoice counts toward a vendor; money billed, received and owed
+    // only once an invoice is sent. Drafts show as their own amount.
     type VendorRow = {
-      vendorName: string; invoicesSent: number; drafts: number;
+      vendorName: string; invoices: number; invoicesSent: number; drafts: number; draftAmount: number;
       billed: number; received: number; outstanding: number;
       overdue: number; overdueAmount: number; lastIssued: string | null;
     };
@@ -93,12 +152,13 @@ export class VendorInvoicesService {
       if (!vendors.has(key)) {
         // Newest invoice first, so the display name is the most recent spelling.
         vendors.set(key, {
-          vendorName: inv.vendorName, invoicesSent: 0, drafts: 0, billed: 0, received: 0,
+          vendorName: inv.vendorName, invoices: 0, invoicesSent: 0, drafts: 0, draftAmount: 0, billed: 0, received: 0,
           outstanding: 0, overdue: 0, overdueAmount: 0, lastIssued: iso(inv.issueDate),
         });
       }
       const v = vendors.get(key)!;
-      if (inv.status === "DRAFT") { v.drafts++; continue; }
+      v.invoices++;
+      if (inv.status === "DRAFT") { v.drafts++; v.draftAmount += Number(inv.totalAmount); continue; }
       v.invoicesSent++;
       v.billed += Number(inv.totalAmount);
       v.received += Number(inv.amountReceived);
@@ -107,7 +167,10 @@ export class VendorInvoicesService {
     }
 
     const rows = [...vendors.values()]
-      .map((v) => ({ ...v, billed: round2(v.billed), received: round2(v.received), outstanding: round2(v.outstanding), overdueAmount: round2(v.overdueAmount) }))
+      .map((v) => ({
+        ...v, billed: round2(v.billed), received: round2(v.received), outstanding: round2(v.outstanding),
+        overdueAmount: round2(v.overdueAmount), draftAmount: round2(v.draftAmount),
+      }))
       .sort((a, b) => b.outstanding - a.outstanding || a.vendorName.localeCompare(b.vendorName));
 
     const sum = (k: "billed" | "received" | "outstanding" | "overdueAmount") => round2(rows.reduce((s, r) => s + r[k], 0));
@@ -116,6 +179,7 @@ export class VendorInvoicesService {
         billed: sum("billed"), received: sum("received"), outstanding: sum("outstanding"),
         overdueAmount: sum("overdueAmount"),
         overdueCount: rows.reduce((s, r) => s + r.overdue, 0),
+        invoices: invoices.length,
         invoicesSent: rows.reduce((s, r) => s + r.invoicesSent, 0),
         drafts: rows.reduce((s, r) => s + r.drafts, 0),
         draftAmount: round2(invoices.filter((i) => i.status === "DRAFT").reduce((s, i) => s + Number(i.totalAmount), 0)),

@@ -59,8 +59,10 @@ export interface VendorInvoiceDetail extends Omit<VendorInvoiceRow, "lineCount">
 
 export interface VendorSummaryRow {
   vendorName: string;
+  invoices: number; // all, drafts included
   invoicesSent: number;
   drafts: number;
+  draftAmount: number;
   billed: number;
   received: number;
   outstanding: number;
@@ -72,7 +74,7 @@ export interface VendorSummaryRow {
 export interface VendorSummary {
   totals: {
     billed: number; received: number; outstanding: number; overdueAmount: number; overdueCount: number;
-    invoicesSent: number; drafts: number; draftAmount: number;
+    invoices: number; invoicesSent: number; drafts: number; draftAmount: number;
   };
   vendors: VendorSummaryRow[];
 }
@@ -88,6 +90,7 @@ export interface InvoiceFilters {
   status?: "" | VendorInvoiceStatus;
   search?: string;
   month?: string;
+  period?: string; // month worked, "2026-10"
   vendor?: string;
 }
 
@@ -111,6 +114,43 @@ export function useVendorSummary() {
   return useQuery({
     queryKey: [...KEY, "summary"],
     queryFn: () => apiFetchClient.get<VendorSummary>(`/api/vendor-invoices/summary`),
+  });
+}
+
+// Each invoice counts in the month its work was done. A person's amounts are
+// their share of each invoice, split by line amount.
+export interface MonthFigures {
+  month: string; // "2026-09"
+  raised: number;
+  sent: number;
+  paid: number;
+  overdue: number;
+  paymentsRecorded: number;
+  invoiced: number;
+  received: number;
+  outstanding: number;
+}
+
+export interface MonthlyPerson {
+  type: "W2" | "C2C";
+  id: string;
+  name: string;
+  code: string;
+  months: MonthFigures[];
+  totals: Omit<MonthFigures, "month">;
+}
+
+export interface MonthlyReport {
+  year: string;
+  months: MonthFigures[];
+  totals: Omit<MonthFigures, "month">;
+  people: MonthlyPerson[];
+}
+
+export function useVendorInvoicesMonthly(year: string) {
+  return useQuery({
+    queryKey: [...KEY, "monthly", year],
+    queryFn: () => apiFetchClient.get<MonthlyReport>(`/api/vendor-invoices/monthly?year=${encodeURIComponent(year)}`),
   });
 }
 

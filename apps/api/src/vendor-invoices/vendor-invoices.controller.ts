@@ -3,14 +3,14 @@ import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { VendorInvoicesService } from "./vendor-invoices.service";
 import {
-  CreateVendorInvoicesDto, ListVendorInvoicesQuery, RecordPaymentDto, UpdateVendorInvoiceDto, VendorQuery,
+  CreateVendorInvoicesDto, ListVendorInvoicesQuery, MonthlyQuery, RecordPaymentDto, UpdateVendorInvoiceDto, VendorQuery,
 } from "./dto/vendor-invoice.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
 type AuthedUser = { id: string; companyId: string };
 
-// Fixed paths (summary, vendor) are declared before `:id` so they can't be
+// Fixed paths (summary, monthly, vendor) are declared before `:id` so they can't be
 // swallowed by it.
 @ApiTags("vendor-invoices")
 @Controller("vendor-invoices")
@@ -28,6 +28,14 @@ export class VendorInvoicesController {
   @RequirePermission(AppModule.INVOICES, "view")
   summary(@CurrentUser() user: AuthedUser) {
     return this.invoices.summary(user.companyId);
+  }
+
+  /** Each month of a year — invoices raised, sent and paid, payments
+   *  recorded, amounts — for the company and for each person. */
+  @Get("monthly")
+  @RequirePermission(AppModule.INVOICES, "view")
+  monthly(@CurrentUser() user: AuthedUser, @Query() q: MonthlyQuery) {
+    return this.invoices.monthly(user.companyId, q.year);
   }
 
   /** One vendor, by name (a query param, since vendor names are free text). */
