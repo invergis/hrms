@@ -20,7 +20,7 @@ pnpm dev
 
 - Web: http://localhost:3000 (redirects to `/login`)
 - API + Swagger docs: http://localhost:4000/api/docs
-- Seeded login: `admin@invergistech.com` / `Invergis@hrms`
+- Seeded login: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env` (if the password is empty, `pnpm db:seed` generates one and prints it)
 
 ## What's built so far
 

@@ -1,7 +1,7 @@
 /**
  * Creates a login user against an existing company + role.
  *
- * Run with: pnpm db:create-user -- --name "Jane Doe" --email jane@invergis.com --password "Secret123!" --role "HR Manager"
+ * Run with: pnpm db:create-user -- --name "Jane Doe" --email jane@example.com --password "<password>" --role "HR Manager"
  */
 import { createPrismaClient } from "../src";
 import * as bcrypt from "bcrypt";
@@ -21,7 +21,7 @@ async function main() {
 
   if (!name || !email || !password || !roleName) {
     console.error(
-      'Usage: pnpm db:create-user -- --name "Jane Doe" --email jane@invergis.com --password "Secret123!" --role "HR Manager"'
+      'Usage: pnpm db:create-user -- --name "Jane Doe" --email jane@example.com --password "<password>" --role "HR Manager"'
     );
     console.error("Available roles: Administrator, HR Manager, Finance Manager, Recruiter, Bench Sales Recruiter, Employee");
     process.exit(1);

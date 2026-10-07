@@ -90,10 +90,10 @@ Go back to your API host and set `NEXT_PUBLIC_WEB_URL` to the Vercel domain. Thi
 The seed script creates the company, roles, permissions, and an admin login. Run it **once** against production:
 
 ```bash
-DATABASE_URL="<production url>" pnpm db:seed
+DATABASE_URL="<production url>" SEED_ADMIN_EMAIL="you@yourcompany.com" pnpm db:seed
 ```
 
-Then **log in and change the password immediately** — the seeded one (`Invergis@hrms`) is in this repo's git history.
+With no `SEED_ADMIN_PASSWORD` set, the seed generates a random password and prints it once. Save it, log in, and change it.
 
 ---
 

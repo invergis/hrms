@@ -7,8 +7,14 @@
 import { createPrismaClient } from "../src";
 import { AppModule, DeletionState, PaymentMethod, PayrollStatus, ExpenseApprovalStatus, RevenuePaymentStatus, ReportStatus, BackupType, LogLevel } from "@prisma/client";
 import * as bcrypt from "bcrypt";
+import { randomBytes } from "crypto";
 
 const prisma = createPrismaClient();
+
+// The admin login comes from the environment so no real credentials live in
+// the repo. Without SEED_ADMIN_PASSWORD a random one is generated and printed once.
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || "admin@example.com";
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || randomBytes(12).toString("base64url");
 
 async function main() {
   // Reuse the existing company rather than creating another. A plain create()
@@ -25,9 +31,9 @@ async function main() {
     data: {
       name: "Invergis Technologies",
       address: "120 Market Street, San Francisco, CA 94105",
-      email: "hello@invergis.com",
+      email: "hello@example.com",
       phone: "(415) 555-0100",
-      website: "https://invergis.com",
+      website: "https://example.com",
       currency: "USD",
       language: "English",
       timezone: "America/Los_Angeles",
@@ -90,14 +96,14 @@ async function main() {
 
   // ---- Employees (employees[] in the old app) ----
   const employeeSeed = [
-    { name: "Sonika Gupta", initials: "SG", dept: "Engineering", title: "Software Engineer", employment: "FULL_TIME", email: "sonika.gupta@invergis.com", phone: "(415) 555-0142", startDate: "2023-03-13", status: "ACTIVE", salary: 16138, visa: "Not required" },
-    { name: "Marcus Hill", initials: "MH", dept: "Operations", title: "Operations Manager", employment: "FULL_TIME", email: "marcus.hill@invergis.com", phone: "(415) 555-0180", startDate: "2022-10-17", status: "ACTIVE", salary: 87000, visa: "Not required" },
-    { name: "Ava Rodriguez", initials: "AR", dept: "Engineering", title: "Senior Developer", employment: "FULL_TIME", email: "ava.rodriguez@invergis.com", phone: "(415) 555-0118", startDate: "2021-08-09", status: "ACTIVE", salary: 106320, visa: "Not required" },
-    { name: "Jordan Lee", initials: "JL", dept: "Sales", title: "Account Executive", employment: "FULL_TIME", email: "jordan.lee@invergis.com", phone: "(415) 555-0166", startDate: "2023-01-23", status: "ACTIVE", salary: 91200, visa: "Not required" },
-    { name: "Priya Shah", initials: "PS", dept: "Finance", title: "Financial Analyst", employment: "FULL_TIME", email: "priya.shah@invergis.com", phone: "(415) 555-0125", startDate: "2024-02-05", status: "ACTIVE", salary: 78960, visa: "Not required" },
-    { name: "Daniel Morgan", initials: "DM", dept: "Operations", title: "Delivery Lead", employment: "FULL_TIME", email: "daniel.morgan@invergis.com", phone: "(415) 555-0134", startDate: "2020-06-15", status: "ACTIVE", salary: 147422, visa: "Not required" },
-    { name: "Emily Chen", initials: "EC", dept: "Engineering", title: "QA Engineer", employment: "CONTRACT", email: "emily.chen@invergis.com", phone: "(415) 555-0193", startDate: "2025-01-06", status: "INACTIVE", salary: 50400, visa: "H-1B" },
-    { name: "Noah Brown", initials: "NB", dept: "Sales", title: "Sales Associate", employment: "PART_TIME", email: "noah.brown@invergis.com", phone: "(415) 555-0171", startDate: "2025-03-03", status: "INACTIVE", salary: 21600, visa: "Not required" },
+    { name: "Sonika Gupta", initials: "SG", dept: "Engineering", title: "Software Engineer", employment: "FULL_TIME", email: "sonika.gupta@example.com", phone: "(415) 555-0142", startDate: "2023-03-13", status: "ACTIVE", salary: 16138, visa: "Not required" },
+    { name: "Marcus Hill", initials: "MH", dept: "Operations", title: "Operations Manager", employment: "FULL_TIME", email: "marcus.hill@example.com", phone: "(415) 555-0180", startDate: "2022-10-17", status: "ACTIVE", salary: 87000, visa: "Not required" },
+    { name: "Ava Rodriguez", initials: "AR", dept: "Engineering", title: "Senior Developer", employment: "FULL_TIME", email: "ava.rodriguez@example.com", phone: "(415) 555-0118", startDate: "2021-08-09", status: "ACTIVE", salary: 106320, visa: "Not required" },
+    { name: "Jordan Lee", initials: "JL", dept: "Sales", title: "Account Executive", employment: "FULL_TIME", email: "jordan.lee@example.com", phone: "(415) 555-0166", startDate: "2023-01-23", status: "ACTIVE", salary: 91200, visa: "Not required" },
+    { name: "Priya Shah", initials: "PS", dept: "Finance", title: "Financial Analyst", employment: "FULL_TIME", email: "priya.shah@example.com", phone: "(415) 555-0125", startDate: "2024-02-05", status: "ACTIVE", salary: 78960, visa: "Not required" },
+    { name: "Daniel Morgan", initials: "DM", dept: "Operations", title: "Delivery Lead", employment: "FULL_TIME", email: "daniel.morgan@example.com", phone: "(415) 555-0134", startDate: "2020-06-15", status: "ACTIVE", salary: 147422, visa: "Not required" },
+    { name: "Emily Chen", initials: "EC", dept: "Engineering", title: "QA Engineer", employment: "CONTRACT", email: "emily.chen@example.com", phone: "(415) 555-0193", startDate: "2025-01-06", status: "INACTIVE", salary: 50400, visa: "H-1B" },
+    { name: "Noah Brown", initials: "NB", dept: "Sales", title: "Sales Associate", employment: "PART_TIME", email: "noah.brown@example.com", phone: "(415) 555-0171", startDate: "2025-03-03", status: "INACTIVE", salary: 21600, visa: "Not required" },
   ] as const;
 
   const employees = [];
@@ -129,12 +135,12 @@ async function main() {
   }
 
   // ---- Admin user (currentUser = {name:'David Adams', role:'Administrator'}) ----
-  const passwordHash = await bcrypt.hash("Invergis@hrms", 12);
+  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   const adminUser = await prisma.user.create({
     data: {
       companyId: company.id,
       name: "David Adams",
-      email: "admin@invergistech.com",
+      email: ADMIN_EMAIL,
       passwordHash,
       roleId: roleIdByKey["ROLE-01"],
     },
@@ -310,7 +316,7 @@ async function main() {
     data: { companyId: company.id, invoicePrefix: "INV", paymentTerms: "Net 30", taxRate: 8.5, lateFeeRate: 1.5 },
   });
   await prisma.emailSettings.create({
-    data: { companyId: company.id, host: "smtp.invergis.com", port: 587, username: "notifications@invergis.com", passwordSecretRef: "secretsmanager://invergis/smtp-password", fromAddress: "no-reply@invergis.com", fromName: "Invergis Payroll", tls: true },
+    data: { companyId: company.id, host: "smtp.example.com", port: 587, username: "notifications@example.com", passwordSecretRef: "secretsmanager://invergis/smtp-password", fromAddress: "no-reply@example.com", fromName: "Invergis Payroll", tls: true },
   });
   await prisma.smsSettings.create({
     data: { companyId: company.id, provider: "Twilio", apiKeySecretRef: "secretsmanager://invergis/twilio-api-key", senderId: "INVERGIS", enabled: true },
@@ -335,10 +341,10 @@ async function main() {
 
   // ---- Bench Sales reference data ----
   const vendorSeed = [
-    { name: "TechBridge Staffing", contact: "Alan Reyes", email: "alan@techbridge.com", phone: "(408) 555-0110", city: "San Jose", state: "CA", prime: true },
-    { name: "Nexus IT Partners", contact: "Maria Delgado", email: "maria@nexusit.com", phone: "(972) 555-0134", city: "Dallas", state: "TX", prime: true },
-    { name: "Vertex Consulting Group", contact: "Sam Okafor", email: "sam@vertexcg.com", phone: "(312) 555-0177", city: "Chicago", state: "IL", prime: false },
-    { name: "BlueRiver Solutions", contact: "Nina Patel", email: "nina@blueriver.com", phone: "(646) 555-0192", city: "New York", state: "NY", prime: false },
+    { name: "TechBridge Staffing", contact: "Alan Reyes", email: "alan@techbridge.example.com", phone: "(408) 555-0110", city: "San Jose", state: "CA", prime: true },
+    { name: "Nexus IT Partners", contact: "Maria Delgado", email: "maria@nexusit.example.com", phone: "(972) 555-0134", city: "Dallas", state: "TX", prime: true },
+    { name: "Vertex Consulting Group", contact: "Sam Okafor", email: "sam@vertexcg.example.com", phone: "(312) 555-0177", city: "Chicago", state: "IL", prime: false },
+    { name: "BlueRiver Solutions", contact: "Nina Patel", email: "nina@blueriver.example.com", phone: "(646) 555-0192", city: "New York", state: "NY", prime: false },
   ];
   const vendors = [];
   for (let i = 0; i < vendorSeed.length; i++) {
@@ -398,7 +404,11 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log(`Admin login: ${adminUser.email} / Invergis@hrms (change on first login)`);
+  console.log(
+    process.env.SEED_ADMIN_PASSWORD
+      ? `Admin login: ${adminUser.email} (password from SEED_ADMIN_PASSWORD)`
+      : `Admin login: ${adminUser.email} / ${ADMIN_PASSWORD} (generated; save it now, it is not shown again)`,
+  );
 }
 
 main()

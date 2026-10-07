@@ -55,6 +55,7 @@ pnpm db:seed                  # loads the original demo data
 pnpm dev                       # runs web (:3000) + api (:4000) together
 ```
 
-Default seeded login: `admin@invergistech.com` / `Invergis@hrms` (MFA disabled
+Seeded login: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`, or a generated
+password printed by the seed (MFA disabled
 by default in seed data — enable via `mfaEnabled` on the User row to test the
 MFA step).
