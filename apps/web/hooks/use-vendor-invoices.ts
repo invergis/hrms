@@ -88,6 +88,7 @@ export interface InvoiceFilters {
   status?: "" | VendorInvoiceStatus;
   search?: string;
   month?: string;
+  period?: string; // month worked, "2026-10"
   vendor?: string;
 }
 

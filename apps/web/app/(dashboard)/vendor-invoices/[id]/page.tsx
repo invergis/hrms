@@ -7,14 +7,11 @@ import { useParams, useRouter } from "next/navigation";
 import { PageHeader, Panel, EmptyRow, StatusPill, ConfirmDialog, DialogShell, Field, formInput, formatEnum } from "@/components/ui";
 import { IconArrowLeft } from "@/components/icons";
 import {
-  useVendorInvoice, useUpdateVendorInvoice, useSendVendorInvoice, useRecordVendorPayment,
+  useVendorInvoice, useUpdateVendorInvoice, useSendVendorInvoice,
   useDeleteVendorPayment, useDeleteVendorInvoice, type VendorInvoiceDetail, type VendorInvoicePayment,
 } from "@/hooks/use-vendor-invoices";
 import { useCan } from "@/hooks/use-permissions";
-import { Figure, date, hrs, money2, vendorHref } from "@/components/vendor-invoice-ui";
-
-const METHODS = ["BANK_TRANSFER", "CHECK", "ONLINE_PAYMENT", "CREDIT_CARD", "CASH"];
-const today = () => new Date().toISOString().slice(0, 10);
+import { Figure, PaymentDialog, date, hrs, money2, vendorHref } from "@/components/vendor-invoice-ui";
 
 export default function VendorInvoicePage() {
   const { id } = useParams<{ id: string }>();
@@ -303,59 +300,6 @@ function EditDialog({ inv, onClose }: { inv: VendorInvoiceDetail; onClose: () =>
           Subtotal {money2(inv.subtotal)} → <b className="text-ink">Total {money2(total)}</b>
         </p>
       )}
-    </DialogShell>
-  );
-}
-
-function PaymentDialog({ inv, onClose }: { inv: VendorInvoiceDetail; onClose: () => void }) {
-  const record = useRecordVendorPayment(inv.id);
-  const [v, setV] = useState({
-    amount: String(inv.outstandingAmount), paymentDate: today(), method: "BANK_TRANSFER", reference: "", notes: "",
-  });
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
-  const amount = Number(v.amount || 0);
-
-  function save() {
-    record.mutate(
-      {
-        amount, paymentDate: v.paymentDate, method: v.method,
-        ...(v.reference.trim() ? { reference: v.reference.trim() } : {}),
-        ...(v.notes.trim() ? { notes: v.notes.trim() } : {}),
-      },
-      { onSuccess: onClose },
-    );
-  }
-
-  return (
-    <DialogShell
-      title={`Record payment · ${inv.invoiceNumber}`}
-      onCancel={onClose}
-      footer={
-        <>
-          <button onClick={onClose} className="btn-secondary">Cancel</button>
-          <button onClick={save} disabled={record.isPending || amount <= 0 || !v.paymentDate} className="btn-primary disabled:opacity-60">
-            {record.isPending ? "Saving…" : `Record ${money2(amount)}`}
-          </button>
-        </>
-      }
-    >
-      {record.error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad">{(record.error as Error).message}</div>}
-      <p className="mb-3 text-[12.5px] text-muted">
-        {money2(inv.outstandingAmount)} outstanding from {inv.vendorName}. Enter less for a partial payment.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount" required>
-          <input type="number" min={0.01} max={inv.outstandingAmount} step="0.01" className={formInput} value={v.amount} onChange={set("amount")} />
-        </Field>
-        <Field label="Payment date" required><input type="date" className={formInput} value={v.paymentDate} onChange={set("paymentDate")} /></Field>
-        <Field label="Method">
-          <select className={formInput} value={v.method} onChange={set("method")}>
-            {METHODS.map((m) => <option key={m} value={m}>{formatEnum(m)}</option>)}
-          </select>
-        </Field>
-        <Field label="Reference"><input className={formInput} value={v.reference} onChange={set("reference")} placeholder="Check no., ACH trace…" /></Field>
-        <Field label="Notes" span={2}><input className={formInput} value={v.notes} onChange={set("notes")} /></Field>
-      </div>
     </DialogShell>
   );
 }

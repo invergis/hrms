@@ -55,6 +55,12 @@ export class VendorInvoicesService {
       const { start, end } = monthPeriods(q.month);
       where.issueDate = { gte: start, lte: end };
     }
+    if (q.period) {
+      if (!parseMonth(q.period)) throw new BadRequestException("Month must look like 2026-10.");
+      const { start, end } = monthPeriods(q.period);
+      // Legacy half-month invoices start inside the month too.
+      where.periodStart = { gte: start, lte: end };
+    }
     if (q.search?.trim()) {
       const s = q.search.trim();
       where.OR = [
