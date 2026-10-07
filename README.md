@@ -23,6 +23,21 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.4.0
+
+Case studies have a page of their own. It was a hero and a block of prose; it
+is now the structure a case study actually has — tags across the top, then THE
+CHALLENGE, THE TRANSFORMATION and THE IMPACT, each a set of question-and-answer
+pairs an editor fills in rather than prose they have to structure themselves,
+with the engagement summary set as a pull quote in the margin beside the first
+section. The section headings are large and light against bold questions; that
+reversal carries the hierarchy, so there are no rules or boxes in the main
+column and only the quote has a background.
+
+Fill it in under **Case Studies → Add New → Case Study Details**: region and
+industry become tags, and the three sections take one `Question | Answer` per
+line. A section left empty is not rendered.
+
 ### 1.3.1
 
 The insight article is redesigned. The header is two columns on desktop — the
