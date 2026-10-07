@@ -65,3 +65,57 @@ describe("TimesheetsService.people", () => {
     expect(w2).toMatchObject({ defaultPayRate: 50, defaultBillRate: 0, defaultVendor: "" });
   });
 });
+
+// No timesheets before a person's date of joining. The joining month itself
+// is allowed, since it holds their first days of work.
+describe("TimesheetsService.create — date of joining", () => {
+  let service: TimesheetsService;
+  let prisma: any;
+
+  const dto = (periodDate: string, personType: "W2" | "C2C" = "W2") => ({
+    personType, personId: "p-1", periodDate, vendorName: "Acme", regularHours: 160, billRate: 80, payRate: 50,
+  });
+
+  beforeEach(async () => {
+    prisma = {
+      client: {
+        employee: { findFirst: jest.fn().mockResolvedValue({ name: "Jordan Lee", startDate: new Date("2026-10-15T00:00:00Z") }) },
+        c2CConsultant: { findFirst: jest.fn().mockResolvedValue({ name: "Rahul Mehta", startDate: new Date("2026-09-03T00:00:00Z") }) },
+        periodTimesheet: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          // Reaching the insert means the date checks passed; stop there.
+          create: jest.fn().mockRejectedValue(new Error("inserted")),
+        },
+      },
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        TimesheetsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: { log: jest.fn() } },
+      ],
+    }).compile();
+    service = module.get(TimesheetsService);
+  });
+
+  it("rejects a month before the employee's date of joining", async () => {
+    await expect(service.create("company-1", "actor-1", dto("2026-09-01"))).rejects.toThrow(
+      "Jordan Lee joined on Oct 15, 2026, so September 2026 is before their date of joining. Choose October 2026 or later.",
+    );
+    expect(prisma.client.periodTimesheet.create).not.toHaveBeenCalled();
+  });
+
+  it("allows the month of joining, even when they joined mid-month", async () => {
+    await expect(service.create("company-1", "actor-1", dto("2026-10-01"))).rejects.toThrow("inserted");
+  });
+
+  it("applies the C2C consultant's start date the same way", async () => {
+    await expect(service.create("company-1", "actor-1", dto("2026-08-20", "C2C"))).rejects.toThrow(/before their date of joining/);
+    await expect(service.create("company-1", "actor-1", dto("2026-09-01", "C2C"))).rejects.toThrow("inserted");
+  });
+
+  it("allows any month when no joining date is recorded", async () => {
+    prisma.client.employee.findFirst.mockResolvedValue({ name: "Jordan Lee", startDate: null });
+    await expect(service.create("company-1", "actor-1", dto("2020-01-01"))).rejects.toThrow("inserted");
+  });
+});
