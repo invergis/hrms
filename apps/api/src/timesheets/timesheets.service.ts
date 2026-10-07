@@ -49,6 +49,23 @@ const figuresOf = (t: PeriodTimesheet) => ({
   payRate: Number(t.payRate),
 });
 
+/** "2026-10-15" for a date's UTC calendar day, or null. */
+const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+/** No hours before the date of joining: the period must end on or after it.
+ *  The joining month itself is allowed, since it holds the first days worked. */
+function assertOnOrAfterJoining(person: { name: string; startDate: Date | null }, period: MonthPeriod) {
+  if (!person.startDate) return;
+  const joined = person.startDate;
+  const joinDay = new Date(Date.UTC(joined.getUTCFullYear(), joined.getUTCMonth(), joined.getUTCDate()));
+  if (period.periodEnd < joinDay) {
+    const on = joinDay.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    throw new BadRequestException(
+      `${person.name} joined on ${on}, so ${period.label} is before their date of joining. Choose ${periodFor(joinDay).label} or later.`,
+    );
+  }
+}
+
 @Injectable()
 export class TimesheetsService {
   constructor(private prisma: PrismaService, private auditService: AuditService) {}
@@ -140,14 +157,14 @@ export class TimesheetsService {
     const [employees, consultants, lastVendors] = await Promise.all([
       this.prisma.client.employee.findMany({
         where: { companyId, status: "ACTIVE", deleted: "NONE" },
-        select: { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, vendorRate: true, annualSalary: true },
+        select: { id: true, name: true, initials: true, employeeCode: true, hourlyRate: true, vendorRate: true, annualSalary: true, startDate: true },
         orderBy: { name: "asc" },
       }),
       this.prisma.client.c2CConsultant.findMany({
         where: { companyId, status: "ACTIVE" },
         select: {
           id: true, name: true, initials: true, consultantCode: true, billingRate: true, payRate: true,
-          employerName: true, client: { select: { name: true } },
+          employerName: true, startDate: true, client: { select: { name: true } },
         },
         orderBy: { name: "asc" },
       }),
@@ -172,6 +189,7 @@ export class TimesheetsService {
           : Math.round((Number(e.annualSalary) / 2080) * 100) / 100,
         defaultVendor: vendorFor(e.id, null) ?? "",
         employerName: null,
+        joinDate: isoDay(e.startDate),
       })),
       ...consultants.map((c) => ({
         type: "C2C" as const, id: c.id, name: c.name, initials: c.initials, code: c.consultantCode,
@@ -179,6 +197,7 @@ export class TimesheetsService {
         defaultPayRate: Number(c.payRate),
         defaultVendor: vendorFor(null, c.id) ?? c.client.name,
         employerName: c.employerName,
+        joinDate: isoDay(c.startDate),
       })),
     ];
   }
@@ -384,13 +403,11 @@ export class TimesheetsService {
       throw new BadRequestException("Choose a valid date within the period.");
     }
 
-    if (dto.personType === "W2") {
-      const employee = await this.prisma.client.employee.findFirst({ where: { id: dto.personId, companyId } });
-      if (!employee) throw new NotFoundException("Employee not found.");
-    } else {
-      const consultant = await this.prisma.client.c2CConsultant.findFirst({ where: { id: dto.personId, companyId } });
-      if (!consultant) throw new NotFoundException("C2C consultant not found.");
-    }
+    const person = dto.personType === "W2"
+      ? await this.prisma.client.employee.findFirst({ where: { id: dto.personId, companyId }, select: { name: true, startDate: true } })
+      : await this.prisma.client.c2CConsultant.findFirst({ where: { id: dto.personId, companyId }, select: { name: true, startDate: true } });
+    if (!person) throw new NotFoundException(dto.personType === "W2" ? "Employee not found." : "C2C consultant not found.");
+    assertOnOrAfterJoining(person, period);
 
     const vendorName = cleanVendor(dto.vendorName);
     if (!vendorName) throw new BadRequestException("Enter the vendor this work is billed to.");

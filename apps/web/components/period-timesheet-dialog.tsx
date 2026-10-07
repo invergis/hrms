@@ -100,8 +100,16 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
   const passThrough = (num(values.regularHours) + num(values.overtimeHours)) * num(values.payRate);
   const anyHours = num(values.regularHours) + num(values.overtimeHours) + num(values.ptoHours) + num(values.holidayHours) > 0;
 
+  // Timesheets start from the month of joining, never earlier.
+  const joinMonth = person?.joinDate?.slice(0, 7);
+  const beforeJoining = !!joinMonth && !!values.month && values.month < joinMonth;
+  const joinedOn = person?.joinDate
+    ? new Date(`${person.joinDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+    : null;
+
   const missing = [
     !values.personKey ? "person" : null,
+    beforeJoining ? "a month on or after joining" : null,
     !values.vendorName.trim() ? "vendor" : null,
     values.billRate === "" || values.payRate === "" ? "rates" : null,
   ].filter(Boolean);
@@ -161,8 +169,11 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
             )}
           </select>
         </Field>
-        <Field label="Month" required span={2}>
-          <input type="month" className={formInput} value={values.month} onChange={set("month")} />
+        <Field
+          label="Month" required span={2}
+          error={beforeJoining ? `Before ${person!.name}'s date of joining (${joinedOn}).` : undefined}
+        >
+          <input type="month" className={formInput} value={values.month} onChange={set("month")} min={joinMonth} />
         </Field>
         <Field label="Vendor (billed to)" required span={2}>
           <input

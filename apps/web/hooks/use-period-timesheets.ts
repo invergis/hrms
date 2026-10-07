@@ -75,6 +75,7 @@ export interface TimesheetPerson extends Person {
   defaultPayRate: number;
   defaultVendor: string;
   employerName: string | null;
+  joinDate: string | null; // "2026-10-15"; no timesheets for months before it
 }
 
 export interface PersonMonth {
