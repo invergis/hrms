@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import * as request from "supertest";
 import { AppModule } from "../src/app.module";
+import { seedAdmin } from "./seed-admin";
 
 /**
  * Real end-to-end test — boots the actual NestJS app and talks to your real
@@ -50,14 +51,14 @@ describe("Auth (e2e)", () => {
   it("rejects login with wrong credentials", async () => {
     await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "admin@invergistech.com", password: "definitely-wrong-password" })
+      .send({ email: seedAdmin().email, password: "definitely-wrong-password" })
       .expect(401);
   });
 
   it("logs in successfully with the seeded admin credentials and returns tokens", async () => {
     const res = await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "admin@invergistech.com", password: "Invergis@hrms" })
+      .send(seedAdmin())
       .expect(201);
 
     expect(res.body).toEqual(
@@ -79,7 +80,7 @@ describe("Auth (e2e)", () => {
   it("allows a protected route with a valid token from login", async () => {
     const loginRes = await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "admin@invergistech.com", password: "Invergis@hrms" })
+      .send(seedAdmin())
       .expect(201);
 
     await request(app.getHttpServer())
@@ -91,7 +92,7 @@ describe("Auth (e2e)", () => {
   it("refresh token endpoint issues a new working access token", async () => {
     const loginRes = await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "admin@invergistech.com", password: "Invergis@hrms" })
+      .send(seedAdmin())
       .expect(201);
 
     const refreshRes = await request(app.getHttpServer())

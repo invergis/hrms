@@ -4,7 +4,8 @@
  * Checking that permission checkboxes save is not the same as checking that
  * they block anything. This gives you a real account per role to sign in as.
  *
- * All accounts use the same password: TestPass!123
+ * All accounts share one password: TEST_USERS_PASSWORD from the environment,
+ * or a random one printed at the end if that is unset.
  *
  * These are test accounts with a known password — remove them before any
  * production deploy with `--clean`.
@@ -15,10 +16,11 @@
  */
 import { createPrismaClient } from "../src";
 import * as bcrypt from "bcrypt";
+import { randomBytes } from "crypto";
 
 const prisma = createPrismaClient();
 
-const PASSWORD = "TestPass!123";
+const PASSWORD = process.env.TEST_USERS_PASSWORD || randomBytes(12).toString("base64url");
 const EMAIL_DOMAIN = "test.invergis.local"; // clearly not a real domain
 
 const USERS = [

@@ -33,6 +33,8 @@ jobs:
       JWT_REFRESH_SECRET: ci-test-refresh-secret-not-for-production
       NEXT_PUBLIC_API_URL: http://localhost:4000
       NEXT_PUBLIC_WEB_URL: http://localhost:3000
+      SEED_ADMIN_EMAIL: admin@example.com
+      SEED_ADMIN_PASSWORD: ci-admin-password-not-for-production
 
     steps:
       - uses: actions/checkout@v4

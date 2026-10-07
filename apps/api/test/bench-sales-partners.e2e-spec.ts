@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import * as request from "supertest";
 import { AppModule } from "../src/app.module";
+import { seedAdmin } from "./seed-admin";
 
 /**
  * Real end-to-end test — boots the actual NestJS app and talks to your real
@@ -24,7 +25,7 @@ describe("Bench Sales — Vendors & Clients (e2e)", () => {
 
     const loginRes = await request(app.getHttpServer())
       .post("/api/auth/login")
-      .send({ email: "admin@invergistech.com", password: "Invergis@hrms" })
+      .send(seedAdmin())
       .expect(201);
     token = loginRes.body.accessToken;
   });
