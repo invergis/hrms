@@ -1,145 +1,238 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  useEmployee, useDeleteEmployee, useRelatedCounts,
-  useEmployeeDocuments, useEmployeeActivity,
-  type EmployeeDocument,
+  useEmployee, useEmployeeSummary, useDeleteEmployee, useRestoreEmployee, useRelatedCounts,
+  useEmployeeDocuments, useEmployeeActivity, type EmployeeDetail, type EmployeeDocument,
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
+import { useCan } from "@/hooks/use-permissions";
 import { PersonTimesheets } from "@/components/person-timesheets";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
 import { Panel, DialogShell, EmptyRow, StatusPill, formatEnum } from "@/components/ui";
+import { IconArrowLeft, IconDownload, IconPlus, IconFileText, IconMore } from "@/components/icons";
+import { EditableSection } from "@/components/employee-section";
 import {
-  IconArrowLeft, IconMore, IconDownload, IconPlus, IconUser, IconBriefcase,
-  IconFileText, IconWallet, IconTrendingUp, IconChart, IconDollar, IconCalendar,
-} from "@/components/icons";
+  departmentOptions, employmentLabel, formatDate, locationText, money, rate, tenure, workModeLabel, type FieldKey,
+} from "@/components/employee-ui";
 
-const money = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
-const date = (v?: string | null) =>
-  v ? new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "personal", label: "Personal details" },
+  { id: "employment", label: "Employment" },
+  { id: "compensation", label: "Compensation" },
+  { id: "documents", label: "Documents" },
+  { id: "activity", label: "Activity" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
-const TABS = ["Overview", "Payroll", "Timesheets", "Documents", "History"] as const;
-type Tab = (typeof TABS)[number];
+const LEAVE_WARNING = "You have unsaved changes in this section. Leave without saving?";
 
-const DOC_TYPES = ["Resume", "Offer Letter", "ID Proof", "Contract", "Certification", "Other"];
-
-const docStatusStyle: Record<string, string> = {
-  VERIFIED: "status-positive",
-  PENDING: "status-pending",
-  REJECTED: "status-negative",
-};
+/** How a field reads on the profile. */
+function display(key: FieldKey, e: EmployeeDetail): React.ReactNode {
+  switch (key) {
+    case "employment": return employmentLabel(e.employment);
+    case "workMode": return workModeLabel(e.workMode);
+    case "status": return e.status === "ACTIVE" ? "Active" : "Inactive";
+    case "startDate": return e.startDate ? `${formatDate(e.startDate)} · ${tenure(e.startDate)}` : "";
+    case "dob": return formatDate(e.dob);
+    case "hourlyRate": return rate(e.hourlyRate);
+    case "vendorRate": return rate(e.vendorRate);
+    case "ssn": return e.ssnMasked ? <span className="font-mono">{e.ssnMasked}</span> : "";
+    case "email": return e.email ? <a href={`mailto:${e.email}`} className="text-link no-underline hover:underline">{e.email}</a> : "";
+    case "phone": return e.phone ? <a href={`tel:${e.phone}`} className="text-link no-underline hover:underline">{e.phone}</a> : "";
+    default: return (e as unknown as Record<string, string | null | undefined>)[key] ?? "";
+  }
+}
 
 export default function EmployeeProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const [tab, setTab] = useState<Tab>("Overview");
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [actionsOpen, setActionsOpen] = useState(false);
+  const { can } = useCan();
+  const canEdit = can("EMPLOYEES", "edit");
+  const canDelete = can("EMPLOYEES", "delete");
 
-  const { data: e, isLoading } = useEmployee(id);
+  const [tab, setTab] = useState<TabId>("overview");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const { data: e, isLoading, isError } = useEmployee(id);
+  const { data: summary } = useEmployeeSummary();
   const { data: relatedCounts } = useRelatedCounts(deleteOpen ? id : undefined);
   const deleteEmployee = useDeleteEmployee();
+  const restore = useRestoreEmployee();
+  const departments = departmentOptions(summary?.departments);
 
-  if (isLoading || !e) return <div className="py-12 text-center text-muted">Loading…</div>;
+  // Deep links: ?tab=personal (the old /edit route lands here).
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t && TABS.some((x) => x.id === t)) setTab(t as TabId);
+  }, []);
+
+  // Warn before closing the page with unsaved edits.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (ev: BeforeUnloadEvent) => { ev.preventDefault(); ev.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const confirmLeave = () => !dirty || window.confirm(LEAVE_WARNING);
+
+  function openTab(t: TabId) {
+    if (t === tab || !confirmLeave()) return;
+    setEditing(null); setDirty(false); setTab(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", t);
+    window.history.replaceState(null, "", url);
+  }
+  function startEdit(section: string) {
+    if (!confirmLeave()) return;
+    setDirty(false); setEditing(section);
+  }
+  const doneEditing = () => { setEditing(null); setDirty(false); };
+  const onDirtyChange = useCallback((d: boolean) => setDirty(d), []);
+
+  if (isError) {
+    return (
+      <div className="py-16 text-center">
+        <p className="mb-3 text-muted">This employee couldn&apos;t be found.</p>
+        <Link href="/employees" className="btn-secondary">Back to employees</Link>
+      </div>
+    );
+  }
+  if (isLoading || !e) return <ProfileSkeleton />;
+
+  const deleted = !!e.deleted && e.deleted !== "NONE";
+  const sectionProps = {
+    employee: e, departments, onDone: doneEditing, onDirtyChange, display, canEdit: canEdit && !deleted,
+  };
+  const section = (key: string, title: string, keys: FieldKey[], description?: string, labels?: Parameters<typeof EditableSection>[0]["labels"]) => (
+    <EditableSection
+      key={key} {...sectionProps} title={title} keys={keys} description={description} labels={labels}
+      editing={editing === key} onEdit={() => startEdit(key)}
+    />
+  );
 
   return (
     <div>
-      {/* Breadcrumb + actions */}
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-[14px]">
-          <Link href="/employees" className="flex items-center gap-1.5 font-semibold text-ink no-underline hover:text-blue">
-            <IconArrowLeft /> Employees
-          </Link>
-          <span className="text-muted">/</span>
-          <span className="text-muted">Employee details</span>
-        </div>
+      <Link
+        href="/employees" onClick={(ev) => { if (!confirmLeave()) ev.preventDefault(); }}
+        className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted no-underline hover:text-ink"
+      >
+        <IconArrowLeft /> Employees
+      </Link>
 
-        <div className="relative flex flex-wrap gap-2.5">
-          <button onClick={() => setActionsOpen((o) => !o)} className="btn-secondary">
-            More actions <IconMore />
-          </button>
-          {actionsOpen && (
-            <div className="absolute left-0 top-full z-20 mt-1.5 w-[190px] overflow-hidden rounded-[8px] border border-line bg-white py-1 shadow-[0_4px_16px_rgba(22,35,58,.08)]">
-              <button
-                onClick={() => { setActionsOpen(false); setDeleteOpen(true); }}
-                className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-[13px] text-bad hover:bg-bad-bg"
-              >
-                Delete employee
-              </button>
-            </div>
-          )}
-          <Link href={`/employees/${id}/edit`} className="btn-primary">✎ Edit employee</Link>
+      {deleted && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[10px] bg-bad-bg px-4 py-3 text-[13px] text-bad">
+          <span className="font-semibold">This employee has been deleted.</span>
+          {canEdit && <button onClick={() => restore.mutate(id)} className="btn-secondary">Restore employee</button>}
         </div>
+      )}
+
+      {/* Identity and quick actions */}
+      <header className="mb-6 flex flex-wrap items-start gap-x-5 gap-y-4">
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-blue-soft text-[20px] font-bold text-blue sm:h-[72px] sm:w-[72px] sm:text-[22px]">
+          {e.initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="m-0 text-[22px] font-bold tracking-[-.5px] sm:text-[24px]">{e.name}</h1>
+            <span className={e.status === "ACTIVE" ? "status-positive" : "status-neutral"}>{e.status === "ACTIVE" ? "Active" : "Inactive"}</span>
+          </div>
+          <p className="m-0 mt-1 text-[14px] text-[#3d4f69]">
+            {[e.title, e.department].filter(Boolean).join(" · ")}
+          </p>
+          <p className="m-0 mt-1 text-[12.5px] text-muted">
+            {[e.employeeCode, employmentLabel(e.employment), locationText(e), e.startDate && `Joined ${formatDate(e.startDate)}`].filter(Boolean).join(" · ")}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {e.email && <a href={`mailto:${e.email}`} className="icon-btn no-underline">Email</a>}
+            {e.phone && <a href={`tel:${e.phone}`} className="icon-btn no-underline">Call</a>}
+            {e.email && (
+              <button
+                onClick={() => { navigator.clipboard?.writeText(e.email!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); }}
+                className="icon-btn"
+              >
+                {copied ? "Copied" : "Copy email"}
+              </button>
+            )}
+          </div>
+        </div>
+        {canDelete && !deleted && (
+          <div className="relative">
+            <button
+              onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen}
+              className="btn-secondary" aria-label="More actions"
+            >
+              <IconMore />
+            </button>
+            {menuOpen && (
+              <div role="menu" className="absolute right-0 top-full z-20 mt-1.5 w-[190px] overflow-hidden rounded-[8px] border border-line bg-white py-1 shadow-[0_4px_16px_rgba(22,35,58,.08)]">
+                <button
+                  role="menuitem" onClick={() => { setMenuOpen(false); setDeleteOpen(true); }}
+                  className="block w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-left text-[13px] text-bad hover:bg-bad-bg"
+                >
+                  Delete employee
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
-      {/* Hero */}
-      <div className="panel mb-5 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <span className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full bg-blue-soft text-[28px] font-bold text-blue">
-              {e.initials}
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="m-0 text-[26px] font-bold tracking-[-.7px]">{e.name}</h1>
-                <span className={e.status === "ACTIVE" ? "status-positive" : "status-neutral"}>
-                  {e.status === "ACTIVE" ? "● Active" : "Inactive"}
-                </span>
-              </div>
-              <p className="mt-1 text-[14px] text-muted">
-                {e.title || "—"} <span className="mx-1">•</span> {e.employeeCode}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-4 text-[13px] text-muted">
-                <span className="inline-flex items-center gap-1.5"><IconBriefcase size={15} /> {e.department}</span>
-                <span className="inline-flex items-center gap-1.5"><IconUser size={15} /> {formatEnum(e.employment)}</span>
-                <span className="inline-flex items-center gap-1.5"><IconCalendar size={15} /> Joined {date(e.startDate)}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-2.5 text-[13.5px]">
-            {e.email && <ContactRow icon={<IconFileText size={16} />} value={e.email} />}
-            {e.phone && <ContactRow icon={<IconUser size={16} />} value={e.phone} />}
-            {e.address && <ContactRow icon={<IconBriefcase size={16} />} value={e.address} />}
-          </div>
-        </div>
-      </div>
-
-      {/* Headline figures */}
-      <section className="metric-row md:grid-cols-4">
-        <StatCard label="Payroll cost" value={money(e.payrollCost)} trend={e.trends?.payroll} invert
-          icon={<IconDollar size={20} />} tone="blue" />
-        <StatCard label="Revenue" value={money(e.revenue)} trend={e.trends?.revenue}
-          icon={<IconChart size={20} />} tone="green" />
-        <StatCard label="Profit" value={money(e.profit)} trend={e.trends?.profit}
-          icon={<IconTrendingUp size={20} />} tone="purple" />
-        <StatCard label="Other expenses" value={money(e.expenseCost)}
-          icon={<IconWallet size={20} />} tone="amber" />
-      </section>
-
-      {/* Tabs */}
-      <div className="tabs">
+      <div className="tabs" role="tablist" aria-label="Employee profile">
         {TABS.map((t) => (
           <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`tab ${tab === t ? "tab-active" : "tab-idle"}`}
+            key={t.id} role="tab" aria-selected={tab === t.id} id={`tab-${t.id}`} aria-controls={`panel-${t.id}`}
+            onClick={() => openTab(t.id)} className={`tab ${tab === t.id ? "tab-active" : "tab-idle"}`}
           >
-            {t}
+            {t.label}
           </button>
         ))}
       </div>
 
-      {tab === "Overview" && <OverviewTab employee={e} />}
-      {tab === "Payroll" && <PayrollTab employeeId={id} />}
-      {tab === "Timesheets" && <PersonTimesheets type="W2" id={id} />}
-      {tab === "Documents" && <DocumentsTab employeeId={id} />}
-      {tab === "History" && <HistoryTab employeeId={id} />}
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "overview" && <Overview e={e} onOpen={openTab} />}
+
+        {tab === "personal" && (
+          <div className="grid gap-5">
+            {section("contact", "Contact information", ["email", "phone", "address", "emergencyContact"], "How to reach them, and who to call in an emergency.")}
+            {section("personal", "Personal information", ["name", "gender", "dob"], "Private to HR. The date of birth isn't shown in change history.")}
+          </div>
+        )}
+
+        {tab === "employment" && (
+          <div className="grid gap-5">
+            {section("role", "Role", ["title", "department", "employeeCode"], "How they appear in the directory.")}
+            {section("terms", "Employment terms", ["employment", "status", "startDate", "workLocation", "workMode"],
+              "The joining date limits which months can have timesheets.")}
+            <div>
+              <h2 className="mb-3 mt-2 text-[15px] font-semibold">Timesheets</h2>
+              <PersonTimesheets type="W2" id={id} />
+            </div>
+          </div>
+        )}
+
+        {tab === "compensation" && (
+          <div className="grid gap-5">
+            {section("rates", "Pay rates", ["hourlyRate", "vendorRate"], "Per hour. They pre-fill pay and bill rates on new timesheets.")}
+            {section("compliance", "Compliance", ["visa", "ssn"], "Sensitive details, stored encrypted.", {
+              ssn: { label: "Replace SSN", hint: e.ssnMasked ? `Leave blank to keep the current SSN (${e.ssnMasked}).` : "Stored encrypted and only ever shown masked." },
+            })}
+            <PayrollHistory employeeId={id} />
+          </div>
+        )}
+
+        {tab === "documents" && <DocumentsTab employeeId={id} />}
+        {tab === "activity" && <ActivityTab employeeId={id} />}
+      </div>
 
       {deleteOpen && (
         <DeleteEmployeeDialog
@@ -155,164 +248,142 @@ export default function EmployeeProfilePage() {
   );
 }
 
-function ContactRow({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return (
-    <span className="flex items-center gap-2.5 text-[#334966]">
-      <span className="text-muted">{icon}</span>
-      {value}
-    </span>
-  );
-}
+// ------------------------------------------------------------- overview
 
-/** Metric card with an optional period-over-period delta.
- *  `invert` marks metrics where a rise is unwelcome (costs), so the arrow
- *  colour reflects whether the movement is good, not merely which way it went. */
-function StatCard({ label, value, trend, icon, tone, invert }: {
-  label: string; value: string; trend?: number | null;
-  icon: React.ReactNode; tone: "blue" | "green" | "purple" | "amber"; invert?: boolean;
-}) {
-  const tones = {
-    blue: "bg-blue-soft text-blue",
-    green: "bg-good-bg text-good",
-    purple: "bg-[#f3e8ff] text-[#7c3aed]",
-    amber: "bg-warn-bg text-warn",
+function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void }) {
+  const { data: activity } = useEmployeeActivity(e.id);
+  const facts: [string, React.ReactNode][] = [
+    ["Job title", e.title],
+    ["Department", e.department],
+    ["Employment type", employmentLabel(e.employment)],
+    ["Date of joining", e.startDate ? formatDate(e.startDate) : ""],
+    ["Time with company", tenure(e.startDate)],
+    ["Work location", locationText(e)],
+    ["Work authorization", e.visa],
+    ["Hourly pay rate", rate(e.hourlyRate)],
+  ];
+  const trend = (t?: number | null, invert?: boolean) => {
+    if (t === null || t === undefined) return <span className="metric-note-neutral">No prior month to compare</span>;
+    const good = invert ? t <= 0 : t >= 0;
+    return <span className={`text-[12px] font-medium ${good ? "text-good" : "text-bad"}`}>{t >= 0 ? "↑" : "↓"} {Math.abs(t).toFixed(0)}% vs last 30 days</span>;
   };
-  const up = (trend ?? 0) >= 0;
-  const favourable = invert ? !up : up;
 
   return (
-    <div className="panel p-5">
-      <div className="flex items-start gap-3.5">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[12px] ${tones[tone]}`}>{icon}</span>
-        <div className="min-w-0">
-          <div className="text-[13px] font-semibold text-muted">{label}</div>
-          <div className="mt-1 text-[24px] font-bold leading-none tracking-[-.6px]">{value}</div>
-          {trend !== null && trend !== undefined ? (
-            <div className={`mt-2 text-[12px] font-semibold ${favourable ? "text-good" : "text-bad"}`}>
-              {up ? "↑" : "↓"} {Math.abs(trend).toFixed(0)}% vs last month
-            </div>
-          ) : (
-            <div className="mt-2 text-[12px] text-muted">No prior period to compare</div>
-          )}
-        </div>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid content-start gap-6">
+        <section className="panel">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="m-0 text-[15px] font-semibold">At a glance</h2>
+            <button onClick={() => onOpen("employment")} className="btn-link text-[12.5px]">Employment details</button>
+          </div>
+          <dl className="m-0 grid grid-cols-1 gap-x-8 px-5 py-2 sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label} className="grid gap-0.5 border-b border-line/60 py-3">
+                <dt className="text-[12px] text-muted">{label}</dt>
+                <dd className="m-0 text-[13.5px] font-medium">{value || <span className="font-normal text-muted">Not provided</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section aria-label="Financial summary">
+          <h2 className="mb-3 text-[15px] font-semibold">Financial summary</h2>
+          <div className="metric-row mb-0 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["Payroll cost", money(e.payrollCost), trend(e.trends?.payroll, true)],
+              ["Revenue", money(e.revenue), trend(e.trends?.revenue)],
+              ["Profit", money(e.profit), trend(e.trends?.profit)],
+              ["Other expenses", money(e.expenseCost), <span key="n" className="metric-note-neutral">All time</span>],
+            ].map(([label, value, note]) => (
+              <div key={label as string} className="metric">
+                <div className="min-w-0">
+                  <div className="metric-label">{label}</div>
+                  <div className={`metric-value ${label === "Profit" && e.profit < 0 ? "text-bad" : ""}`}>{value}</div>
+                  {note}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <div className="grid content-start gap-6">
+        <section className="panel">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="m-0 text-[15px] font-semibold">Contact</h2>
+            <button onClick={() => onOpen("personal")} className="btn-link text-[12.5px]">Personal details</button>
+          </div>
+          <dl className="m-0 px-5 py-2">
+            {([["Email", display("email", e)], ["Phone", display("phone", e)], ["Emergency contact", e.emergencyContact]] as [string, React.ReactNode][]).map(([l, v]) => (
+              <div key={l} className="grid gap-0.5 border-b border-line/60 py-3 last:border-0">
+                <dt className="text-[12px] text-muted">{l}</dt>
+                <dd className="m-0 break-words text-[13.5px] font-medium">{v || <span className="font-normal text-muted">Not provided</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="panel">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="m-0 text-[15px] font-semibold">Recent activity</h2>
+            <button onClick={() => onOpen("activity")} className="btn-link text-[12.5px]">View all</button>
+          </div>
+          <ul className="m-0 list-none px-5 py-3">
+            {(activity ?? []).slice(0, 4).map((a) => (
+              <li key={a.id} className="py-2">
+                <div className="text-[13px] font-semibold">{a.action}</div>
+                <div className="text-[12px] text-muted">{when(a.createdAt)}{a.actorName ? ` · ${a.actorName}` : ""}</div>
+              </li>
+            ))}
+            {activity && activity.length === 0 && <li className="py-2 text-[13px] text-muted">No activity yet.</li>}
+          </ul>
+        </section>
       </div>
     </div>
   );
 }
 
-function Row({ label, value }: { label: string; value?: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[420px]:grid-cols-[130px_1fr] py-[7px] text-[13.5px]">
-      <span className="text-muted">{label}</span>
-      <span className="font-medium text-ink">{value || "—"}</span>
-    </div>
-  );
-}
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-function SectionTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center gap-2.5">
-      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-blue-soft text-blue">{icon}</span>
-      <h2 className="m-0 text-[15px] font-semibold">{children}</h2>
-    </div>
-  );
-}
+// ------------------------------------------------------------- compensation
 
-function OverviewTab({ employee: e }: { employee: any }) {
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="panel p-5">
-        <SectionTitle icon={<IconUser size={17} />}>Personal information</SectionTitle>
-        <Row label="Email" value={e.email} />
-        <Row label="Phone" value={e.phone} />
-        <Row label="Date of birth" value={date(e.dob)} />
-        <Row label="Gender" value={e.gender} />
-        <Row label="Address" value={e.address} />
-        <Row label="Emergency contact" value={e.emergencyContact} />
-        <Row label="SSN" value={e.ssnMasked ? <span className="font-mono">{e.ssnMasked}</span> : null} />
-      </div>
-
-      <div className="panel p-5">
-        <SectionTitle icon={<IconBriefcase size={17} />}>Employment information</SectionTitle>
-        <Row label="Department" value={e.department} />
-        <Row label="Designation" value={e.title} />
-        <Row label="Employment type" value={formatEnum(e.employment)} />
-        <Row label="Joining date" value={date(e.startDate)} />
-        <Row label="Work location" value={e.workLocation} />
-        <Row label="Work mode" value={formatEnum(e.workMode)} />
-        <Row label="Visa / status" value={e.visa} />
-        <Row
-          label="Status"
-          value={<span className={e.status === "ACTIVE" ? "status-positive" : "status-neutral"}>
-            {e.status === "ACTIVE" ? "Active" : "Inactive"}
-          </span>}
-        />
-      </div>
-
-      <div className="panel p-5 lg:col-span-2">
-        <SectionTitle icon={<IconDollar size={17} />}>Compensation</SectionTitle>
-        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          <Row label="Hourly pay rate" value={e.hourlyRate ? money(Number(e.hourlyRate)) + "/hr" : null} />
-          <Row label="Vendor pay rate" value={e.vendorRate ? money(Number(e.vendorRate)) + "/hr" : null} />
-          <Row label="Payroll cost" value={money(e.payrollCost)} />
-          <Row label="Currency" value="USD" />
-        </div>
-        <p className="mt-2 text-[12px] text-muted">
-          Payroll cost is the total of processed pay runs including employer liability. The hourly pay rate and
-          vendor pay rate pre-fill the pay and bill rates on new timesheets.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function PayrollTab({ employeeId }: { employeeId: string }) {
+function PayrollHistory({ employeeId }: { employeeId: string }) {
   const { data, isLoading } = usePayrollList({ employeeId, pageSize: 50 });
   const items = data?.items ?? [];
-
+  const totalNet = items.reduce((s, p) => s + Number(p.net ?? 0), 0);
   return (
-    <div className="grid gap-4">
-      <div className="panel p-5">
-        <SectionTitle icon={<IconDollar size={17} />}>Compensation summary</SectionTitle>
-        <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          <Row label="Pay runs" value={String(items.length)} />
-          <Row label="Total paid" value={money(items.reduce((s, p) => s + Number(p.net ?? 0), 0))} />
-        </div>
+    <Panel title="Payroll history" subtitle={items.length ? `${items.length} pay run${items.length === 1 ? "" : "s"} · ${money(totalNet)} net paid` : undefined}>
+      <div className="overflow-x-auto">
+        <table className="data-table min-w-[760px]">
+          <thead>
+            <tr>{["Payroll ID", "Pay period", "Gross", "Net", "Method", "Status", "Paid on"].map((h) => <th key={h}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {isLoading ? <EmptyRow colSpan={7} message="Loading…" />
+              : items.length === 0 ? <EmptyRow colSpan={7} message="No payroll has been run for this employee yet." />
+              : items.map((p) => (
+                <tr key={p.id}>
+                  <td className="font-mono text-[12px]">{p.payrollCode}</td>
+                  <td className="whitespace-nowrap text-[12.5px] text-muted">{formatDate(p.periodStart)} – {formatDate(p.periodEnd)}</td>
+                  <td>{money(p.gross)}</td>
+                  <td className="font-semibold">{money(p.net)}</td>
+                  <td className="text-[12.5px]">{formatEnum(p.method)}</td>
+                  <td><StatusPill status={p.status} /></td>
+                  <td className="whitespace-nowrap text-[12.5px]">{formatDate(p.payrollDate)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
       </div>
-
-      <Panel title="Payroll history" subtitle={`${items.length} record(s)`}>
-        <div className="overflow-x-auto">
-          <table className="data-table min-w-[820px]">
-            <thead>
-              <tr>
-                {["Payroll ID", "Pay period", "Gross", "Net", "Expense", "Method", "Status", "Date"]
-                  .map((h) => <th key={h}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? <EmptyRow colSpan={8} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={8} message="No payroll records for this employee yet." />
-                : items.map((p) => (
-                  <tr key={p.id}>
-                    <td className="font-mono text-[12px]">{p.payrollCode}</td>
-                    <td className="text-[12px] text-muted">
-                      {date(p.periodStart)} – {date(p.periodEnd)}
-                    </td>
-                    <td>{money(p.gross)}</td>
-                    <td className="font-bold">{money(p.net)}</td>
-                    <td>{money(p.expense)}</td>
-                    <td className="text-[12px]">{formatEnum(p.method)}</td>
-                    <td><StatusPill status={p.status} /></td>
-                    <td className="text-[12px]">{date(p.payrollDate)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-    </div>
+    </Panel>
   );
 }
+
+// ------------------------------------------------------------- documents
+
+const DOC_TYPES = ["Resume", "Offer Letter", "ID Proof", "Contract", "Certification", "Other"];
+const docStatusStyle: Record<string, string> = { VERIFIED: "status-positive", PENDING: "status-pending", REJECTED: "status-negative" };
 
 function DocumentsTab({ employeeId }: { employeeId: string }) {
   const docs = useEmployeeDocuments(employeeId);
@@ -323,44 +394,40 @@ function DocumentsTab({ employeeId }: { employeeId: string }) {
     <>
       <Panel
         title="Documents"
-        subtitle={`${items.length} file(s)`}
+        subtitle={items.length ? `${items.length} file${items.length === 1 ? "" : "s"}` : "Offer letters, IDs, contracts and certifications."}
         action={<button onClick={() => setAddOpen(true)} className="btn-secondary"><IconPlus /> Add document</button>}
       >
         <div className="px-5 pb-5">
           {docs.list.isLoading ? (
             <p className="py-8 text-center text-muted">Loading…</p>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center text-muted">No documents uploaded for this employee.</p>
+            <div className="grid justify-items-center py-10 text-center">
+              <p className="m-0 text-[13px] text-muted">No documents yet.</p>
+              <button onClick={() => setAddOpen(true)} className="btn-link mt-2 text-[13px]">Upload the first one</button>
+            </div>
           ) : (
-            <div className="grid gap-2">
+            <ul className="m-0 grid list-none gap-2 p-0">
               {items.map((d: EmployeeDocument) => (
-                <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line/70 px-3.5 py-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] bg-blue-soft text-blue">
-                    <IconFileText size={17} />
-                  </span>
+                <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-line px-3.5 py-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] bg-blue-soft text-blue"><IconFileText size={17} /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13.5px] font-semibold">{d.fileName}</div>
-                    <div className="text-[12px] text-muted">{d.docType} · uploaded {date(d.createdAt)}</div>
+                    <div className="text-[12px] text-muted">{d.docType} · uploaded {formatDate(d.createdAt)}</div>
                   </div>
                   <span className={docStatusStyle[d.status]}>{d.status.charAt(0) + d.status.slice(1).toLowerCase()}</span>
                   {d.status === "PENDING" && (
-                    <button
-                      onClick={() => docs.setStatus.mutate({ docId: d.id, status: "VERIFIED" })}
-                      className="icon-btn"
-                    >
-                      Verify
-                    </button>
+                    <button onClick={() => docs.setStatus.mutate({ docId: d.id, status: "VERIFIED" })} className="icon-btn">Verify</button>
                   )}
                   <button
                     onClick={() => downloadFile(`/api/employees/${employeeId}/documents/${d.id}/download`)}
-                    className="icon-btn"
+                    className="icon-btn" aria-label={`Download ${d.fileName}`}
                   >
                     <IconDownload size={14} />
                   </button>
                   <button onClick={() => docs.remove.mutate(d.id)} className="icon-btn-danger">Remove</button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </Panel>
@@ -385,7 +452,6 @@ function AddDocumentDialog({ employeeId, onCancel, onSave, isPending }: {
 }) {
   const [docType, setDocType] = useState("Resume");
   const [uploaded, setUploaded] = useState<{ key: string; fileName: string; sizeBytes: number } | null>(null);
-  const inputClass = "mt-1 w-full rounded-[9px] border border-[#DCE5F0] bg-white px-[11px] py-[9px] text-[#263449]";
 
   return (
     <DialogShell
@@ -395,26 +461,22 @@ function AddDocumentDialog({ employeeId, onCancel, onSave, isPending }: {
         <>
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
-            onClick={() => uploaded && onSave({
-              docType, fileName: uploaded.fileName, s3Key: uploaded.key, sizeBytes: uploaded.sizeBytes,
-            })}
-            disabled={isPending || !uploaded}
-            className="btn-primary disabled:opacity-60"
+            onClick={() => uploaded && onSave({ docType, fileName: uploaded.fileName, s3Key: uploaded.key, sizeBytes: uploaded.sizeBytes })}
+            disabled={isPending || !uploaded} className="btn-primary"
           >
             {isPending ? "Saving…" : "Add document"}
           </button>
         </>
       }
     >
-      <label className="text-[12px] font-semibold text-[#526176]">
-        DOCUMENT TYPE
-        <select className={inputClass} value={docType} onChange={(ev) => setDocType(ev.target.value)}>
+      <label className="field-label">
+        Document type
+        <select className="input h-10 w-full" value={docType} onChange={(ev) => setDocType(ev.target.value)}>
           {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </label>
-
       <div className="mt-4">
-        <div className="mb-1.5 text-[12px] font-semibold text-[#526176]">FILE</div>
+        <div className="mb-1.5 text-[12px] font-semibold text-[#526176]">File</div>
         {uploaded ? (
           <div className="flex items-center justify-between rounded-lg bg-good-bg px-3 py-2.5">
             <span className="font-semibold text-good">✓ {uploaded.fileName}</span>
@@ -433,40 +495,59 @@ function AddDocumentDialog({ employeeId, onCancel, onSave, isPending }: {
   );
 }
 
-function HistoryTab({ employeeId }: { employeeId: string }) {
+// ------------------------------------------------------------- activity
+
+function ActivityTab({ employeeId }: { employeeId: string }) {
   const { data, isLoading } = useEmployeeActivity(employeeId);
   const items = data ?? [];
 
   return (
-    <Panel title="Activity history" subtitle={`${items.length} event(s)`}>
+    <Panel title="Activity" subtitle="Profile changes, documents and other events, newest first.">
       <div className="px-5 pb-5">
         {isLoading ? (
           <p className="py-8 text-center text-muted">Loading…</p>
         ) : items.length === 0 ? (
-          <p className="py-8 text-center text-muted">
-            No activity recorded yet. Changes made from here on will appear in this timeline.
-          </p>
+          <p className="py-8 text-center text-muted">No activity yet. Changes made from now on will appear here.</p>
         ) : (
-          <div className="relative border-l-2 border-line pl-6">
-            {items.map((a, i) => (
-              <div key={a.id} className="relative pb-5 last:pb-0">
-                <span className={`absolute -left-[31px] top-1 h-3 w-3 rounded-full ${i === 0 ? "bg-blue" : "bg-[#c9d5e6]"}`} />
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <strong className="text-[13.5px]">{a.action}</strong>
-                  <span className="text-[12px] text-muted">
-                    {new Date(a.createdAt).toLocaleString("en-US", {
-                      month: "short", day: "numeric", year: "numeric",
-                      hour: "numeric", minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-                {a.details && <p className="mt-0.5 text-[13px] text-[#526176]">{a.details}</p>}
-                {a.actorName && <p className="mt-0.5 text-[12px] text-muted">by {a.actorName}</p>}
-              </div>
-            ))}
-          </div>
+          <ol className="relative m-0 list-none border-l-2 border-line py-1 pl-6">
+            {items.map((a, i) => {
+              // Profile updates list each changed field, separated by "; ".
+              const lines = a.action === "Profile updated" && a.details ? a.details.split("; ") : null;
+              return (
+                <li key={a.id} className="relative pb-5 last:pb-0">
+                  <span className={`absolute -left-[31px] top-1 h-3 w-3 rounded-full ${i === 0 ? "bg-blue" : "bg-[#c9d5e6]"}`} />
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <strong className="text-[13.5px]">{a.action}</strong>
+                    <span className="text-[12px] text-muted">{when(a.createdAt)}</span>
+                  </div>
+                  {lines ? (
+                    <ul className="m-0 mt-1 list-disc pl-4 text-[13px] text-[#3d4f69]">
+                      {lines.map((l) => <li key={l}>{l}</li>)}
+                    </ul>
+                  ) : a.details ? <p className="m-0 mt-0.5 text-[13px] text-[#3d4f69]">{a.details}</p> : null}
+                  {a.actorName && <p className="m-0 mt-0.5 text-[12px] text-muted">by {a.actorName}</p>}
+                </li>
+              );
+            })}
+          </ol>
         )}
       </div>
     </Panel>
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <div className="animate-pulse" aria-label="Loading employee">
+      <div className="mb-6 flex items-center gap-5">
+        <span className="h-16 w-16 rounded-full bg-surface" />
+        <div className="grid gap-2">
+          <span className="h-5 w-56 rounded bg-surface" />
+          <span className="h-3 w-40 rounded bg-surface" />
+        </div>
+      </div>
+      <div className="mb-5 h-9 border-b border-line" />
+      <div className="h-64 rounded-[10px] bg-surface" />
+    </div>
   );
 }

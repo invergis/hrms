@@ -146,8 +146,11 @@ function useInvalidating<TVars>(fn: (vars: TVars) => Promise<unknown>) {
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: KEY });
-      // The dashboard checklist reads timesheet coverage.
+      // The dashboard checklist reads timesheet coverage, and approving or
+      // rejecting adds to or removes from draft invoices and their revenue.
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["vendor-invoices"] });
+      qc.invalidateQueries({ queryKey: ["revenue"] });
     },
   });
 }
@@ -168,7 +171,11 @@ export const useSubmitPeriodTimesheets = () =>
 
 export const useApprovePeriodTimesheets = () =>
   useInvalidating((ids: string[]) =>
-    apiFetchClient.post<{ approved: number; skipped: number; skippedNames: string[] }>("/api/timesheets/approve", { ids }));
+    apiFetchClient.post<{
+      approved: number; skipped: number; skippedNames: string[];
+      /** Draft invoices the approved timesheets were put on. */
+      invoices: { id: string; invoiceNumber: string; vendorName: string; isNew: boolean }[];
+    }>("/api/timesheets/approve", { ids }));
 
 export const useRejectPeriodTimesheet = () =>
   useInvalidating(({ id, reason }: { id: string; reason: string }) =>

@@ -21,6 +21,19 @@ export class UpdateVendorInvoiceDto {
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) discount?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() notes?: string | null;
+  @ApiPropertyOptional({ description: "Date the vendor promised to pay; null clears it" })
+  @IsOptional() @IsDateString() promiseDate?: string | null;
+}
+
+export class InvoiceIdsDto {
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayNotEmpty() @IsString({ each: true }) ids!: string[];
+}
+
+/** Records a payment for the full balance of each selected invoice. */
+export class MarkPaidDto extends InvoiceIdsDto {
+  @ApiProperty() @IsDateString() paymentDate!: string;
+  @ApiPropertyOptional({ enum: PaymentMethod }) @IsOptional() @IsEnum(PaymentMethod) method?: PaymentMethod;
+  @ApiPropertyOptional() @IsOptional() @IsString() reference?: string;
 }
 
 export class RecordPaymentDto {
@@ -34,7 +47,7 @@ export class RecordPaymentDto {
 export class ListVendorInvoicesQuery {
   @ApiPropertyOptional() @IsOptional() @IsIn(["DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE"]) status?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() vendor?: string;
-  @ApiPropertyOptional({ description: "Invoice number or vendor" }) @IsOptional() @IsString() search?: string;
+  @ApiPropertyOptional({ description: "Invoice number, vendor or person billed" }) @IsOptional() @IsString() search?: string;
   @ApiPropertyOptional({ example: "2026-10", description: "Issue month" }) @IsOptional() @IsString() month?: string;
   @ApiPropertyOptional({ example: "2026-10", description: "Month worked (the invoice period)" }) @IsOptional() @IsString() period?: string;
 }

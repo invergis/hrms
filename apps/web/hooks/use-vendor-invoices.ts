@@ -27,6 +27,11 @@ export interface VendorInvoiceRow {
   paidAt: string | null;
   notes: string | null;
   lineCount: number;
+  /** Payment reminders logged so far, and when the last one went out. */
+  reminderCount: number;
+  lastReminderAt: string | null;
+  /** The date the vendor promised to pay, if noted. */
+  promiseDate: string | null;
 }
 
 export interface VendorInvoiceLine {
@@ -207,3 +212,18 @@ export const useDeleteVendorPayment = (id: string) =>
 
 export const useDeleteVendorInvoice = () =>
   useInvalidating((id: string) => apiFetchClient.delete(`/api/vendor-invoices/${id}`));
+
+export interface RemindResult {
+  reminded: { id: string; invoiceNumber: string; vendorName: string; outstandingAmount: number; dueDate: string; email: string | null }[];
+  skipped: number;
+}
+
+/** Logs a reminder on each sent, unpaid invoice; the email is drafted in the
+ *  user's mail app from the result. */
+export const useRemindVendorInvoices = () =>
+  useInvalidating((ids: string[]) => apiFetchClient.post<RemindResult>("/api/vendor-invoices/remind", { ids }));
+
+/** Pays off the full balance of each selected sent invoice. */
+export const useMarkVendorInvoicesPaid = () =>
+  useInvalidating((data: { ids: string[]; paymentDate: string; method?: string; reference?: string }) =>
+    apiFetchClient.post<{ paid: number; skipped: number }>("/api/vendor-invoices/mark-paid", data));

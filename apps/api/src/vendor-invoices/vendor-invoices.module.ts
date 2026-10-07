@@ -7,5 +7,6 @@ import { AuditModule } from "../audit/audit.module";
   imports: [AuditModule],
   providers: [VendorInvoicesService],
   controllers: [VendorInvoicesController],
+  exports: [VendorInvoicesService],
 })
 export class VendorInvoicesModule {}

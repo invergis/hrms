@@ -10,6 +10,14 @@
     font-weight: 400;
     line-height: 1.45;
   }
+  /* Visible focus for keyboard users only; mouse clicks don't show it. */
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #176FB1;
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -76,8 +84,13 @@
   .sidebar-link-idle {
     @apply text-nav hover:bg-blue-soft hover:text-ink;
   }
+  /* Active: tinted row plus a short accent bar on the left edge. */
   .sidebar-link-active {
-    @apply bg-blue-soft font-semibold text-link;
+    @apply relative bg-blue-soft font-semibold text-link;
+  }
+  .sidebar-link-active::before {
+    content: "";
+    @apply absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue;
   }
   .sidebar-sublink {
     @apply block rounded-[8px] px-3 py-[6px] text-[13px] font-medium no-underline transition-colors;
@@ -105,6 +118,17 @@
   }
   .segment-active {
     @apply bg-white font-semibold text-link shadow-[0_0_0_1px_#DCE5F0];
+  }
+
+  /* Filter chips: a toggle with an optional count. */
+  .chip {
+    @apply inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 text-[12.5px] font-medium text-[#526176] transition-colors hover:border-[#c4d2e3] hover:text-ink;
+  }
+  .chip-active {
+    @apply border-blue bg-blue-soft font-semibold text-link hover:border-blue hover:text-link;
+  }
+  .chip-count {
+    @apply text-[11.5px] font-semibold tabular-nums text-muted;
   }
 
   /* --- Buttons --- */

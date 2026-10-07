@@ -3,7 +3,8 @@ import { ApiTags } from "@nestjs/swagger";
 import { AppModule } from "@prisma/client";
 import { VendorInvoicesService } from "./vendor-invoices.service";
 import {
-  CreateVendorInvoicesDto, ListVendorInvoicesQuery, MonthlyQuery, RecordPaymentDto, UpdateVendorInvoiceDto, VendorQuery,
+  CreateVendorInvoicesDto, InvoiceIdsDto, ListVendorInvoicesQuery, MarkPaidDto, MonthlyQuery, RecordPaymentDto,
+  UpdateVendorInvoiceDto, VendorQuery,
 } from "./dto/vendor-invoice.dto";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
@@ -50,6 +51,21 @@ export class VendorInvoicesController {
   @RequirePermission(AppModule.INVOICES, "edit")
   create(@CurrentUser() user: AuthedUser, @Body() dto: CreateVendorInvoicesDto) {
     return this.invoices.create(user.companyId, user.id, dto);
+  }
+
+  /** Logs a payment reminder on each sent, unpaid invoice. The email itself
+   *  is drafted in the user's mail app from what this returns. */
+  @Post("remind")
+  @RequirePermission(AppModule.INVOICES, "edit")
+  remind(@CurrentUser() user: AuthedUser, @Body() dto: InvoiceIdsDto) {
+    return this.invoices.remind(user.companyId, user.id, dto.ids);
+  }
+
+  /** Pays off the full balance of each selected sent invoice. */
+  @Post("mark-paid")
+  @RequirePermission(AppModule.INVOICES, "edit")
+  markPaid(@CurrentUser() user: AuthedUser, @Body() dto: MarkPaidDto) {
+    return this.invoices.markPaid(user.companyId, user.id, dto);
   }
 
   @Get(":id")

@@ -4,11 +4,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetchClient } from "@/lib/api-client-browser";
 import type { EmployeeInput, EmployeeDeleteInput } from "@invergis/shared";
 
+export type EmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERN";
+export type WorkMode = "ONSITE" | "HYBRID" | "REMOTE" | "ANY";
+
 export interface EmployeeListItem {
   id: string;
   employeeCode: string;
   name: string;
   initials: string;
+  title?: string | null;
+  email?: string | null;
+  workLocation?: string | null;
+  workMode?: WorkMode | null;
   department: string;
   status: "ACTIVE" | "INACTIVE";
   employment: string;
@@ -28,12 +35,16 @@ export interface EmployeeListResult {
   pageSize: number;
 }
 
+export type EmployeeSort = "name" | "title" | "department" | "startDate" | "profit";
+
 export interface EmployeeListParams {
   search?: string;
   department?: string;
+  employment?: string;
+  /** ACTIVE, INACTIVE, or DELETED for removed employees only. */
   status?: string;
   includeDeleted?: boolean;
-  sortBy?: "name" | "department" | "startDate" | "profit";
+  sortBy?: EmployeeSort;
   sortDir?: "asc" | "desc";
   page?: number;
   pageSize?: number;
@@ -51,6 +62,7 @@ function buildQuery(params: EmployeeListParams) {
 export interface EmployeeSummary {
   total: number; active: number; inactive: number; deleted: number;
   onVisa: number; topVisaType: string | null; topVisaCount: number;
+  departments: { name: string; count: number }[];
 }
 
 export interface EmployeeDocument {
@@ -70,12 +82,12 @@ export interface EmployeeDetail {
   initials: string;
   title?: string | null;
   department: string;
-  employment: string;
+  employment: EmploymentType;
   email?: string | null;
   phone?: string | null;
   address?: string | null;
   workLocation?: string | null;
-  workMode?: string | null;
+  workMode?: WorkMode | null;
   startDate: string;
   dob?: string | null;
   gender?: string | null;
@@ -86,6 +98,7 @@ export interface EmployeeDetail {
   hourlyRate?: number | string | null;
   vendorRate?: number | string | null;
   ssnMasked?: string | null;
+  deleted?: "NONE" | "SOFT" | "PERMANENT";
   payrollCost: number;
   expenseCost: number;
   revenue: number;

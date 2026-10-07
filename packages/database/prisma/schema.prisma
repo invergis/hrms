@@ -1256,6 +1256,11 @@ model VendorInvoice {
   paidAt            DateTime?
   notes             String?
   createdById       String?
+  // Follow-up on unpaid invoices: reminders are logged (and drafted in the
+  // user's mail app), and the vendor's promised payment date can be noted.
+  reminderCount     Int                 @default(0)
+  lastReminderAt    DateTime?
+  promiseDate       DateTime?           @db.Date
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
