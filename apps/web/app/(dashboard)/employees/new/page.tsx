@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCreateEmployee, useEmployeeSummary } from "@/hooks/use-employees";
-import { IconArrowLeft, IconCheck } from "@/components/icons";
+import { IconArrowLeft, IconArrowRight, IconCheck } from "@/components/icons";
 import {
   EMPTY_VALUES, FIELDS, FieldGrid, departmentOptions, employmentLabel, formatDate, payloadFromValues, validate,
   workModeLabel, type FieldKey, type FormValues,
@@ -14,12 +14,12 @@ import {
 // own fields before moving on; the draft can be saved and resumed later in
 // this browser. The SSN is never written to the draft.
 
-const STEPS: { title: string; short: string; intro: string; groups: { title: string; hint: string; keys: FieldKey[] }[] }[] = [
+const STEPS: { title: string; short: string; intro: string; groups: { title: string; hint?: string; keys: FieldKey[] }[] }[] = [
   {
     title: "Personal information", short: "Personal",
     intro: "Who they are and how to reach them.",
     groups: [
-      { title: "Name and contact", hint: "The work email receives payslips and notifications.", keys: ["name", "email", "phone"] },
+      { title: "Name and contact", keys: ["name", "email", "phone", "employeeCode"] },
       { title: "Personal details", hint: "Private to HR.", keys: ["gender", "dob", "address", "emergencyContact"] },
     ],
   },
@@ -27,16 +27,17 @@ const STEPS: { title: string; short: string; intro: string; groups: { title: str
     title: "Role and employment", short: "Role",
     intro: "Their position, team and when they start.",
     groups: [
-      { title: "Role", hint: "How they appear in the directory.", keys: ["employeeCode", "title", "department"] },
-      { title: "Employment terms", hint: "Type, start date and where they work.", keys: ["employment", "startDate", "status", "workLocation", "workMode"] },
+      { title: "Position", keys: ["title", "department"] },
+      { title: "Employment", keys: ["employment", "status", "startDate"] },
+      { title: "Work location", keys: ["workLocation", "workMode"] },
     ],
   },
   {
-    title: "Compensation and compliance", short: "Pay & compliance",
-    intro: "Rates used on timesheets, and work authorization.",
+    title: "Pay and compliance", short: "Pay & Compliance",
+    intro: "Hourly rates used on timesheets, and work authorization.",
     groups: [
       { title: "Pay rates", hint: "Both are per hour and pre-fill new timesheets. You can add them later.", keys: ["hourlyRate", "vendorRate"] },
-      { title: "Compliance", hint: "Sensitive. Stored encrypted and shown masked.", keys: ["visa", "ssn"] },
+      { title: "Work authorization and tax ID", hint: "Sensitive. Stored encrypted and shown masked.", keys: ["visa", "ssn"] },
     ],
   },
   { title: "Review and create", short: "Review", intro: "Check the details, then create the employee.", groups: [] },
@@ -54,6 +55,8 @@ function readDraft(): Draft | null {
     return null;
   }
 }
+
+const stepKeys = (i: number) => STEPS[i].groups.flatMap((g) => g.keys);
 
 export default function NewEmployeePage() {
   const router = useRouter();
@@ -74,8 +77,6 @@ export default function NewEmployeePage() {
   // Move focus to the step heading so keyboard and screen-reader users land
   // at the top of the new step.
   useEffect(() => { headingRef.current?.focus(); }, [step]);
-
-  const stepKeys = (i: number) => STEPS[i].groups.flatMap((g) => g.keys);
 
   function change(key: FieldKey, value: string) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -140,102 +141,158 @@ export default function NewEmployeePage() {
 
   const last = step === STEPS.length - 1;
   const current = STEPS[step];
+  const errorList = (Object.entries(errors) as [FieldKey, string | undefined][]).filter(([, m]) => m);
 
   return (
-    <div className="mx-auto max-w-[860px]">
-      <Link href="/employees" className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted no-underline hover:text-ink">
-        <IconArrowLeft /> Employees
+    <div className="mx-auto w-full max-w-[1240px] lg:px-4 xl:px-6">
+      {/* Header */}
+      <Link
+        href="/employees"
+        className="inline-flex items-center gap-1.5 rounded-[6px] text-[13px] font-medium text-muted no-underline hover:text-ink"
+      >
+        <IconArrowLeft size={15} /> Employees
       </Link>
-      <h1 className="page-title">Add employee</h1>
-      <p className="subtitle mb-6">Four short steps. Only fields marked Required are needed to create the record.</p>
+      <h1 className="m-0 mt-5 text-[26px] font-semibold leading-tight tracking-[-.5px] text-ink sm:text-[30px]">Add employee</h1>
+      <p className="mb-0 mt-2 text-[14.5px] text-muted">Create a new employee record and complete the required information.</p>
 
       {draft && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[10px] border border-[#cfe0f3] bg-blue-soft px-4 py-3 text-[13px]">
-          <span className="font-semibold text-link">
+        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-[#cfe0f3] bg-blue-soft px-4 py-3 text-[13.5px]">
+          <span className="font-medium text-blue-dark">
             You have a saved draft{draft.values.name ? ` for ${draft.values.name}` : ""} from {new Date(draft.savedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.
           </span>
           <span className="ml-auto flex gap-2">
-            <button onClick={resumeDraft} className="btn-primary">Resume draft</button>
             <button onClick={discardDraft} className="btn-secondary">Start fresh</button>
+            <button onClick={resumeDraft} className="btn-primary">Resume draft</button>
           </span>
         </div>
       )}
 
-      {/* Progress */}
-      <nav aria-label="Progress" className="mb-6">
-        <p className="mb-2 text-[12px] font-semibold text-muted sm:hidden">Step {step + 1} of {STEPS.length} · {current.short}</p>
-        <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface sm:hidden">
-          <div className="h-full rounded-full bg-blue transition-all" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
-        </div>
-        <ol className="m-0 hidden list-none gap-2 p-0 sm:grid sm:grid-cols-4">
-          {STEPS.map((s, i) => {
-            const state = i < step ? "done" : i === step ? "current" : "todo";
-            return (
-              <li key={s.title}>
-                <button
-                  onClick={() => goTo(i)} aria-current={state === "current" ? "step" : undefined}
-                  className="flex w-full cursor-pointer items-center gap-2.5 border-0 border-t-[3px] bg-transparent px-0 pb-0 pt-2.5 text-left"
-                  style={{ borderTopColor: state === "todo" ? "#DCE5F0" : "#176FB1" }}
-                >
-                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11.5px] font-bold ${
-                    state === "done" ? "bg-blue text-white" : state === "current" ? "border-2 border-blue text-blue" : "border border-line text-muted"}`}>
-                    {state === "done" ? <IconCheck size={13} /> : i + 1}
-                  </span>
-                  <span className={`text-[12.5px] ${state === "current" ? "font-semibold text-ink" : "text-muted"}`}>{s.short}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <Stepper step={step} onGoTo={goTo} />
 
-      <section className="panel px-5 py-6 sm:px-8 sm:py-7">
-        <h2 ref={headingRef} tabIndex={-1} className="m-0 text-[18px] font-semibold tracking-[-.2px] outline-none">{current.title}</h2>
-        <p className="mb-6 mt-1 text-[13px] text-muted">{current.intro}</p>
+      {/* Form workspace */}
+      <section className="rounded-[12px] border border-[#E2E8F0] bg-white" aria-labelledby="step-title">
+        <header className="border-b border-[#E2E8F0] px-5 py-6 sm:px-8 lg:px-9 lg:py-7">
+          <p className="m-0 text-[12px] font-semibold uppercase tracking-[.6px] text-blue">Step {step + 1} of {STEPS.length}</p>
+          <h2 id="step-title" ref={headingRef} tabIndex={-1} className="m-0 mt-1.5 text-[20px] font-semibold tracking-[-.3px] text-ink outline-none">
+            {current.title}
+          </h2>
+          <p className="mb-0 mt-1 text-[14px] text-muted">{current.intro}</p>
+        </header>
 
-        {create.isError && (
-          <div role="alert" className="mb-5 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">
-            {(create.error as Error).message}
+        {(create.isError || errorList.length > 0) && (
+          <div className="px-5 pt-6 sm:px-8 lg:px-9">
+            <div role="alert" className="rounded-[10px] border border-[#F5C6CC] bg-bad-bg px-4 py-3 text-[13.5px] text-[#8E1D2B]">
+              {create.isError ? (
+                <span className="font-semibold">{(create.error as Error).message}</span>
+              ) : (
+                <>
+                  <span className="font-semibold">Fix {errorList.length === 1 ? "this field" : `these ${errorList.length} fields`} to continue:</span>{" "}
+                  {errorList.map(([k], i) => <Fragment key={k}>{i > 0 && ", "}{FIELDS[k].label}</Fragment>)}
+                </>
+              )}
+            </div>
           </div>
         )}
 
         {last ? (
           <Review values={values} onEdit={(i) => goTo(i)} />
         ) : (
-          <div className="grid gap-8">
+          <div className="divide-y divide-[#EDF1F6]">
             {current.groups.map((g) => (
-              <fieldset key={g.title} className="m-0 min-w-0 border-0 p-0">
-                <legend className="mb-1 p-0 text-[14px] font-semibold text-ink">{g.title}</legend>
-                <p className="mb-4 mt-0 text-[12.5px] text-muted">{g.hint}</p>
-                <FieldGrid keys={g.keys} values={values} errors={errors} onChange={change} departments={departments} />
+              <fieldset key={g.title} className="m-0 min-w-0 border-0 px-5 py-7 sm:px-8 lg:px-9 lg:py-8">
+                <legend className="float-left mb-5 w-full p-0">
+                  <span className="block text-[15px] font-semibold text-ink">{g.title}</span>
+                  {g.hint && <span className="mt-1 block text-[13px] font-normal text-muted">{g.hint}</span>}
+                </legend>
+                <div className="clear-both">
+                  <FieldGrid keys={g.keys} values={values} errors={errors} onChange={change} departments={departments} size="lg" />
+                </div>
               </fieldset>
             ))}
           </div>
         )}
       </section>
 
-      {/* Primary actions stay in view while scrolling a long step */}
-      <div className="sticky bottom-0 z-30 -mx-1 mt-4 border-t border-line bg-white/95 px-1 backdrop-blur-sm">
-        <div className="flex flex-wrap items-center gap-2 py-3">
-          {step > 0 && <button onClick={() => goTo(step - 1)} className="btn-secondary">Back</button>}
-          <button onClick={saveDraft} className="btn-link text-[13px]">Save draft</button>
-          {savedAt && <span className="text-[12px] text-good" role="status">Draft saved (SSN is never saved)</span>}
-          <span className="ml-auto" />
-          <Link href="/employees" className="btn-secondary">Cancel</Link>
-          {last ? (
-            <button onClick={submit} disabled={create.isPending} className="btn-primary">
-              {create.isPending ? "Creating…" : "Create employee"}
-            </button>
-          ) : (
-            <button onClick={() => goTo(step + 1)} className="btn-primary">Continue</button>
-          )}
+      {/* Actions stay in view while scrolling; the bar sits in the page flow,
+          so it never covers the last fields. */}
+      <div className="sticky bottom-0 z-30 mt-6 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 sm:py-4">
+          <button onClick={saveDraft} className="btn-link text-[13.5px] font-semibold">Save draft</button>
+          {savedAt && <span className="text-[12.5px] font-medium text-good" role="status">Draft saved · SSN is never saved</span>}
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <Link href="/employees" className="btn-secondary h-10 px-4">Cancel</Link>
+            {step > 0 && (
+              <button onClick={() => goTo(step - 1)} className="btn-secondary h-10 px-4"><IconArrowLeft size={15} /> Back</button>
+            )}
+            {last ? (
+              <button onClick={submit} disabled={create.isPending} className="btn-primary h-10 px-5">
+                {create.isPending ? "Creating…" : <><IconCheck size={15} /> Create employee</>}
+              </button>
+            ) : (
+              <button onClick={() => goTo(step + 1)} className="btn-primary h-10 px-5">Continue <IconArrowRight size={15} /></button>
+            )}
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-/** Everything entered, grouped by step, each with a way back to edit it. */
+/** Full-width progress: equal-width steps joined by a line. Phones get a
+ *  compact "Step 2 of 4" bar instead. */
+function Stepper({ step, onGoTo }: { step: number; onGoTo: (i: number) => void }) {
+  return (
+    <nav aria-label="Progress" className="my-8">
+      <div className="sm:hidden">
+        <p className="m-0 mb-2 text-[13px] font-semibold text-ink">
+          Step {step + 1} of {STEPS.length} <span className="font-normal text-muted">· {STEPS[step].short}</span>
+        </p>
+        <div className="flex gap-1.5" aria-hidden>
+          {STEPS.map((s, i) => <span key={s.short} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-blue" : "bg-[#E2E8F0]"}`} />)}
+        </div>
+      </div>
+
+      <ol className="m-0 hidden list-none p-0 sm:flex">
+        {STEPS.map((s, i) => {
+          const state = i < step ? "done" : i === step ? "current" : "todo";
+          return (
+            <li key={s.short} className="relative flex flex-1 flex-col items-center">
+              {/* Line from the previous step into this one */}
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute right-1/2 top-[17px] h-[2px] w-full -translate-y-1/2 ${i <= step ? "bg-blue" : "bg-[#E2E8F0]"}`}
+                />
+              )}
+              <button
+                onClick={() => onGoTo(i)}
+                aria-current={state === "current" ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${s.short}${state === "done" ? " (completed)" : ""}`}
+                className="group relative z-[1] flex cursor-pointer flex-col items-center gap-2.5 rounded-[8px] border-0 bg-transparent px-2 py-0"
+              >
+                <span
+                  className={`grid h-[34px] w-[34px] place-items-center rounded-full text-[13px] font-semibold transition-colors ${
+                    state === "done" ? "bg-blue text-white"
+                    : state === "current" ? "bg-blue text-white ring-[5px] ring-[#176FB11f]"
+                    : "border-2 border-[#E2E8F0] bg-white text-muted group-hover:border-[#c2cfdf]"
+                  }`}
+                >
+                  {state === "done" ? <IconCheck size={15} /> : i + 1}
+                </span>
+                <span className={`whitespace-nowrap text-[13px] ${state === "current" ? "font-semibold text-ink" : state === "done" ? "font-medium text-[#2b3a52]" : "text-muted"}`}>
+                  {s.short}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Everything entered, grouped by step, each with a way back to edit it.
+ *  Sections still missing something required are flagged. */
 function Review({ values, onEdit }: { values: FormValues; onEdit: (step: number) => void }) {
   const show = (k: FieldKey) => {
     const v = values[k];
@@ -248,24 +305,58 @@ function Review({ values, onEdit }: { values: FormValues; onEdit: (step: number)
     if (k === "ssn") return `•••-••-${v.replace(/\D/g, "").slice(-4)}`;
     return v;
   };
+  const issues = STEPS.slice(0, -1).map((_, i) => validate(values, stepKeys(i)));
+  const flagged = issues.filter((e) => Object.keys(e).length).length;
+
   return (
-    <div className="grid gap-6">
-      {STEPS.slice(0, -1).map((s, i) => (
-        <section key={s.title} className="rounded-[10px] border border-line">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h3 className="m-0 text-[14px] font-semibold">{s.title}</h3>
-            <button onClick={() => onEdit(i)} className="btn-link text-[12.5px]">Edit</button>
-          </div>
-          <dl className="m-0 grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-2">
-            {s.groups.flatMap((g) => g.keys).map((k) => (
-              <div key={k} className="grid gap-0.5 py-2">
-                <dt className="text-[12px] text-muted">{FIELDS[k].label}</dt>
-                <dd className="m-0 text-[13.5px] font-medium text-ink">{show(k) ?? <span className="font-normal text-muted">Not provided</span>}</dd>
+    <div>
+      {flagged > 0 && (
+        <div className="px-5 pt-6 sm:px-8 lg:px-9">
+          <p role="status" className="m-0 rounded-[10px] border border-[#F3D9B5] bg-[#FFFBF4] px-4 py-3 text-[13.5px] text-[#7A4A00]">
+            <span className="font-semibold">{flagged} section{flagged === 1 ? " needs" : "s need"} attention</span> before the employee can be created.
+          </p>
+        </div>
+      )}
+      <div className="divide-y divide-[#EDF1F6]">
+        {STEPS.slice(0, -1).map((s, i) => {
+          const errs = issues[i];
+          const bad = Object.keys(errs).length > 0;
+          return (
+            <section key={s.title} aria-labelledby={`review-${i}`} className="px-5 py-7 sm:px-8 lg:px-9">
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <h3 id={`review-${i}`} className="m-0 text-[15px] font-semibold text-ink">{s.title}</h3>
+                {bad ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-bad-bg px-2.5 py-0.5 text-[12px] font-semibold text-[#A82633]">
+                    <span aria-hidden className="grid h-[13px] w-[13px] place-items-center rounded-full bg-bad text-[9px] font-bold text-white">!</span>
+                    Needs attention
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-good-bg px-2.5 py-0.5 text-[12px] font-semibold text-[#146B52]">
+                    <IconCheck size={12} /> Complete
+                  </span>
+                )}
+                <button onClick={() => onEdit(i)} className="btn-secondary ml-auto h-8 px-3 text-[12.5px]" aria-label={`Edit ${s.title.toLowerCase()}`}>
+                  Edit
+                </button>
               </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+              <dl className="m-0 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {s.groups.flatMap((g) => g.keys).map((k) => (
+                  <div key={k} className={`grid gap-1 ${FIELDS[k].wide ? "sm:col-span-2 lg:col-span-1" : ""}`}>
+                    <dt className="text-[12.5px] text-muted">
+                      {FIELDS[k].label}{FIELDS[k].required && <span aria-hidden className="text-bad"> *</span>}
+                    </dt>
+                    <dd className="m-0 break-words text-[14px] font-medium text-ink">
+                      {errs[k] ? (
+                        <span className="font-medium text-[#A82633]">{errs[k]}</span>
+                      ) : show(k) ?? <span className="font-normal text-[#9aa7b8]">Not provided</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

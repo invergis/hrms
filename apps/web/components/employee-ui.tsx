@@ -81,10 +81,10 @@ export interface FieldSpec {
 
 export const FIELDS: Record<FieldKey, FieldSpec> = {
   name: { key: "name", label: "Full name", type: "text", required: true, autoComplete: "name", placeholder: "e.g. Jordan Lee" },
-  email: { key: "email", label: "Work email", type: "email", autoComplete: "email", hint: "Used for payslips and system notifications.", placeholder: "name@company.com" },
+  email: { key: "email", label: "Work email", type: "email", autoComplete: "email", placeholder: "name@company.com" },
   phone: { key: "phone", label: "Phone", type: "tel", autoComplete: "tel", placeholder: "(555) 123-4567" },
-  gender: { key: "gender", label: "Gender", type: "text", placeholder: "Optional" },
-  dob: { key: "dob", label: "Date of birth", type: "date", hint: "Kept private; only HR can see it." },
+  gender: { key: "gender", label: "Gender", type: "text", placeholder: "e.g. Female, Male, Non-binary" },
+  dob: { key: "dob", label: "Date of birth", type: "date" },
   address: { key: "address", label: "Home address", type: "text", wide: true, autoComplete: "street-address", placeholder: "Street, city, state, ZIP" },
   emergencyContact: { key: "emergencyContact", label: "Emergency contact", type: "text", wide: true, placeholder: "Name, relationship, phone" },
   employeeCode: { key: "employeeCode", label: "Employee ID", type: "text", required: true, hint: "Your internal ID, unique in the company.", placeholder: "e.g. EMP-1024" },
@@ -97,7 +97,7 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   workMode: { key: "workMode", label: "Work arrangement", type: "select", options: WORK_MODE_OPTIONS },
   hourlyRate: { key: "hourlyRate", label: "Hourly pay rate", type: "number", hint: "What we pay the employee per hour. Pre-fills timesheets.", placeholder: "0.00" },
   vendorRate: { key: "vendorRate", label: "Vendor pay rate", type: "number", hint: "What the vendor pays us per hour. Pre-fills the bill rate.", placeholder: "0.00" },
-  visa: { key: "visa", label: "Work authorization", type: "text", hint: "e.g. H-1B, Green card, or Not required for citizens.", placeholder: "e.g. H-1B" },
+  visa: { key: "visa", label: "Work authorization", type: "text", hint: "Use “Not required” for citizens.", placeholder: "e.g. H-1B, Green card, OPT" },
   ssn: { key: "ssn", label: "Social Security number", type: "text", hint: "Stored encrypted and only ever shown masked.", placeholder: "123-45-6789", autoComplete: "off" },
 };
 
@@ -155,12 +155,17 @@ export function validate(v: FormValues, keys: FieldKey[]): Partial<Record<FieldK
 
 // ------------------------------------------------------------- inputs
 
-export const fieldInput =
-  "h-10 w-full rounded-[8px] border border-line bg-white px-3 text-[13.5px] text-ink transition-colors " +
-  "placeholder:text-[#9aa7b8] focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#176FB11f] " +
-  "aria-[invalid=true]:border-bad";
+const inputBase =
+  "w-full rounded-[8px] border border-[#D5DFEB] bg-white px-3 text-ink transition-colors " +
+  "placeholder:text-[#9aa7b8] hover:border-[#c2cfdf] focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-[#176FB11f] " +
+  "aria-[invalid=true]:border-bad aria-[invalid=true]:focus:ring-[#D13F4E1f]";
+/** Compact inputs, for editing a section in place on the profile. */
+export const fieldInput = `h-10 text-[13.5px] ${inputBase}`;
+/** Roomier inputs, for full-page forms such as Add employee. */
+export const fieldInputLg = `h-[46px] text-[14px] ${inputBase}`;
 
-/** A labelled field with a Required/Optional tag, helper text and an error. */
+/** A labelled field: required marker, helper text and an error message that
+ *  doesn't rely on colour alone. */
 export function FormField({ label, required, hint, error, changed, wide, children }: {
   label: string; required?: boolean; hint?: string; error?: string; changed?: boolean; wide?: boolean;
   children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean; "aria-required"?: boolean }) => React.ReactNode;
@@ -169,25 +174,27 @@ export function FormField({ label, required, hint, error, changed, wide, childre
   const hintId = `${id}-hint`;
   const describedBy = error || hint ? hintId : undefined;
   return (
-    <div className={`grid content-start gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={id} className="flex items-center gap-2 text-[12.5px] font-semibold text-[#3d4f69]">
+    <div className={`grid content-start ${wide ? "sm:col-span-2" : ""}`}>
+      <label htmlFor={id} className="mb-2 flex items-center gap-1 text-[13px] font-semibold text-[#2b3a52]">
         {label}
-        {required
-          ? <span className="text-[11px] font-semibold text-bad">Required</span>
-          : <span className="text-[11px] font-medium text-muted">Optional</span>}
+        {required && <><span aria-hidden className="text-bad">*</span><span className="sr-only">(required)</span></>}
         {changed && <span className="ml-auto rounded-full bg-warn-bg px-2 py-px text-[10.5px] font-semibold text-warn">Changed</span>}
       </label>
       <div className={changed ? "rounded-[9px] ring-2 ring-warn-bg" : ""}>
         {children({ id, "aria-describedby": describedBy, "aria-invalid": !!error || undefined, "aria-required": required || undefined })}
       </div>
-      {error ? <p id={hintId} className="m-0 text-[12px] font-semibold text-bad">{error}</p>
-        : hint ? <p id={hintId} className="m-0 text-[12px] text-muted">{hint}</p> : null}
+      {error ? (
+        <p id={hintId} className="m-0 mt-1.5 flex items-start gap-1.5 text-[12.5px] font-medium text-[#B42335]">
+          <span aria-hidden className="mt-px grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full bg-bad text-[10px] font-bold text-white">!</span>
+          {error}
+        </p>
+      ) : hint ? <p id={hintId} className="m-0 mt-1.5 text-[12.5px] text-muted">{hint}</p> : null}
     </div>
   );
 }
 
 /** Renders a set of fields in a two-column grid that stacks on phones. */
-export function FieldGrid({ keys, values, errors, onChange, departments, original, labels }: {
+export function FieldGrid({ keys, values, errors, onChange, departments, original, labels, size = "md" }: {
   keys: FieldKey[];
   values: FormValues;
   errors: Partial<Record<FieldKey, string>>;
@@ -197,10 +204,13 @@ export function FieldGrid({ keys, values, errors, onChange, departments, origina
   original?: FormValues;
   /** Per-screen label/hint overrides, e.g. "Replace SSN" when editing. */
   labels?: Partial<Record<FieldKey, { label?: string; hint?: string }>>;
+  /** "lg" for full-page forms: taller inputs and more space between them. */
+  size?: "md" | "lg";
 }) {
   const listId = useId();
+  const input = size === "lg" ? fieldInputLg : fieldInput;
   return (
-    <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+    <div className={`grid grid-cols-1 sm:grid-cols-2 ${size === "lg" ? "gap-x-6 gap-y-6" : "gap-x-5 gap-y-4"}`}>
       {keys.map((k) => {
         const f = FIELDS[k];
         const changed = !!original && original[k] !== values[k] && !(k === "ssn" && !values[k]);
@@ -210,14 +220,14 @@ export function FieldGrid({ keys, values, errors, onChange, departments, origina
             error={errors[k]} changed={changed} wide={f.wide}
           >
             {(a) => f.type === "select" ? (
-              <select {...a} className={fieldInput} value={values[k]} onChange={(e) => onChange(k, e.target.value)}>
+              <select {...a} className={input} value={values[k]} onChange={(e) => onChange(k, e.target.value)}>
                 {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             ) : (
               <>
                 <input
                   {...a}
-                  className={fieldInput}
+                  className={input}
                   type={f.type === "department" ? "text" : f.type}
                   inputMode={f.type === "number" ? "decimal" : undefined}
                   step={f.type === "number" ? "0.01" : undefined}

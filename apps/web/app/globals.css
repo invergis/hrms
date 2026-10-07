@@ -84,8 +84,13 @@
   .sidebar-link-idle {
     @apply text-nav hover:bg-blue-soft hover:text-ink;
   }
+  /* Active: tinted row plus a short accent bar on the left edge. */
   .sidebar-link-active {
-    @apply bg-blue-soft font-semibold text-link;
+    @apply relative bg-blue-soft font-semibold text-link;
+  }
+  .sidebar-link-active::before {
+    content: "";
+    @apply absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-blue;
   }
   .sidebar-sublink {
     @apply block rounded-[8px] px-3 py-[6px] text-[13px] font-medium no-underline transition-colors;

@@ -131,6 +131,7 @@ export function SidebarNav({ userName, companyName }: { userName?: string | null
                       <Link
                         key={item.href}
                         href={item.href}
+                        aria-current={active ? "page" : undefined}
                         className={`sidebar-link ${active ? "sidebar-link-active" : "sidebar-link-idle"}`}
                       >
                         <span className="shrink-0 opacity-90">{item.icon}</span>
