@@ -1,0 +1,11 @@
+# Caddy gets and renews Let's Encrypt certificates for both domains on its own,
+# as long as their DNS A records point at this server.
+{$WEB_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}

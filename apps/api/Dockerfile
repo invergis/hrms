@@ -1,6 +1,7 @@
-# Multi-stage build for the NestJS API.
-# Stage 1 installs everything and builds; stage 2 ships only what's needed to run.
-FROM node:20-alpine AS builder
+# NestJS API image. Builds the same way Render does (install, turbo build,
+# root `pnpm start`), which keeps Prisma's generated client and workspace
+# packages exactly where the runtime expects them.
+FROM node:22-alpine
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@9.9.0 --activate
@@ -11,38 +12,16 @@ COPY apps/api/package.json ./apps/api/
 COPY packages/database/package.json ./packages/database/
 COPY packages/shared/package.json ./packages/shared/
 
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @invergis/api... --filter invergis-hrms
 
 COPY packages ./packages
 COPY apps/api ./apps/api
 
-# Prisma client must be generated before the TypeScript build.
-RUN pnpm --filter @invergis/database exec prisma generate
-RUN pnpm --filter @invergis/api build
+RUN pnpm turbo run build --filter=@invergis/api
 
-# ---
-
-FROM node:20-alpine AS runner
-WORKDIR /app
 ENV NODE_ENV=production
-
-RUN corepack enable && corepack prepare pnpm@9.9.0 --activate
-RUN addgroup -S nodejs && adduser -S nestjs -G nodejs
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/api/package.json ./apps/api/
-COPY packages/database/package.json ./packages/database/
-COPY packages/shared/package.json ./packages/shared/
-
-RUN pnpm install --frozen-lockfile --prod
-
-COPY --from=builder /app/apps/api/dist ./apps/api/dist
-COPY --from=builder /app/packages ./packages
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
-
-USER nestjs
+USER node
 EXPOSE 4000
 
 # Migrations run at container start so a deploy never lands ahead of its schema.
-CMD ["sh", "-c", "pnpm --filter @invergis/database exec prisma migrate deploy && node apps/api/dist/main.js"]
+CMD ["pnpm", "start"]

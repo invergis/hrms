@@ -1,6 +1,6 @@
 # Multi-stage build for the Next.js frontend, using standalone output so the
 # runtime image stays small.
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@9.9.0 --activate
@@ -23,7 +23,7 @@ RUN pnpm --filter @invergis/web build
 
 # ---
 
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 

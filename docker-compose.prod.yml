@@ -1,72 +1,52 @@
-# Self-hosted production stack. For managed hosting (Vercel/Railway/Render),
-# see docs/DEPLOYMENT.md — you likely won't need this file.
+# Production stack for a single VPS (Hostinger). The database stays on Neon;
+# this runs the API, the web app, and Caddy, which serves both over HTTPS and
+# fetches certificates automatically.
 #
-# Usage:
-#   cp .env.example .env.production   # then fill in real secrets
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+# Usage (on the VPS):
+#   cp deploy/.env.production.example .env.production   # then fill in real values
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    restart: always
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-invergis}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:-invergis_hrms}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-invergis}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    # Not exposed to the host — only reachable from other containers.
-
-  redis:
-    image: redis:7-alpine
-    restart: always
-    command: redis-server --appendonly yes
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     restart: always
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-invergis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-invergis_hrms}?schema=public
-      DIRECT_URL: postgresql://${POSTGRES_USER:-invergis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-invergis_hrms}?schema=public
-      REDIS_URL: redis://redis:6379
+      API_PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?required}
+      DIRECT_URL: ${DIRECT_URL:?required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?required}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?required}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?required}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
       JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-30d}
-      NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL:?required}
-      API_PORT: 4000
+      NEXT_PUBLIC_WEB_URL: https://${WEB_DOMAIN:?required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
       AWS_REGION: ${AWS_REGION:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-    ports:
-      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    # No published port: only Caddy reaches it.
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?required}
+        # Inlined into the browser bundle at build time.
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN:?required}
     restart: always
     depends_on:
       - api
@@ -74,11 +54,27 @@ services:
       NODE_ENV: production
       AUTH_SECRET: ${AUTH_SECRET:?required}
       AUTH_TRUST_HOST: "true"
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-      NEXTAUTH_URL: ${NEXT_PUBLIC_WEB_URL}
+      AUTH_URL: https://${WEB_DOMAIN}
+      NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    depends_on:
+      - web
+      - api
     ports:
-      - "3000:3000"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
-  pgdata:
-  redisdata:
+  caddy_data:
+  caddy_config:
