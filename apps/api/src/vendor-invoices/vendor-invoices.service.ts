@@ -7,6 +7,7 @@ import { billableHours } from "../timesheets/timesheet.calc";
 import {
   CreateVendorInvoicesDto, ListVendorInvoicesQuery, RecordPaymentDto, UpdateVendorInvoiceDto,
 } from "./dto/vendor-invoice.dto";
+import { monthlyInvoiceReport } from "./vendor-invoice.monthly";
 import { addDays, invoiceTotals, lineAmount, nextInvoiceNumber, round2 } from "./vendor-invoice.calc";
 import { recomputeInvoice, refreshOverdue } from "./vendor-invoice.sync";
 
@@ -75,6 +76,56 @@ export class VendorInvoicesService {
    * outstanding count sent invoices only; drafts are listed separately
    * because nothing is owed on an invoice that hasn't gone out.
    */
+  /** Month-by-month figures for a year, company-wide and per person. Each
+   *  invoice counts in the month its work was done. */
+  async monthly(companyId: string, year?: string) {
+    const y = year?.trim() || String(new Date().getUTCFullYear());
+    if (!/^\d{4}$/.test(y)) throw new BadRequestException("Year must look like 2026.");
+    await refreshOverdue(this.prisma.client, companyId);
+
+    const invoices = await this.prisma.client.vendorInvoice.findMany({
+      where: { companyId, periodStart: { gte: dateOnly(`${y}-01-01`), lte: dateOnly(`${y}-12-31`) } },
+      include: {
+        _count: { select: { payments: true } },
+        lines: {
+          orderBy: { createdAt: "asc" },
+          include: {
+            timesheet: {
+              select: {
+                employeeId: true, consultantId: true,
+                employee: { select: { employeeCode: true } },
+                consultant: { select: { consultantCode: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return monthlyInvoiceReport(y, invoices.map((inv) => ({
+      id: inv.id,
+      periodStart: inv.periodStart,
+      status: inv.status,
+      sentAt: inv.sentAt,
+      taxAmount: Number(inv.taxAmount),
+      discount: Number(inv.discount),
+      totalAmount: Number(inv.totalAmount),
+      amountReceived: Number(inv.amountReceived),
+      outstandingAmount: Number(inv.outstandingAmount),
+      paymentCount: inv._count.payments,
+      lines: inv.lines.map((l) => ({
+        lineAmount: Number(l.lineAmount),
+        person: {
+          type: l.timesheet.employeeId ? ("W2" as const) : ("C2C" as const),
+          id: (l.timesheet.employeeId ?? l.timesheet.consultantId)!,
+          // The name as billed; the code identifies the person.
+          name: l.personName,
+          code: l.timesheet.employee?.employeeCode ?? l.timesheet.consultant?.consultantCode ?? "",
+        },
+      })),
+    })));
+  }
+
   async summary(companyId: string) {
     await refreshOverdue(this.prisma.client, companyId);
     const invoices = await this.prisma.client.vendorInvoice.findMany({

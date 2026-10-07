@@ -5,8 +5,9 @@ import Link from "next/link";
 import { PageHeader, Panel, EmptyRow, StatusPill } from "@/components/ui";
 import { IconDownload, IconRefresh, IconSearch } from "@/components/icons";
 import {
-  useVendorInvoices, useVendorSummary, type InvoiceFilters, type VendorInvoiceStatus,
+  useVendorInvoices, useVendorInvoicesMonthly, useVendorSummary, type InvoiceFilters, type VendorInvoiceStatus,
 } from "@/hooks/use-vendor-invoices";
+import { MonthlyTable, PeopleTable, monthLabel } from "@/components/vendor-invoices-monthly";
 import { useCan } from "@/hooks/use-permissions";
 import { Figure, date, money, money2, vendorHref } from "@/components/vendor-invoice-ui";
 
@@ -20,11 +21,25 @@ const STATUSES: { value: VendorInvoiceStatus; label: string }[] = [
 
 const EMPTY: InvoiceFilters = { status: "", search: "", month: "" };
 
+type View = "monthly" | "people" | "vendors" | "invoices";
+const VIEWS: { value: View; label: string }[] = [
+  { value: "monthly", label: "Monthly" },
+  { value: "people", label: "By person" },
+  { value: "vendors", label: "By vendor" },
+  { value: "invoices", label: "All invoices" },
+];
+
+const thisYear = new Date().getFullYear();
+const YEARS = [thisYear + 1, thisYear, thisYear - 1, thisYear - 2].map(String);
+
 export default function VendorInvoicesPage() {
   const { can } = useCan();
   const canInvoice = can("INVOICES", "edit");
-  const [view, setView] = useState<"vendors" | "invoices">("vendors");
+  const [view, setView] = useState<View>("monthly");
   const [filters, setFilters] = useState<InvoiceFilters>(EMPTY);
+  const [year, setYear] = useState(String(thisYear));
+  const [personKey, setPersonKey] = useState(""); // "" = whole company
+  const [peopleMonth, setPeopleMonth] = useState(""); // "" = whole year
 
   // The dashboard links here with ?status=OVERDUE. Read once on mount so the
   // page stays statically renderable.
@@ -38,6 +53,8 @@ export default function VendorInvoicesPage() {
 
   const { data: summary, isLoading: summaryLoading } = useVendorSummary();
   const { data: invoices, isLoading: invoicesLoading } = useVendorInvoices(filters);
+  const { data: monthly, isLoading: monthlyLoading } = useVendorInvoicesMonthly(year);
+  const pickPerson = (key: string) => { setPersonKey(key); setView("monthly"); };
   const t = summary?.totals;
 
   const setFilter = (k: keyof InvoiceFilters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -45,7 +62,24 @@ export default function VendorInvoicesPage() {
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = view === "vendors"
+    const figureCols = ["Invoices raised", "Sent", "Paid", "Payments recorded", "Invoiced", "Received", "Outstanding"];
+    const figureVals = (f: { raised: number; sent: number; paid: number; paymentsRecorded: number; invoiced: number; received: number; outstanding: number }) =>
+      [f.raised, f.sent, f.paid, f.paymentsRecorded, f.invoiced, f.received, f.outstanding];
+    const person = monthly?.people.find((p) => `${p.type}:${p.id}` === personKey);
+    const rows = view === "monthly"
+      ? [
+          ["Month worked", ...figureCols],
+          ...((person ?? monthly)?.months ?? []).map((m) => [monthLabel(m.month), ...figureVals(m)]),
+        ]
+      : view === "people"
+      ? [
+          ["Person", "Type", "Code", ...figureCols],
+          ...(monthly?.people ?? []).map((p) => {
+            const f = peopleMonth ? p.months.find((m) => m.month === peopleMonth)! : p.totals;
+            return [p.name, p.type, p.code, ...figureVals(f)];
+          }).filter((r) => Number(r[3]) > 0),
+        ]
+      : view === "vendors"
       ? [
           ["Vendor", "Invoices sent", "Billed", "Received", "Outstanding", "Overdue", "Drafts", "Last issued"],
           ...(summary?.vendors ?? []).map((v) => [v.vendorName, v.invoicesSent, v.billed, v.received, v.outstanding, v.overdueAmount, v.drafts, v.lastIssued]),
@@ -57,7 +91,9 @@ export default function VendorInvoicesPage() {
     const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `vendor-${view}.csv`; a.click();
+    const suffix = view === "monthly" ? `-${year}${person ? `-${person.code || person.name}` : ""}`
+      : view === "people" ? `-${peopleMonth || year}` : "";
+    a.href = url; a.download = `vendor-invoices-${view}${suffix}.csv`; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -90,11 +126,37 @@ export default function VendorInvoicesPage() {
       </section>
 
       <div className="mb-4 segmented">
-        <button onClick={() => setView("vendors")} className={`segment ${view === "vendors" ? "segment-active" : ""}`}>By vendor</button>
-        <button onClick={() => setView("invoices")} className={`segment ${view === "invoices" ? "segment-active" : ""}`}>All invoices</button>
+        {VIEWS.map((v) => (
+          <button key={v.value} onClick={() => setView(v.value)} className={`segment ${view === v.value ? "segment-active" : ""}`}>{v.label}</button>
+        ))}
       </div>
 
-      {view === "vendors" ? (
+      {(view === "monthly" || view === "people") && (
+        <section className="filters">
+          <select value={year} onChange={(e) => { setYear(e.target.value); setPeopleMonth(""); }} className="input min-w-[110px]" aria-label="Year">
+            {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          {view === "monthly" ? (
+            <select value={personKey} onChange={(e) => setPersonKey(e.target.value)} className="input min-w-[220px]" aria-label="Person">
+              <option value="">Whole company</option>
+              {(monthly?.people ?? []).map((p) => (
+                <option key={`${p.type}:${p.id}`} value={`${p.type}:${p.id}`}>{p.name} · {p.type} · {p.code}</option>
+              ))}
+            </select>
+          ) : (
+            <select value={peopleMonth} onChange={(e) => setPeopleMonth(e.target.value)} className="input min-w-[170px]" aria-label="Month worked">
+              <option value="">Whole year</option>
+              {(monthly?.months ?? []).map((m) => <option key={m.month} value={m.month}>{monthLabel(m.month)}</option>)}
+            </select>
+          )}
+        </section>
+      )}
+
+      {view === "monthly" ? (
+        <MonthlyTable report={monthly} personKey={personKey} isLoading={monthlyLoading} />
+      ) : view === "people" ? (
+        <PeopleTable report={monthly} month={peopleMonth} isLoading={monthlyLoading} onPick={pickPerson} />
+      ) : view === "vendors" ? (
         <Panel title="Vendors" subtitle="Sent invoices only. Most outstanding first.">
           <div className="overflow-x-auto">
             <table className="data-table min-w-[820px]">

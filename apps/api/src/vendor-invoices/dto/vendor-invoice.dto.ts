@@ -38,6 +38,10 @@ export class ListVendorInvoicesQuery {
   @ApiPropertyOptional({ example: "2026-10", description: "Issue month" }) @IsOptional() @IsString() month?: string;
 }
 
+export class MonthlyQuery {
+  @ApiPropertyOptional({ example: "2026", description: "Calendar year; defaults to this year" }) @IsOptional() @IsString() year?: string;
+}
+
 export class VendorQuery {
   @ApiProperty() @IsString() @MinLength(1) name!: string;
 }

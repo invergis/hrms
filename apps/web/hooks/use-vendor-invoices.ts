@@ -114,6 +114,43 @@ export function useVendorSummary() {
   });
 }
 
+// Each invoice counts in the month its work was done. A person's amounts are
+// their share of each invoice, split by line amount.
+export interface MonthFigures {
+  month: string; // "2026-09"
+  raised: number;
+  sent: number;
+  paid: number;
+  overdue: number;
+  paymentsRecorded: number;
+  invoiced: number;
+  received: number;
+  outstanding: number;
+}
+
+export interface MonthlyPerson {
+  type: "W2" | "C2C";
+  id: string;
+  name: string;
+  code: string;
+  months: MonthFigures[];
+  totals: Omit<MonthFigures, "month">;
+}
+
+export interface MonthlyReport {
+  year: string;
+  months: MonthFigures[];
+  totals: Omit<MonthFigures, "month">;
+  people: MonthlyPerson[];
+}
+
+export function useVendorInvoicesMonthly(year: string) {
+  return useQuery({
+    queryKey: [...KEY, "monthly", year],
+    queryFn: () => apiFetchClient.get<MonthlyReport>(`/api/vendor-invoices/monthly?year=${encodeURIComponent(year)}`),
+  });
+}
+
 export function useVendorDetail(name: string) {
   return useQuery({
     queryKey: [...KEY, "vendor", name],
