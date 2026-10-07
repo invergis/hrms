@@ -23,6 +23,18 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.4.1
+
+Three sample case studies ship with the theme, **as drafts**. A case study
+describes work done for a client, so publishing invented work would
+misrepresent the company — these exist to show the page's structure and to be
+rewritten. The client is described by type rather than named, and the body of
+each carries a line saying what it is and to replace it before publishing.
+Nothing appears on the site until someone publishes one.
+
+They are created by the importer and by the upgrade, and a case study that
+already exists is left exactly as it is, published or not.
+
 ### 1.4.0
 
 Case studies have a page of their own. It was a hero and a block of prose; it
