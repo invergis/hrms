@@ -29,7 +29,10 @@ const STATUS_STYLE: Record<TimesheetStatus, string> = {
 const STATUS_LABEL: Record<TimesheetStatus, string> = {
   DRAFT: "Draft", SUBMITTED: "Submitted", APPROVED: "Approved", REJECTED: "Rejected",
 };
-const isEditable = (t: PeriodTimesheet) => t.status === "DRAFT" || t.status === "REJECTED";
+// Matches the API: anything can be edited until it's on a sent invoice, but
+// only drafts and rejected timesheets can be deleted.
+const isEditable = (t: PeriodTimesheet) => !t.invoice || t.invoice.status === "DRAFT";
+const isDeletable = (t: PeriodTimesheet) => t.status === "DRAFT" || t.status === "REJECTED";
 // Matches the API: drafts and submissions with hours can be approved.
 const isApprovable = (t: PeriodTimesheet) => (t.status === "DRAFT" || t.status === "SUBMITTED") && t.totals.totalHours > 0;
 
@@ -389,7 +392,7 @@ export default function TimesheetsPage() {
                           {canEdit && (!t.invoice || t.invoice.status === "DRAFT") && (t.status === "SUBMITTED" || t.status === "APPROVED") && (
                             <button onClick={() => setRejectTarget(t)} className="icon-btn">Reject</button>
                           )}
-                          {canDelete && isEditable(t) && (
+                          {canDelete && isDeletable(t) && (
                             <button onClick={() => setDeleteTarget(t)} className="icon-btn-danger">Delete</button>
                           )}
                         </div>
@@ -412,6 +415,7 @@ export default function TimesheetsPage() {
           title={dialog.mode === "edit" ? `Edit timesheet · ${dialog.timesheet.person.name}` : "Add timesheet"}
           initial={dialog.mode === "edit" ? formFromTimesheet(dialog.timesheet) : dialog.initial}
           rejectionReason={dialog.mode === "edit" ? dialog.timesheet.rejectionReason : null}
+          approved={dialog.mode === "edit" && dialog.timesheet.status === "APPROVED"}
           onCancel={closeDialog}
           onSave={save}
           isPending={create.isPending || update.isPending}

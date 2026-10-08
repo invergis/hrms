@@ -278,32 +278,56 @@ export class TimesheetsService {
     return this.get(companyId, created.id);
   }
 
-  /** Only drafts and rejected timesheets can be edited. Editing a rejected
-   *  one moves it back to draft (or straight to submitted). */
+  /** Any timesheet can be edited until it's billed on a sent invoice.
+   *  Drafts, rejected and submitted ones are saved as a draft or submitted,
+   *  as asked. Approved ones stay approved, and their line on the draft
+   *  invoice is rebuilt from the new figures in the same transaction (moving
+   *  to another vendor's or month's draft if those changed). */
   async update(companyId: string, actorId: string, id: string, dto: UpsertTimesheetDto) {
     const existing = await this.assertExists(companyId, id);
-    if (!EDITABLE.includes(existing.status)) {
-      throw new BadRequestException(`This timesheet is ${existing.status.toLowerCase()} and can no longer be edited. Reject it to make changes.`);
+    const invoice = existing.invoiceLine?.invoice;
+    if (invoice && invoice.status !== "DRAFT") {
+      throw new BadRequestException(
+        `This timesheet is billed on invoice ${invoice.invoiceNumber}, which has been sent, so it can't be edited.`,
+      );
     }
-    const data = await this.resolveInput(companyId, dto);
+    const approved = existing.status === "APPROVED";
+    const data = await this.resolveInput(companyId, { ...dto, submit: dto.submit || approved });
     await this.assertNoDuplicate(companyId, data, id);
 
-    const updated = await this.saveUnique(() =>
-      this.prisma.client.periodTimesheet.update({
-        where: { id },
-        data: {
-          ...data,
-          // Explicitly clear the other person column when switching W2 ↔ C2C.
-          employeeId: data.employeeId ?? null,
-          consultantId: data.consultantId ?? null,
-          status: dto.submit ? "SUBMITTED" : "DRAFT",
-          submittedAt: dto.submit ? new Date() : null,
-          ...(dto.submit ? { rejectionReason: null } : {}),
-        },
-        include: PERSON_INCLUDE,
-      }),
-    );
-    await this.log(companyId, actorId, dto.submit ? "Updated and submitted" : "Updated", this.describe(updated));
+    const fields = {
+      ...data,
+      // Explicitly clear the other person column when switching W2 ↔ C2C.
+      employeeId: data.employeeId ?? null,
+      consultantId: data.consultantId ?? null,
+    };
+    let drafts: DraftResult[] = [];
+    const updated = approved
+      ? await this.vendorInvoices.withNumberingRetryMessage(() =>
+          this.prisma.client.$transaction(async (tx) => {
+            await this.vendorInvoices.removeFromDraft(tx, id);
+            const row = await this.saveUnique(() =>
+              tx.periodTimesheet.update({ where: { id }, data: fields, include: PERSON_INCLUDE }),
+            );
+            drafts = await this.vendorInvoices.draftInvoicesFor(tx, companyId, [id], { createdById: actorId });
+            return row;
+          }),
+        )
+      : await this.saveUnique(() =>
+          this.prisma.client.periodTimesheet.update({
+            where: { id },
+            data: {
+              ...fields,
+              status: dto.submit ? "SUBMITTED" : "DRAFT",
+              submittedAt: dto.submit ? new Date() : null,
+              ...(dto.submit ? { rejectionReason: null } : {}),
+            },
+            include: PERSON_INCLUDE,
+          }),
+        );
+    const action = approved ? "Updated approved" : dto.submit ? "Updated and submitted" : "Updated";
+    await this.log(companyId, actorId, action, this.describe(updated));
+    await this.vendorInvoices.logDrafts(companyId, actorId, drafts, " — after editing an approved timesheet");
     return this.get(companyId, id);
   }
 

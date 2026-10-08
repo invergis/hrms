@@ -122,3 +122,77 @@ describe("TimesheetsService.create — date of joining", () => {
     await expect(service.create("company-1", "actor-1", dto("2020-01-01"))).rejects.toThrow("inserted");
   });
 });
+
+// Submitted and approved timesheets can be edited until they're billed on a
+// sent invoice. Approved ones stay approved and their draft invoice line is
+// rebuilt in the same transaction.
+describe("TimesheetsService.update — after submission or approval", () => {
+  let service: TimesheetsService;
+  let prisma: any;
+  let vendorInvoices: any;
+  const tx = { periodTimesheet: { update: jest.fn() } };
+
+  const dto = { personType: "W2" as const, personId: "p-1", periodDate: "2026-10-01", vendorName: "Acme", regularHours: 150, billRate: 80, payRate: 50 };
+  const existing = (status: string, invoiceStatus?: string) => ({
+    id: "ts-1", status,
+    invoiceLine: invoiceStatus ? { invoice: { id: "inv-1", invoiceNumber: "VI-1007", status: invoiceStatus } } : null,
+  });
+
+  beforeEach(async () => {
+    tx.periodTimesheet.update.mockReset().mockResolvedValue({ id: "ts-1" });
+    prisma = {
+      client: {
+        employee: { findFirst: jest.fn().mockResolvedValue({ name: "Jordan Lee", startDate: null }) },
+        periodTimesheet: { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn().mockResolvedValue({ id: "ts-1" }) },
+        $transaction: jest.fn((fn: any) => fn(tx)),
+      },
+    };
+    vendorInvoices = {
+      removeFromDraft: jest.fn().mockResolvedValue({ invoiceNumber: "VI-1007", deleted: false }),
+      draftInvoicesFor: jest.fn().mockResolvedValue([]),
+      logDrafts: jest.fn(),
+      withNumberingRetryMessage: jest.fn((write: any) => write()),
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        TimesheetsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: { log: jest.fn() } },
+        { provide: VendorInvoicesService, useValue: vendorInvoices },
+      ],
+    }).compile();
+    service = module.get(TimesheetsService);
+    jest.spyOn(service as any, "describe").mockReturnValue("Jordan Lee");
+    jest.spyOn(service, "get").mockResolvedValue({ id: "ts-1" } as any);
+  });
+
+  it("lets a submitted timesheet be edited and resubmitted", async () => {
+    jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("SUBMITTED"));
+    await service.update("co-1", "u-1", "ts-1", { ...dto, submit: true });
+    expect(prisma.client.periodTimesheet.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "SUBMITTED", regularHours: 150 }) }),
+    );
+    expect(vendorInvoices.removeFromDraft).not.toHaveBeenCalled();
+  });
+
+  it("keeps an approved timesheet approved and rebuilds its draft invoice line", async () => {
+    jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("APPROVED", "DRAFT"));
+    await service.update("co-1", "u-1", "ts-1", dto);
+    expect(vendorInvoices.removeFromDraft).toHaveBeenCalledWith(tx, "ts-1");
+    const { data } = tx.periodTimesheet.update.mock.calls[0][0];
+    expect(data).toMatchObject({ regularHours: 150 });
+    expect(data).not.toHaveProperty("status");
+    expect(vendorInvoices.draftInvoicesFor).toHaveBeenCalledWith(tx, "co-1", ["ts-1"], { createdById: "u-1" });
+  });
+
+  it("requires hours on an approved timesheet", async () => {
+    jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("APPROVED"));
+    await expect(service.update("co-1", "u-1", "ts-1", { ...dto, regularHours: 0 })).rejects.toThrow("Enter hours before submitting.");
+  });
+
+  it("refuses once the timesheet is on a sent invoice", async () => {
+    jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("APPROVED", "SENT"));
+    await expect(service.update("co-1", "u-1", "ts-1", dto)).rejects.toThrow(/VI-1007, which has been sent/);
+    expect(prisma.client.$transaction).not.toHaveBeenCalled();
+  });
+});
