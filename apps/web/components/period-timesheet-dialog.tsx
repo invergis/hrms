@@ -54,6 +54,9 @@ interface Props {
   initial: Partial<TimesheetFormValues>;
   /** Set when editing a rejected timesheet, so the reason stays in view. */
   rejectionReason?: string | null;
+  /** Editing an approved timesheet: it stays approved and its draft invoice
+   *  line is updated, so there's a single save button. */
+  approved?: boolean;
   lockPerson?: boolean;
   onCancel: () => void;
   onSave: (values: TimesheetFormValues, submit: boolean) => void;
@@ -61,7 +64,7 @@ interface Props {
   error?: string;
 }
 
-export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPerson, onCancel, onSave, isPending, error }: Props) {
+export function PeriodTimesheetDialog({ title, initial, rejectionReason, approved, lockPerson, onCancel, onSave, isPending, error }: Props) {
   const { data: people } = useTimesheetPeople();
   const { data: vendors } = useTimesheetVendors();
   const [values, setValues] = useState<TimesheetFormValues>({
@@ -133,20 +136,37 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, lockPer
             <span className="self-center text-[12.5px] text-muted">Still needed: {missing.join(", ")}</span>
           )}
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
-          <button onClick={() => onSave(values, false)} disabled={isPending || missing.length > 0} className="btn-secondary">
-            Save draft
-          </button>
-          <button
-            onClick={() => onSave(values, true)}
-            disabled={isPending || missing.length > 0 || !anyHours}
-            className="btn-primary"
-          >
-            {isPending ? "Saving…" : "Save & submit"}
-          </button>
+          {approved ? (
+            <button
+              onClick={() => onSave(values, false)}
+              disabled={isPending || missing.length > 0 || !anyHours}
+              className="btn-primary"
+            >
+              {isPending ? "Saving…" : "Save changes"}
+            </button>
+          ) : (
+            <>
+              <button onClick={() => onSave(values, false)} disabled={isPending || missing.length > 0} className="btn-secondary">
+                Save draft
+              </button>
+              <button
+                onClick={() => onSave(values, true)}
+                disabled={isPending || missing.length > 0 || !anyHours}
+                className="btn-primary"
+              >
+                {isPending ? "Saving…" : "Save & submit"}
+              </button>
+            </>
+          )}
         </>
       }
     >
       {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {approved && (
+        <div className="mb-4 rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-warn">
+          This timesheet is approved. Saving keeps it approved and updates its line on the draft invoice.
+        </div>
+      )}
       {rejectionReason && (
         <div className="mb-4 rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-warn">
           <span className="font-semibold">Rejected:</span> {rejectionReason}
