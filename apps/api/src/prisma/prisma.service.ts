@@ -24,6 +24,11 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       connectionTimeoutMillis: 5_000,
     }),
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // The database is remote (Neon), so every query costs a round trip. Invoice
+    // writes (approving, editing an approved timesheet) run dozens of queries in
+    // one transaction and can exceed Prisma's 5s default, failing with "expired
+    // transaction". Give them room.
+    transactionOptions: { maxWait: 10_000, timeout: 30_000 },
   });
 
   async onModuleInit() {
