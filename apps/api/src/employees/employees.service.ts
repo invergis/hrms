@@ -149,6 +149,13 @@ export class EmployeesService {
     const revenue = employee.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const profit = revenue - payrollCost - expenseCost;
 
+    // Billed vs collected. Each revenue record is one invoice line for this
+    // employee; several lines can share an invoice number.
+    const invoiceTotal = revenue;
+    const invoiceCount = new Set(employee.revenueRecords.map((r) => r.invoiceNumber)).size;
+    const paymentsReceived = employee.revenueRecords.reduce((s, r) => s + Number(r.amountReceived), 0);
+    const outstanding = employee.revenueRecords.reduce((s, r) => s + Number(r.outstandingAmount), 0);
+
     // Month-over-month movement for the profile's headline cards. Compares the
     // trailing 30 days against the 30 before that.
     const now = new Date();
@@ -166,6 +173,10 @@ export class EmployeesService {
     const payrollLast = sumBy(employee.payrollRecords, (r) => Number(r.payrollExpense), (r) => r.payrollDate, lastPeriodStart, thisPeriodStart);
     const revenueThis = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.invoiceDate, thisPeriodStart, now);
     const revenueLast = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.invoiceDate, lastPeriodStart, thisPeriodStart);
+    const invoicedThis = sumBy(employee.revenueRecords, (r) => Number(r.revenueAmount), (r) => r.invoiceDate, thisPeriodStart, now);
+    const invoicedLast = sumBy(employee.revenueRecords, (r) => Number(r.revenueAmount), (r) => r.invoiceDate, lastPeriodStart, thisPeriodStart);
+    const receivedThis = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.receivedDate, thisPeriodStart, now);
+    const receivedLast = sumBy(employee.revenueRecords, (r) => Number(r.amountReceived), (r) => r.receivedDate, lastPeriodStart, thisPeriodStart);
     const expenseThis = sumBy(employee.expenseRecords, (r) => Number(r.amount), (r) => r.expenseDate, thisPeriodStart, now);
     const expenseLast = sumBy(employee.expenseRecords, (r) => Number(r.amount), (r) => r.expenseDate, lastPeriodStart, thisPeriodStart);
 
@@ -183,10 +194,13 @@ export class EmployeesService {
       ...rest,
       ssnMasked: this.encryption.mask(ssn),
       payrollCost, expenseCost, revenue, profit,
+      invoiceTotal, invoiceCount, paymentsReceived, outstanding,
       trends: {
         payroll: delta(payrollThis, payrollLast),
         revenue: delta(revenueThis, revenueLast),
         profit: delta(profitThis, profitLast),
+        invoices: delta(invoicedThis, invoicedLast),
+        payments: delta(receivedThis, receivedLast),
       },
     };
   }

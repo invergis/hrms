@@ -103,7 +103,14 @@ export interface EmployeeDetail {
   expenseCost: number;
   revenue: number;
   profit: number;
-  trends?: { payroll?: number | null; revenue?: number | null; profit?: number | null };
+  invoiceTotal?: number;
+  invoiceCount?: number;
+  paymentsReceived?: number;
+  outstanding?: number;
+  trends?: {
+    payroll?: number | null; revenue?: number | null; profit?: number | null;
+    invoices?: number | null; payments?: number | null;
+  };
 }
 
 export function useEmployeeDocuments(employeeId: string) {
