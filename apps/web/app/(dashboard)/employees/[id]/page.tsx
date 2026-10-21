@@ -288,10 +288,30 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
 
         <section aria-label="Financial summary">
           <h2 className="mb-3 text-[15px] font-semibold">Financial summary</h2>
-          <div className="metric-row mb-0 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="metric-row mb-0 sm:grid-cols-2 xl:grid-cols-3">
             {[
               ["Payroll cost", money(e.payrollCost), trend(e.trends?.payroll, true)],
-              ["Revenue", money(e.revenue), trend(e.trends?.revenue)],
+              ["Total invoices", money(e.invoiceTotal ?? 0), (
+                <span key="n" className="grid gap-0.5">
+                  {trend(e.trends?.invoices)}
+                  <span className="metric-note-neutral">
+                    {e.invoiceCount ?? 0} invoice{e.invoiceCount === 1 ? "" : "s"} billed to clients
+                  </span>
+                </span>
+              )],
+              ["Payments received", money(e.paymentsReceived ?? 0), (
+                <span key="n" className="grid gap-0.5">
+                  {trend(e.trends?.payments)}
+                  <span className="metric-note-neutral">
+                    {e.invoiceTotal
+                      ? `${Math.round(((e.paymentsReceived ?? 0) / e.invoiceTotal) * 100)}% collected`
+                      : "Nothing invoiced yet"}
+                  </span>
+                </span>
+              )],
+              ["Outstanding", money(e.outstanding ?? 0), (
+                <span key="n" className="metric-note-neutral">Invoiced but not yet paid</span>
+              )],
               ["Profit", money(e.profit), trend(e.trends?.profit)],
               ["Other expenses", money(e.expenseCost), <span key="n" className="metric-note-neutral">All time</span>],
             ].map(([label, value, note]) => (
