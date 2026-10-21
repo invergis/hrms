@@ -13,6 +13,8 @@ export interface EmployeeProfitRow {
   revenue: number;
   profit: number;
   margin: number;
+  invoiceTotal: number;
+  paymentsReceived: number;
   status: "ACTIVE" | "INACTIVE";
 }
 

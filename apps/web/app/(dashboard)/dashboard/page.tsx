@@ -36,9 +36,9 @@ export default function DashboardPage() {
   }
 
   function downloadCsv() {
-    const header = ["Employee", "Department", "Payroll cost", "Other expenses", "Revenue", "Profit", "Margin %"];
+    const header = ["Employee", "Department", "Payroll cost", "Other expenses", "Total invoices", "Payments received", "Profit", "Margin %"];
     const lines = rows.map((r) =>
-      [r.name, r.department, r.payrollCost, r.expenseCost, r.revenue, r.profit, r.margin.toFixed(1)].join(","));
+      [r.name, r.department, r.payrollCost, r.expenseCost, r.invoiceTotal, r.paymentsReceived, r.profit, r.margin.toFixed(1)].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -144,7 +144,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="data-table min-w-[980px]">
+          <table className="data-table min-w-[1100px]">
             <thead>
               <tr>
                 <th className="w-10 text-center">
@@ -154,13 +154,13 @@ export default function DashboardPage() {
                     onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}
                   />
                 </th>
-                {["Employee", "Department", "Payroll cost", "Other expenses", "Revenue", "Profit", "Margin", "Status", "Actions"]
+                {["Employee", "Department", "Payroll cost", "Other expenses", "Total invoices", "Payments received", "Profit", "Margin", "Status", "Actions"]
                   .map((h) => <th key={h}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {isLoading ? <EmptyRow colSpan={10} message="Loading…" />
-                : rows.length === 0 ? <EmptyRow colSpan={10} message="No employees match your filters." />
+              {isLoading ? <EmptyRow colSpan={11} message="Loading…" />
+                : rows.length === 0 ? <EmptyRow colSpan={11} message="No employees match your filters." />
                 : rows.map((r) => {
                   const isLoss = r.profit < 0;
                   const label = isLoss ? "Loss" : r.margin >= 40 ? "Highly Profitable" : r.margin > 0 ? "Profitable" : "Break-even";
@@ -178,7 +178,8 @@ export default function DashboardPage() {
                       <td>{r.department}</td>
                       <td>{money(r.payrollCost)}</td>
                       <td>{money(r.expenseCost)}</td>
-                      <td>{money(r.revenue)}</td>
+                      <td>{money(r.invoiceTotal)}</td>
+                      <td>{money(r.paymentsReceived)}</td>
                       <td className={`font-bold ${isLoss ? "text-bad" : "text-good"}`}>{money(r.profit)}</td>
                       <td>{r.margin.toFixed(1)}%</td>
                       <td>

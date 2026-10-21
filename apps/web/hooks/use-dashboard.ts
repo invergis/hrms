@@ -15,6 +15,10 @@ export interface DashboardSummary {
   c2cMargin: number | null;
   profitTotal: number | null;
   marginPercent: number | null;
+  invoiceTotal: number | null;
+  invoiceCount: number | null;
+  paymentsReceived: number | null;
+  outstanding: number | null;
 }
 
 export interface MonthlyPerformance {

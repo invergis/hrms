@@ -42,17 +42,24 @@ export class DashboardService {
       this.c2cRevenue(companyId),
     ]);
 
-    let payrollTotal = 0, w2Revenue = 0;
+    let payrollTotal = 0, w2Revenue = 0, w2Received = 0;
+    const invoiceNumbers = new Set<string>();
     let activeCount = 0;
 
     for (const e of employees) {
       if (e.status === "ACTIVE") activeCount++;
       payrollTotal += e.payrollRecords.reduce((s, p) => s + Number(p.payrollExpense), 0);
       w2Revenue += e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
+      w2Received += e.revenueRecords.reduce((s, r) => s + Number(r.amountReceived), 0);
+      e.revenueRecords.forEach((r) => invoiceNumbers.add(r.invoiceNumber));
     }
+    c2c.forEach((r) => invoiceNumbers.add(r.invoiceNumber));
     const c2cRevenue = c2c.reduce((s, r) => s + r.revenue, 0);
     const c2cCost = c2c.reduce((s, r) => s + r.cost, 0);
     const revenueTotal = w2Revenue + c2cRevenue;
+    // Revenue is booked when invoiced, so the invoice total is revenueTotal;
+    // payments are what clients have actually paid against those invoices.
+    const paymentsReceived = w2Received + c2c.reduce((s, r) => s + r.received, 0);
     const expenseTotal = expenses.reduce((s, x) => s + Number(x.amount), 0);
     // W2 cost is the payroll actually run; C2C cost is what's passed through
     // to each consultant's employer. Profit on C2C is the spread.
@@ -80,6 +87,10 @@ export class DashboardService {
       c2cMargin: showRevenue ? c2cRevenue - c2cCost : null,
       profitTotal: showProfit ? profitTotal : null,
       marginPercent: showProfit && revenueTotal > 0 ? (profitTotal / revenueTotal) * 100 : null,
+      invoiceTotal: showRevenue ? revenueTotal : null,
+      invoiceCount: showRevenue ? invoiceNumbers.size : null,
+      paymentsReceived: showRevenue ? paymentsReceived : null,
+      outstanding: showRevenue ? Math.max(0, revenueTotal - paymentsReceived) : null,
     };
   }
 
@@ -199,13 +210,15 @@ export class DashboardService {
     const rows = await this.prisma.client.revenueRecord.findMany({
       where: { companyId, consultantId: { not: null } },
       select: {
-        invoiceDate: true, revenueAmount: true,
+        invoiceDate: true, invoiceNumber: true, revenueAmount: true, amountReceived: true,
         vendorInvoiceLine: { select: { hours: true, timesheet: { select: { payRate: true } } } },
       },
     });
     return rows.map((r) => ({
       invoiceDate: r.invoiceDate,
+      invoiceNumber: r.invoiceNumber,
       revenue: Number(r.revenueAmount),
+      received: Number(r.amountReceived),
       cost: r.vendorInvoiceLine
         ? Math.round(Number(r.vendorInvoiceLine.hours) * Number(r.vendorInvoiceLine.timesheet.payRate) * 100) / 100
         : 0,
