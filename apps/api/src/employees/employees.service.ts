@@ -82,8 +82,11 @@ export class EmployeesService {
       const revenue = e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
       const profit = revenue - payrollCost - expenseCost;
       const margin = revenue ? (profit / revenue) * 100 : 0;
+      // Revenue is the invoiced amount; payments are what clients have paid.
+      const invoiceTotal = revenue;
+      const paymentsReceived = e.revenueRecords.reduce((s, r) => s + Number(r.amountReceived), 0);
       const { payrollRecords, expenseRecords, revenueRecords, ssn, ...rest } = e;
-      return { ...rest, payrollCost, expenseCost, revenue, profit, margin };
+      return { ...rest, payrollCost, expenseCost, revenue, profit, margin, invoiceTotal, paymentsReceived };
     });
 
     if (sortBy === "profit") {

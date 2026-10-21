@@ -46,9 +46,23 @@ export function FinancialSummary({ summary, monthly }: {
   }
   if (show(summary?.revenueTotal)) {
     figures.push({
-      key: "revenue", label: "Total revenue",
+      key: "revenue", label: "Total invoices",
       value: loading ? "…" : money(summary!.revenueTotal!),
-      note: loading ? "" : <><span>W2 {money(summary!.w2Revenue ?? 0)}</span><span>·</span><span>C2C {money(summary!.c2cRevenue ?? 0)}</span></>,
+      note: loading ? "" : <>
+        <span>{summary!.invoiceCount ?? 0} invoice{summary!.invoiceCount === 1 ? "" : "s"}</span><span>·</span>
+        <span>W2 {money(summary!.w2Revenue ?? 0)}</span><span>·</span><span>C2C {money(summary!.c2cRevenue ?? 0)}</span>
+      </>,
+    });
+  }
+  if (show(summary?.paymentsReceived)) {
+    const invoiced = summary?.invoiceTotal ?? 0;
+    const received = summary?.paymentsReceived ?? 0;
+    figures.push({
+      key: "payments", label: "Payments received",
+      value: loading ? "…" : money(received),
+      note: loading ? "" : invoiced
+        ? <><span>{Math.round((received / invoiced) * 100)}% collected</span><span>·</span><span>{money(summary!.outstanding ?? 0)} due</span></>
+        : "Nothing invoiced yet",
     });
   }
   if (show(summary?.payrollCost)) {
@@ -76,12 +90,12 @@ export function FinancialSummary({ summary, monthly }: {
 
   return (
     // .metric-row draws hairlines between figures at every width, whether
-    // they sit five across, three across or in pairs.
-    <section aria-label="Financial summary" className="metric-row mb-0 sm:grid-cols-3 xl:flex">
+    // they sit in one row, four across, three across or in pairs.
+    <section aria-label="Financial summary" className="metric-row mb-0 sm:grid-cols-3 lg:grid-cols-4 2xl:flex">
       {figures.map((f, i) => (
         <div
           key={f.key}
-          className={`min-w-0 bg-white px-4 py-4 sm:px-5 xl:flex-1 xl:py-5 ${i === 0 ? "min-[420px]:col-span-2 sm:col-span-1" : ""}`}
+          className={`min-w-0 bg-white px-4 py-4 sm:px-5 xl:py-5 2xl:flex-1 ${i === 0 ? "min-[420px]:col-span-2 sm:col-span-1" : ""}`}
         >
           <div className="text-[12px] font-medium text-label">{f.label}</div>
           <div className={`mt-1 break-words text-[22px] font-bold leading-tight tracking-[-.5px] tabular-nums sm:text-[26px] ${
