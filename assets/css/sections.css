@@ -274,15 +274,10 @@
 }
 .section:not(.section--services):not(.section--industries) .tile-card:focus-within { outline-color: var(--iv-primary); }
 
-/* Media-led variant: artwork above a tinted label carrying only the name. The
-   label tints rotate through four soft neutrals so a long grid keeps rhythm
-   without introducing a second accent colour. */
-:root {
-	--iv-tint-1: #E7EEF9;
-	--iv-tint-2: #FBF2E5;
-	--iv-tint-3: #E3F1E9;
-	--iv-tint-4: #ECE9F7;
-}
+/* Media-led variant: artwork above a label carrying the name and the way in.
+   Every card in a grid is the same — the tints that used to rotate through
+   four pastels are gone, so a row reads as one set rather than four. */
+:root { --iv-tint-1: #E7EEF9; }
 
 .tile-card--media {
 	gap: 0;
@@ -316,12 +311,27 @@
 
 .tile-card__label {
 	display: flex;
-	align-items: center;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
 	flex: 1;
-	padding: clamp(16px, 1.5vw, 22px) clamp(16px, 1.6vw, 24px);
+	padding: 20px;
 	background: var(--iv-tint-1);
 	transition: background-color 300ms var(--iv-ease);
 }
+
+.tile-card__more {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--iv-primary);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1;
+}
+
+.tile-card__more svg { transition: transform 300ms var(--iv-ease); }
+.tile-card--media:hover .tile-card__more svg { transform: translateX(4px); }
 
 .tile-card--media .tile-card__title {
 	font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
@@ -333,13 +343,69 @@
 .tile-card--media .tile-card__link { color: var(--iv-navy); }
 .tile-card--media:hover .tile-card__link { color: var(--iv-primary); }
 
-.card-grid > .tile-card--media:nth-child(4n + 2) .tile-card__label { background: var(--iv-tint-2); }
-.card-grid > .tile-card--media:nth-child(4n + 3) .tile-card__label { background: var(--iv-tint-3); }
-.card-grid > .tile-card--media:nth-child(4n + 4) .tile-card__label { background: var(--iv-tint-4); }
 
-.card-grid > .tile-card--media:nth-child(4n + 2) .tile-card__fallback { background: linear-gradient(150deg, #F9E9D2 0%, #F2DAB6 100%); }
-.card-grid > .tile-card--media:nth-child(4n + 3) .tile-card__fallback { background: linear-gradient(150deg, #D4EADD 0%, #BADFC9 100%); }
-.card-grid > .tile-card--media:nth-child(4n + 4) .tile-card__fallback { background: linear-gradient(150deg, #E0DAF2 0%, #CFC6EA 100%); }
+/* The homepage grids sit on navy, so their cards are navy too — a tinted label
+   on a dark section read as four bright rectangles floating on the background.
+   Scoped to these two sections: the same card renders on the services archive,
+   the 404 page and the related strips, all of which are light. */
+
+.section--services .tile-card--media,
+.section--industries .tile-card--media {
+	background: #13304F;
+	border: 1px solid #234B73;
+	border-radius: 12px;
+	overflow: hidden;
+	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.section--services .tile-card--media .tile-card__media img,
+.section--industries .tile-card--media .tile-card__media img {
+	filter: brightness(.92);
+	transition: filter .25s ease, transform 500ms var(--iv-ease);
+}
+
+.section--services .tile-card--media .tile-card__label,
+.section--industries .tile-card--media .tile-card__label {
+	background: transparent;
+	padding: 20px;
+}
+
+.section--services .tile-card--media .tile-card__title,
+.section--industries .tile-card--media .tile-card__title { font-size: 1.125rem; font-weight: 600; }
+
+.section--services .tile-card--media .tile-card__link,
+.section--industries .tile-card--media .tile-card__link {
+	color: var(--iv-white);
+	transition: color .25s ease;
+}
+
+.section--services .tile-card--media .tile-card__more,
+.section--industries .tile-card--media .tile-card__more { color: #4FA3E0; }
+
+.section--services .tile-card--media:hover,
+.section--industries .tile-card--media:hover {
+	transform: translateY(-4px);
+	border-color: #4FA3E0;
+	box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .55);
+}
+
+.section--services .tile-card--media:hover .tile-card__media img,
+.section--industries .tile-card--media:hover .tile-card__media img { filter: brightness(1); }
+
+.section--services .tile-card--media:hover .tile-card__link,
+.section--industries .tile-card--media:hover .tile-card__link { color: #4FA3E0; }
+
+/* The brief defines this hover exactly, and a gradient rule across the top of
+   the card is not in it. */
+.section--services .tile-card--media::after,
+.section--industries .tile-card--media::after { content: none; }
+
+/* Without artwork the panel takes the card's own navy rather than a pastel. */
+.section--services .tile-card--media .tile-card__fallback,
+.section--industries .tile-card--media .tile-card__fallback {
+	background: linear-gradient(150deg, #1B3D62 0%, #13304F 100%);
+	color: var(--iv-white);
+}
 
 .tile-card__media {
 	display: block;
