@@ -23,6 +23,14 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.5.1
+
+The services and industries sections are a flat `#0B1E33` rather than the
+gradient they carried. The gradient ran from `#1c242c` to `#0C3159`, and the
+cards are `#13304F` — so it crossed the card's own value partway down the
+section, and a card read as raised at the top and sunken at the bottom. The
+grid lines and arcs over it still give the block its depth.
+
 ### 1.5.0
 
 The service and industry cards on the homepage are navy. The label tints that

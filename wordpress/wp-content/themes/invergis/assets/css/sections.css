@@ -196,20 +196,16 @@
 /* Service and industry cards =============================================== */
 
 /* Both grids sit on the brand's navy so the two primary routes into the site
-   read as the most prominent blocks on the page, with the cards lifted off it
-   in white. */
+   read as the most prominent blocks on the page. A flat fill rather than the
+   wash these used to carry: the cards are #13304F, and a gradient running
+   from #1c242c to #0C3159 crossed that value halfway down, so a card read as
+   raised at the top of the section and sunken at the bottom. The grid and
+   arcs over it still give the block its depth. */
 .section--services,
 .section--industries {
 	position: relative;
-	background: var(--iv-navy);
+	background: #0B1E33;
 	overflow: hidden;
-}
-
-/* Both grids carry a deeper blue wash and a set of arcs, so the page's two
-   primary blocks have more presence than a flat fill. */
-.section--services,
-.section--industries {
-	background: linear-gradient(158deg, #1c242c 0%, #0A2647 52%, #0C3159 100%);
 }
 
 .section__arcs {
