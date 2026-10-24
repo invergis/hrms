@@ -87,6 +87,20 @@ $invergis_label = sprintf(
 					aria-label="<?php echo esc_attr( $invergis_label ); ?>"
 				><?php echo esc_html( $invergis_record['title'] ); ?></a>
 			</h3>
+
+			<?php
+			/*
+			 * The affordance that says the card goes somewhere, not a second
+			 * link: the title's anchor already covers the whole tile through
+			 * its stretched pseudo-element, so a real anchor here would be
+			 * unreachable under it and would read as a duplicate link to a
+			 * screen reader.
+			 */
+			?>
+			<span class="tile-card__more" aria-hidden="true">
+				<?php esc_html_e( 'Learn more', 'invergis' ); ?>
+				<?php invergis_icon( 'arrow-right', array( 'size' => 15 ) ); ?>
+			</span>
 		</div>
 
 	<?php else : ?>

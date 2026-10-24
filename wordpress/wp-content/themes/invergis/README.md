@@ -23,6 +23,24 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.5.0
+
+The service and industry cards on the homepage are navy. The label tints that
+rotated through four pastels are gone, so every card in a grid is identical:
+`#13304F` on a `#234B73` border at a 12px radius, the illustration held at
+`brightness(0.92)`, a white 18px title and a `#4FA3E0` "Learn more" under it.
+On hover the card lifts 4px, the border and the title go to `#4FA3E0` and the
+image to full brightness, over 0.25s.
+
+The navy is scoped to the two homepage sections. The same card renders on the
+services and industries archives, the 404 page and the related strips, all of
+which are light, and those keep a single neutral label — identical to each
+other, as the pastels no longer rotate anywhere.
+
+"Learn more" is an `aria-hidden` affordance rather than a second link: the
+title's anchor already covers the whole tile, so a real anchor would be
+unreachable beneath it and would read as a duplicate link.
+
 ### 1.4.1
 
 Three sample case studies ship with the theme, **as drafts**. A case study
