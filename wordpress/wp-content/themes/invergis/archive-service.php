@@ -26,7 +26,16 @@ get_template_part(
 );
 ?>
 
-<section class="section">
+<?php
+/*
+ * The same class the homepage block uses, so the archive's cards get the same
+ * navy treatment rather than a second copy of it — the grid overlay with it,
+ * so the band has the depth the homepage one does.
+ */
+?>
+<section class="section section--services">
+	<div class="section__grid" aria-hidden="true"></div>
+
 	<div class="container">
 		<div class="card-grid card-grid--services">
 			<?php
