@@ -23,6 +23,16 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.5.2
+
+The industries archive carries the navy card band too. Its grid section takes
+the same `section--industries` class the homepage block uses, so the cards get
+the navy treatment from the one set of rules rather than a second copy. The
+dark hero, the light overview above the band and the closing call to action
+below it are unchanged.
+
+The services archive is still light. Say so if it should match.
+
 ### 1.5.1
 
 The services and industries sections are a flat `#0B1E33` rather than the
