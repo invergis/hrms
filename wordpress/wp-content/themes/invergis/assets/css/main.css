@@ -1171,7 +1171,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
    leave the second row two short. */
 .card-grid--industries { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 .card-grid--insights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.card-grid--why { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-grid--why { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
 .card-grid--capabilities { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .card-grid--benefits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 

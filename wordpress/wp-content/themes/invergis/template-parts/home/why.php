@@ -2,28 +2,61 @@
 /**
  * Why organizations choose us.
  *
+ * Two columns: the argument on the left, the six reasons beside it. The
+ * reasons are numbered rather than bulleted, so the eye has an order to follow
+ * through a block that is otherwise six equal statements.
+ *
  * @package Invergis
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $invergis_reasons = invergis_default_differentiators();
+
+if ( ! $invergis_reasons ) {
+	return;
+}
+
+// A pipe in the heading marks where the accent colour takes over, so an editor
+// controls the break rather than the theme guessing at a word count.
+$invergis_heading = (string) invergis_mod( 'why_heading' );
+$invergis_parts   = array_map( 'trim', explode( '|', $invergis_heading, 2 ) );
+
+$invergis_text  = (string) invergis_mod( 'why_text' );
+$invergis_image = (string) invergis_mod( 'why_image' );
 ?>
 <section class="section section--why">
-	<div class="container">
-		<?php
-		invergis_section_header(
-			array(
-				'eyebrow' => __( 'Why Us', 'invergis' ),
-				'heading' => invergis_mod( 'why_heading', __( 'Why Organizations Choose Us', 'invergis' ) ),
-			)
-		);
-		?>
+	<div class="container why-layout">
+		<div class="why-layout__copy" data-reveal>
+			<p class="section-header__eyebrow why-layout__eyebrow"><?php esc_html_e( 'Why Us', 'invergis' ); ?></p>
+
+			<h2 class="why-layout__heading">
+				<?php echo esc_html( $invergis_parts[0] ); ?>
+				<?php if ( isset( $invergis_parts[1] ) && '' !== $invergis_parts[1] ) : ?>
+					<span class="why-layout__accent"><?php echo esc_html( $invergis_parts[1] ); ?></span>
+				<?php endif; ?>
+			</h2>
+
+			<?php if ( $invergis_text ) : ?>
+				<p class="why-layout__text"><?php echo esc_html( $invergis_text ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $invergis_image ) : ?>
+				<figure class="why-layout__media">
+					<img src="<?php echo esc_url( $invergis_image ); ?>" alt="" loading="lazy" decoding="async">
+				</figure>
+			<?php endif; ?>
+		</div>
 
 		<div class="card-grid card-grid--why">
 			<?php foreach ( $invergis_reasons as $invergis_index => $invergis_reason ) : ?>
 				<article class="reason-card" data-reveal data-reveal-delay="<?php echo esc_attr( ( $invergis_index % 3 ) * 60 ); ?>">
-					<span class="reason-card__icon"><?php invergis_icon( $invergis_reason['icon'], array( 'size' => 24 ) ); ?></span>
+					<p class="reason-card__index"><?php echo esc_html( str_pad( (string) ( $invergis_index + 1 ), 2, '0', STR_PAD_LEFT ) ); ?></p>
+
+					<span class="reason-card__icon" aria-hidden="true">
+						<?php invergis_icon( $invergis_reason['icon'], array( 'size' => 26 ) ); ?>
+					</span>
+
 					<h3 class="reason-card__title"><?php echo esc_html( $invergis_reason['title'] ); ?></h3>
 					<p class="reason-card__text"><?php echo esc_html( $invergis_reason['text'] ); ?></p>
 				</article>

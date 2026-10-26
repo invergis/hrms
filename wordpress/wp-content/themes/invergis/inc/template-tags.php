@@ -88,7 +88,10 @@ function invergis_setting_defaults() {
 		'industries_overview'  => __( 'Sector context changes what good architecture looks like. The regulation you answer to, the systems you inherited and the pace your market moves at are what a design has to hold. We bring the patterns and the constraints of yours, so the work starts from where you already are.', 'invergis' ),
 		'ai_heading'           => __( "Build What's Next With AI", 'invergis' ),
 		'ai_text'              => __( 'From strategy and experimentation to enterprise-scale implementation, we help organizations turn AI into measurable business outcomes.', 'invergis' ),
-		'why_heading'          => __( 'Why Organizations Choose Us', 'invergis' ),
+		// A pipe marks where the accent colour takes over. No pipe, one colour.
+		'why_heading'          => __( 'Why Organizations|Choose Us', 'invergis' ),
+		'why_text'             => __( 'We combine deep technical expertise, a business-first mindset and a commitment to long-term partnerships to help you achieve more.', 'invergis' ),
+		'why_image'            => '',
 		'capabilities_heading' => __( "Technology Built for What's Next", 'invergis' ),
 		'industries_heading'   => __( 'Technology Solutions Built for Your Industry', 'invergis' ),
 		'approach_heading'     => __( 'Our Approach', 'invergis' ),
