@@ -23,6 +23,14 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.2
+
+The left column of Why Us ships with an illustration: `assets/images/why.svg`,
+drawn for the theme in the same house style as the record artwork — the same
+navy gradient, grid and light-blue line work. Replace it with your own under
+Customize → Invergis Theme → Homepage Sections, or clear the field and the
+column is copy alone.
+
 ### 1.6.1
 
 Each of the six reasons carries its own colour — blue, green, purple, amber,
@@ -908,6 +916,7 @@ invergis/
 │   ├── integrations.php      How the theme behaves when they are present
 │   └── seed.php              Starter content importer and setup screen
 └── assets/{css,js,images}   images/records/ holds one illustration per record
+                          images/why.svg is the Why Us column illustration
                           css/contact-form-7.css loads only where a CF7 form is
 ```
 

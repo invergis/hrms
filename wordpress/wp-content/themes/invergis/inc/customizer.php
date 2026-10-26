@@ -534,7 +534,7 @@ function invergis_customize_register( $wp_customize ) {
 		'ai_text'           => array( 'label' => __( 'AI section text', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field'  ),
 		'why_heading'       => array( 'label' => __( 'Why-choose-us heading', 'invergis' ), 'description' => __( 'A pipe character marks where the second colour starts, e.g. "Why Organizations|Choose Us". Leave it out for a single colour.', 'invergis' ) ),
 		'why_text'          => array( 'label' => __( 'Why-choose-us paragraph', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field' ),
-		'why_image'         => array( 'label' => __( 'Why-choose-us illustration', 'invergis' ), 'type' => 'image', 'description' => __( 'Optional. Sits under the paragraph. Leave empty and the column is copy alone.', 'invergis' ) ),
+		'why_image'         => array( 'label' => __( 'Why-choose-us illustration', 'invergis' ), 'type' => 'image', 'description' => __( 'Sits under the paragraph. The theme ships one; replace it with your own, or clear it and the column is copy alone.', 'invergis' ) ),
 		'capabilities_heading' => array( 'label' => __( 'Capabilities heading', 'invergis' )  ),
 		'industries_heading' => array( 'label' => __( 'Industries heading', 'invergis' )  ),
 		'approach_heading'  => array( 'label' => __( 'Approach heading', 'invergis' )  ),

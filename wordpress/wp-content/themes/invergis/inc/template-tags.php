@@ -91,7 +91,8 @@ function invergis_setting_defaults() {
 		// A pipe marks where the accent colour takes over. No pipe, one colour.
 		'why_heading'          => __( 'Why Organizations|Choose Us', 'invergis' ),
 		'why_text'             => __( 'We combine deep technical expertise, a business-first mindset and a commitment to long-term partnerships to help you achieve more.', 'invergis' ),
-		'why_image'            => '',
+		// Shipped with the theme; replace it in the Customizer with your own.
+		'why_image'            => INVERGIS_URI . 'assets/images/why.svg',
 		'capabilities_heading' => __( "Technology Built for What's Next", 'invergis' ),
 		'industries_heading'   => __( 'Technology Solutions Built for Your Industry', 'invergis' ),
 		'approach_heading'     => __( 'Our Approach', 'invergis' ),
