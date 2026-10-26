@@ -23,6 +23,20 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.0
+
+Why Organizations Choose Us is two columns: the argument on the left, the six
+reasons in a three-across grid beside it. Each reason is numbered 01–06 with
+its mark in the corner, so the block has an order to read rather than six
+equal statements.
+
+Three settings come with it, under Customize → Invergis Theme → Homepage
+Sections: the paragraph (`why_text`), an optional illustration (`why_image`)
+for the left column, and a pipe in the heading marking where the accent colour
+starts — `Why Organizations|Choose Us`. No pipe, one colour. With no
+illustration set the copy centres against the grid rather than leaving the
+slack at the bottom.
+
 ### 1.5.4
 
 The 404 page and both related strips carry the navy card band, so every place
