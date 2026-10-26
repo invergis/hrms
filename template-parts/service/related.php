@@ -24,7 +24,9 @@ if ( ! $invergis_others ) {
 	return;
 }
 ?>
-<section class="section section--related">
+<section class="section section--related section--services">
+	<div class="section__grid" aria-hidden="true"></div>
+
 	<div class="container">
 		<?php
 		invergis_section_header(
@@ -33,6 +35,8 @@ if ( ! $invergis_others ) {
 				'heading'    => __( 'Explore related services', 'invergis' ),
 				'link_label' => __( 'Explore Our Services', 'invergis' ),
 				'link_url'   => invergis_services_url(),
+				// The band is navy now, so the header has to be too.
+				'invert'     => true,
 			)
 		);
 		?>

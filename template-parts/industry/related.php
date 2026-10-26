@@ -24,13 +24,17 @@ if ( ! $invergis_others ) {
 	return;
 }
 ?>
-<section class="section section--related">
+<section class="section section--related section--industries">
+	<div class="section__grid" aria-hidden="true"></div>
+
 	<div class="container">
 		<?php
 		invergis_section_header(
 			array(
 				'eyebrow' => __( 'Related', 'invergis' ),
 				'heading' => __( 'Other industries we serve', 'invergis' ),
+				// The band is navy now, so the header has to be too.
+				'invert'  => true,
 			)
 		);
 		?>
