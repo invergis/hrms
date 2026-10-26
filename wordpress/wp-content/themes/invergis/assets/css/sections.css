@@ -534,8 +534,19 @@
 .why-layout__media { margin: clamp(28px, 3vw, 44px) 0 0; }
 .why-layout__media img { display: block; width: 100%; height: auto; border-radius: var(--iv-radius-lg); }
 
+/* One colour per reason, as the reference has. Each is stated as the ink —
+   the value the number is set in — and the two fills are mixed down from it,
+   so a card cannot end up with text that fails against its own tint. */
+.card-grid--why > .reason-card:nth-child(6n + 1) { --reason-ink: #1E5FD1; }
+.card-grid--why > .reason-card:nth-child(6n + 2) { --reason-ink: #0F7A5F; }
+.card-grid--why > .reason-card:nth-child(6n + 3) { --reason-ink: #7B47E0; }
+.card-grid--why > .reason-card:nth-child(6n + 4) { --reason-ink: #92400E; }
+.card-grid--why > .reason-card:nth-child(6n + 5) { --reason-ink: #0A6E6E; }
+.card-grid--why > .reason-card:nth-child(6n + 6) { --reason-ink: #BE185D; }
+
 .reason-card {
 	position: relative;
+	--reason-ink: var(--iv-primary);
 	padding: clamp(22px, 2vw, 28px);
 	background: var(--iv-white);
 	border: 1px solid var(--iv-border);
@@ -544,7 +555,7 @@
 }
 
 .reason-card:hover {
-	border-color: var(--iv-border-strong);
+	border-color: color-mix(in srgb, var(--reason-ink) 38%, white);
 	box-shadow: var(--iv-shadow);
 	transform: translateY(-3px);
 }
@@ -556,9 +567,9 @@
 	place-items: center;
 	width: 42px; height: 42px;
 	margin: 0 0 20px;
-	background: var(--iv-primary-light);
+	background: color-mix(in srgb, var(--reason-ink) 10%, white);
 	border-radius: 12px;
-	color: var(--iv-primary);
+	color: var(--reason-ink);
 	font-size: 0.9375rem;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
@@ -571,9 +582,9 @@
 	display: inline-grid;
 	place-items: center;
 	width: 52px; height: 52px;
-	background: color-mix(in srgb, var(--iv-primary) 7%, white);
+	background: color-mix(in srgb, var(--reason-ink) 8%, white);
 	border-radius: 50%;
-	color: var(--iv-primary);
+	color: var(--reason-ink);
 	transition: transform var(--iv-base) var(--iv-ease);
 }
 

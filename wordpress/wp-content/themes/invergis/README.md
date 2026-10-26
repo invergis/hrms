@@ -23,6 +23,14 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.1
+
+Each of the six reasons carries its own colour — blue, green, purple, amber,
+teal and rose — on the number badge and the mark beside it, as the reference
+has. Each is stated once as the ink the number is set in, and both fills are
+mixed down from it, so a card cannot end up with a number that fails against
+its own tint. All six clear AA, from 4.61:1 to 6.07:1.
+
 ### 1.6.0
 
 Why Organizations Choose Us is two columns: the argument on the left, the six
