@@ -23,6 +23,17 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.5.4
+
+The 404 page and both related strips carry the navy card band, so every place
+a service or industry card appears now looks the same. On the 404 the cards
+are a band of their own: the search form above them stays on white, where a
+light-page control belongs.
+
+Fixed while doing it: the "Industries we serve" strip on every service page
+has been navy all along, but its header was never told — the heading was
+rendering navy on navy at 1.05:1. It is inverted now, at 16.83:1.
+
 ### 1.5.3
 
 The services archive carries the navy card band too, the same way the

@@ -29,6 +29,16 @@ invergis_page_hero(
 			<?php get_search_form(); ?>
 		</div>
 	</div>
+</section>
+
+<?php
+/*
+ * The cards are a band of their own rather than sharing the search form's
+ * section: the form is a light-page control and would be lost on navy.
+ */
+?>
+<section class="section section--services">
+	<div class="section__grid" aria-hidden="true"></div>
 
 	<div class="container">
 		<?php
@@ -36,6 +46,7 @@ invergis_page_hero(
 			array(
 				'eyebrow' => __( 'Popular', 'invergis' ),
 				'heading' => __( 'Where visitors usually go next', 'invergis' ),
+				'invert'  => true,
 			)
 		);
 		?>

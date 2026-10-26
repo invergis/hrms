@@ -39,6 +39,9 @@ if ( ! $invergis_industries ) {
 				'heading'    => __( 'Industries we serve', 'invergis' ),
 				'link_label' => __( 'All industries', 'invergis' ),
 				'link_url'   => get_post_type_archive_link( 'industry' ),
+				// This band has always been navy; its header was never told,
+				// so the heading was rendering navy on navy at 1.05:1.
+				'invert'     => true,
 			)
 		);
 		?>
