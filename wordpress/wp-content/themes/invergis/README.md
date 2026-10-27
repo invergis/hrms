@@ -23,6 +23,13 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.9
+
+The Why Us section on the generic archive template is now gated to post type
+archives, so `/case-studies/` and `/whitepapers/` keep it and the blog's
+category, tag, date and author archives are plain again. The closing CTA is
+ungated, so every archive still ends with the ask.
+
 ### 1.6.8
 
 Why Us and its illustration on the case studies archive, between the card list
@@ -30,10 +37,8 @@ and the closing CTA, on the mist ground as on the insights archive.
 
 Case studies have no `archive-case_study.php` of their own: `/case-studies/`
 renders through the generic `archive.php`, which already draws them with their
-own card. The section goes there, so the whitepapers archive and the blog's own
-category, tag, date and author archives gain it as well — every archive in the
-theme now closes the same way. The service, industry, insight and job archives
-have their own templates and are unaffected.
+own card. The service, industry, insight and job archives have their own
+templates and are unaffected.
 
 ### 1.6.7
 
