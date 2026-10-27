@@ -1897,6 +1897,19 @@ a.cap-card__inner:hover .cap-card__go {
 	gap: clamp(28px, 4vw, 72px);
 }
 
+/* Spanning under the pair rather than beside either one, and sitting straight
+   on the section: the drawing is line work made for this navy, reading between
+   5.7:1 and 15.7:1 against it. A raised-navy panel behind it was measured at
+   1.03:1 — invisible as a surface, so it only boxed the drawing in for
+   nothing. The light illustrations elsewhere need their hairline because they
+   are pale panels on white; this one is the opposite case. */
+.purpose__media {
+	max-width: 640px;
+	margin: clamp(36px, 4vw, 64px) auto 0;
+}
+
+.purpose__media img { display: block; width: 100%; height: auto; }
+
 .purpose__panel { position: relative; }
 
 .purpose__panel + .purpose__panel {
