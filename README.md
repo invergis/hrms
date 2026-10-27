@@ -23,6 +23,16 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.4
+
+Why Us now appears on the About page as well, with the same six reasons and
+the same illustration — a visitor who came to About from the navigation never
+passed the homepage, and this is the page where they ask the question. It sits
+between Our Core Values and How We Work, on the mist ground so it does not run
+into the white section above it. Both pages read the heading, paragraph and
+illustration from the same Customizer fields, so there is one place to change
+them.
+
 ### 1.6.3
 
 The Why Us illustration is drawn on a light ground instead of navy: the same

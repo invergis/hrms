@@ -42,6 +42,11 @@ while ( have_posts() ) :
 	get_template_part( 'template-parts/about/vision-mission' );
 	get_template_part( 'template-parts/about/values' );
 
+	// The same six reasons, and the same illustration, the homepage carries:
+	// a visitor who reached About from the navigation rather than the home
+	// page has not seen them, and this is where they ask why us.
+	get_template_part( 'template-parts/home/why' );
+
 	// Our Approach and Work Culture are pages of their own under Who We Are;
 	// this points at them rather than repeating them.
 	get_template_part( 'template-parts/about/more' );
