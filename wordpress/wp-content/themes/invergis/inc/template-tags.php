@@ -101,6 +101,11 @@ function invergis_setting_defaults() {
 		'about_heading'        => __( 'Built around delivery, not slideware', 'invergis' ),
 		'about_values_heading' => __( 'What we are held to', 'invergis' ),
 		'about_culture_heading' => __( 'How we work with each other', 'invergis' ),
+
+		// Careers page. The Why Us section runs there too, addressed to the
+		// person reading it rather than to a buyer.
+		'careers_why_heading'  => __( 'Why Engineers|Build Here', 'invergis' ),
+		'careers_why_text'     => __( 'The work is client systems in production, owned by the people who build them. What that asks of you, and what you get back for it, is below.', 'invergis' ),
 		'insights_heading'     => __( 'Insights & Perspectives', 'invergis' ),
 		'cta_heading'          => __( 'Ready to Move Your Technology Forward?', 'invergis' ),
 		'cta_text'             => __( 'Tell us where you are and where you need to get to. We will bring the architecture, the engineering and the delivery discipline.', 'invergis' ),

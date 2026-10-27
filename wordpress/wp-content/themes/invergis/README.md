@@ -23,6 +23,22 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.5
+
+The Why Us section on the careers page is addressed to candidates rather than
+to buyers. It was the client argument — "Flexible Engagement Models", "shaped
+to how you need to buy" — on a page a candidate is reading, which answered the
+wrong question. It now has its own heading, paragraph and six reasons about
+what the work is like to do.
+
+The template part takes `eyebrow`, `heading`, `text` and `reasons` as
+arguments, so a template addressing a different reader passes its own copy;
+with none passed it still renders the client argument, as the homepage, the
+About page and the Elementor widget do. The careers heading and paragraph are
+editable under **Customize → Invergis Theme → Careers Page**; the six reasons
+come from `invergis_default_candidate_reasons`, which is filterable. The
+illustration stays a single shared setting — it is the same company either way.
+
 ### 1.6.4
 
 Why Us now appears on the About page as well, with the same six reasons and

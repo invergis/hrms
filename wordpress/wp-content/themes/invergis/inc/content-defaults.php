@@ -640,6 +640,57 @@ function invergis_default_differentiators() {
 }
 
 /**
+ * The same section, argued for a candidate rather than a buyer.
+ *
+ * The client reasons talk about engagement models and your economics, which
+ * answers the wrong question on a careers page. These answer what the work is
+ * actually like to do.
+ *
+ * @return array<int,array<string,string>>
+ */
+function invergis_default_candidate_reasons() {
+	$reasons = array(
+		array(
+			'icon'  => 'product',
+			'title' => __( 'Work That Reaches Production', 'invergis' ),
+			'text'  => __( 'Client systems that real users depend on, not internal pilots that quietly stop being mentioned.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'expertise',
+			'title' => __( 'Depth, Not Just Breadth', 'invergis' ),
+			'text'  => __( 'Long enough on a platform to get genuinely good at it, instead of a new stack every quarter.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'user',
+			'title' => __( 'Your Name On The Work', 'invergis' ),
+			'text'  => __( 'One named owner per workstream, so what you build is yours and the client knows who built it.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'innovation',
+			'title' => __( 'Room To Make The Call', 'invergis' ),
+			'text'  => __( 'Engineers in the architecture decisions they will have to live with, not handed a ticket queue.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'partnership',
+			'title' => __( 'Teams That Teach', 'invergis' ),
+			'text'  => __( 'Review, pairing and handover treated as part of delivery, because someone maintains this after you.', 'invergis' ),
+		),
+		array(
+			'icon'  => 'level',
+			'title' => __( 'Progression You Can See', 'invergis' ),
+			'text'  => __( 'What the next level asks of you written down, and reviewed on a schedule rather than on request.', 'invergis' ),
+		),
+	);
+
+	/**
+	 * Filter the candidate-facing reasons on the careers page.
+	 *
+	 * @param array $reasons Each reason: icon, title, text.
+	 */
+	return apply_filters( 'invergis_default_candidate_reasons', $reasons );
+}
+
+/**
  * Technology pillars for the dark "Technology Built for What's Next" section.
  *
  * @return array<int,array<string,string>>

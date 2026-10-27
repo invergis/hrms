@@ -180,6 +180,7 @@ function invergis_customize_register( $wp_customize ) {
 		'invergis_mega'      => __( 'Mega Menus', 'invergis' ),
 		'invergis_home'      => __( 'Homepage Sections', 'invergis' ),
 		'invergis_about'     => __( 'About Page', 'invergis' ),
+		'invergis_careers'   => __( 'Careers Page', 'invergis' ),
 		'invergis_form'      => __( 'Contact Form', 'invergis' ),
 		'invergis_footer'    => __( 'Footer', 'invergis' ),
 		'invergis_seo'       => __( 'SEO & Sharing', 'invergis' ),
@@ -589,6 +590,23 @@ function invergis_customize_register( $wp_customize ) {
 	}
 
 	$wp_customize->get_section( 'invergis_about' )->description = __( 'Applies to any page using the About template. The narrative, vision, mission, values and culture copy live in the theme — filter invergis_default_about, invergis_default_values or invergis_default_culture to change them, or use Elementor on the page.', 'invergis' );
+
+	/* --------------------------------------------------------------------- */
+	/* Careers page                                                           */
+	/* --------------------------------------------------------------------- */
+
+	$careers_fields = array(
+		'careers_why_heading' => array( 'label' => __( '"Why us" heading', 'invergis' ), 'description' => __( 'A pipe character marks where the second colour starts, e.g. "Why Engineers|Build Here". Leave it out for a single colour.', 'invergis' ) ),
+		'careers_why_text'    => array( 'label' => __( '"Why us" paragraph', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field' ),
+	);
+
+	foreach ( $careers_fields as $id => $field ) {
+		$field['section']   = 'invergis_careers';
+		$field['transport'] = 'postMessage';
+		invergis_add_control( $wp_customize, $id, $field );
+	}
+
+	$wp_customize->get_section( 'invergis_careers' )->description = __( 'The Why Us section on the careers page speaks to candidates, not buyers, so it has its own heading and paragraph here. The six reasons beneath them live in the theme — filter invergis_default_candidate_reasons to change them. The illustration is the one set under Homepage Sections; all three pages share it.', 'invergis' );
 
 	/* --------------------------------------------------------------------- */
 	/* Contact form                                                           */
