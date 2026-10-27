@@ -481,6 +481,12 @@
 
 /* Why choose us ============================================================ */
 
+/* On the About page Why Us follows Our Core Values, and two white sections in
+   a row read as one. The mist ground gives the boundary, and the white reason
+   cards gain definition against it. A sibling selector keeps this correct
+   wherever else the two end up next to each other. */
+.section--values + .section--why { background: var(--iv-mist); }
+
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
 	display: grid;
