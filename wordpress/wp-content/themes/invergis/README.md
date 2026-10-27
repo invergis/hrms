@@ -23,6 +23,21 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.10
+
+Why Us and its illustration close the contact page, under the form rather than
+above it — someone on that page is about to write to us, and nothing should
+push the form down. There is no CTA band there because the form is the ask.
+
+How the section grounds itself is now stated once rather than per page. It was
+a list of selectors that grew by one each time the section landed somewhere
+new; it is now mist by default, with white after a dark, mist, services or
+industries band, where the break already exists. That reproduces the ground
+every one of the eight pages already had, and any page it lands on next gets a
+boundary without a rule being added. The `section--insight-list` and
+`section--archive-list` classes added in 1.6.7 and 1.6.8 existed only for
+those selectors and are gone again.
+
 ### 1.6.9
 
 The Why Us section on the generic archive template is now gated to post type

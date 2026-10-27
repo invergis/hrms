@@ -481,15 +481,19 @@
 
 /* Why choose us ============================================================ */
 
-/* Where Why Us follows another white section — Our Core Values on the About
-   page, the card list on the insights archive — two white sections in a row
-   read as one. The mist ground gives the boundary, and the white reason cards
-   gain definition against it. Sibling selectors keep this correct wherever
-   else these end up next to each other; after a navy band, as on the services
-   and industries archives, white is already the break and nothing applies. */
-.section--values + .section--why,
-.section--insight-list + .section--why,
-.section--archive-list + .section--why { background: var(--iv-mist); }
+/* Why Us runs on eight pages now, and what it needs is a ground that differs
+   from whatever is above it. Stated the way round that needs no list of the
+   pages: mist by default, which is the boundary when the section above is
+   white, and white when the section above is already dark or mist, which is
+   the break in itself. The white reason cards gain definition on mist either
+   way. Sibling selectors, so this stays correct however sections are
+   reordered or switched off in the Customizer. */
+.section--why { background: var(--iv-mist); }
+
+.section--dark + .section--why,
+.section--muted + .section--why,
+.section--services + .section--why,
+.section--industries + .section--why { background: var(--iv-white); }
 
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
