@@ -23,6 +23,15 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.7
+
+The insights archive carries Why Us and its illustration too, between the card
+list and the closing CTA. The list above it is white, so this one takes the
+mist ground rather than running into it — the card list gained a
+`section--insight-list` class for the stylesheet to key off, and the sibling
+rule the About page already used now covers both. The section sits outside the
+`have_posts()` branch, so category term pages and an empty archive keep it.
+
 ### 1.6.6
 
 The services and industries archives carry Why Us too, with its illustration.

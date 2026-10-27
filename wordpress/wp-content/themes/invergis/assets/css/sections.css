@@ -481,11 +481,14 @@
 
 /* Why choose us ============================================================ */
 
-/* On the About page Why Us follows Our Core Values, and two white sections in
-   a row read as one. The mist ground gives the boundary, and the white reason
-   cards gain definition against it. A sibling selector keeps this correct
-   wherever else the two end up next to each other. */
-.section--values + .section--why { background: var(--iv-mist); }
+/* Where Why Us follows another white section — Our Core Values on the About
+   page, the card list on the insights archive — two white sections in a row
+   read as one. The mist ground gives the boundary, and the white reason cards
+   gain definition against it. Sibling selectors keep this correct wherever
+   else these end up next to each other; after a navy band, as on the services
+   and industries archives, white is already the break and nothing applies. */
+.section--values + .section--why,
+.section--insight-list + .section--why { background: var(--iv-mist); }
 
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
