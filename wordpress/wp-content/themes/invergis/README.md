@@ -23,6 +23,23 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.14
+
+Work Culture carries an illustration, beside its heading, on the same row Our
+Core Values uses. A fifth drawing, `assets/images/culture.svg`: three small
+teams, joined inside and only loosely between each other, which is what that
+section says.
+
+It appears only beside a stacked header. Where the section is rendered with its
+"See open positions" link, the header switches to the split layout, spreads
+across the full width and has no slack left to put a drawing in — so the figure
+stays out rather than squeezing it. The Work Culture page asks for the stacked
+one, which is the only place the section is used today.
+
+The row itself is now one declaration shared by both sections rather than two
+copies of it: the `values-head` class added in 1.6.13 is `head-row`. Nothing
+else referenced it.
+
 ### 1.6.13
 
 Our Core Values carries an illustration, beside the heading rather than above

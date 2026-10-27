@@ -108,6 +108,7 @@ function invergis_setting_defaults() {
 		// rather than for white. Swapping in a light image will look wrong.
 		'about_purpose_image'  => INVERGIS_URI . 'assets/images/purpose.svg',
 		'about_values_image'   => INVERGIS_URI . 'assets/images/values.svg',
+		'about_culture_image'  => INVERGIS_URI . 'assets/images/culture.svg',
 
 		// Careers page. The Why Us section runs there too, addressed to the
 		// person reading it rather than to a buyer.

@@ -1949,11 +1949,15 @@ a.cap-card__inner:hover .cap-card__go {
 .purpose__text { margin: 0; color: #B7CADC; font-size: 0.9375rem; line-height: 1.7; }
 
 /* Core values: numbered, because they are a list the team is held to. */
-/* The section header caps at 780px, so on a wide screen there is slack to its
-   right. The drawing goes there instead of above the cards, which would push
-   them down. The header's own bottom margin moves to the row, or it would
-   open a gap inside it. */
-.values-head {
+/* A stacked section header caps at 780px, so on a wide screen there is slack
+   to its right. A drawing goes there instead of above the cards, which would
+   push them down. Our Core Values and Work Culture both do this, so it is one
+   row rather than two copies of it. The header's own bottom margin moves to
+   the row, or it would open a gap inside it.
+
+   Only for a stacked header: a split one spreads its copy against a link
+   across the full width and has no slack to give. */
+.head-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, auto);
 	gap: clamp(24px, 4vw, 64px);
@@ -1961,11 +1965,11 @@ a.cap-card__inner:hover .cap-card__go {
 	margin-bottom: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
 }
 
-.values-head .section-header { margin-bottom: 0; }
+.head-row .section-header { margin-bottom: 0; }
 
-.values-head__media { max-width: 300px; margin: 0; }
+.head-row__media { max-width: 300px; margin: 0; }
 
-.values-head__media img {
+.head-row__media img {
 	display: block;
 	width: 100%;
 	height: auto;
@@ -2035,9 +2039,9 @@ a.cap-card__inner:hover .cap-card__go {
 @media (max-width: 1024px) {
 	.value-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-	/* Stacked, it goes under the heading rather than beside it. */
-	.values-head { grid-template-columns: minmax(0, 1fr); }
-	.values-head__media { max-width: 360px; }
+	/* Stacked, the drawing goes under the heading rather than beside it. */
+	.head-row { grid-template-columns: minmax(0, 1fr); }
+	.head-row__media { max-width: 360px; }
 	.stat-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
