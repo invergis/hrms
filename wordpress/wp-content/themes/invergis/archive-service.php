@@ -66,6 +66,12 @@ get_template_part(
 
 get_template_part( 'template-parts/service/approach' );
 get_template_part( 'template-parts/service/industries' );
+
+// The closing argument, with its illustration, before the ask. It goes after
+// the navy industries strip rather than between the two white sections above
+// it, so the page keeps alternating grounds.
+get_template_part( 'template-parts/home/why' );
+
 get_template_part( 'template-parts/home/cta' );
 
 get_footer();
