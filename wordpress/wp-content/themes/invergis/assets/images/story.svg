@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-hidden="true">
+<defs>
+<linearGradient id="sg" gradientTransform="rotate(145)"><stop offset="0" stop-color="#FBFCFE"/><stop offset=".55" stop-color="#EFF5FC"/><stop offset="1" stop-color="#E3EDF8"/></linearGradient>
+<radialGradient id="sglow"><stop offset="0" stop-color="#4FA3DB" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3DB" stop-opacity="0"/></radialGradient>
+</defs>
+
+<rect width="640" height="480" fill="url(#sg)"/>
+
+<g stroke="#0E65A7" stroke-opacity=".07" stroke-width="1">
+<path d="M80 0V480M160 0V480M240 0V480M320 0V480M400 0V480M480 0V480M560 0V480"/>
+<path d="M0 80H640M0 160H640M0 240H640M0 320H640M0 400H640"/>
+</g>
+
+<circle cx="430" cy="150" r="200" fill="url(#sglow)"/>
+
+<!-- The spine: one line the three layers hang off, which is the point. -->
+<path d="M110 140V350" stroke="#0E65A7" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>
+
+<!-- Three layers, built in order, each a panel with its own weight of line. -->
+<g>
+<path d="M116 140H168" stroke="#0E65A7" stroke-opacity=".35" stroke-width="2"/>
+<rect x="168" y="104" width="400" height="72" rx="12" fill="#FFFFFF" fill-opacity=".86" stroke="#0E65A7" stroke-opacity=".22"/>
+<rect x="192" y="126" width="116" height="9" rx="4.5" fill="#0E65A7"/>
+<rect x="192" y="148" width="296" height="6" rx="3" fill="#0E65A7" fill-opacity=".18"/>
+</g>
+
+<g>
+<path d="M116 245H168" stroke="#0E65A7" stroke-opacity=".35" stroke-width="2"/>
+<rect x="168" y="209" width="400" height="72" rx="12" fill="#FFFFFF" fill-opacity=".86" stroke="#0E65A7" stroke-opacity=".22"/>
+<rect x="192" y="231" width="116" height="9" rx="4.5" fill="#4FA3DB"/>
+<rect x="192" y="253" width="248" height="6" rx="3" fill="#0E65A7" fill-opacity=".18"/>
+</g>
+
+<g>
+<path d="M116 350H168" stroke="#0E65A7" stroke-opacity=".35" stroke-width="2"/>
+<rect x="168" y="314" width="400" height="72" rx="12" fill="#FFFFFF" fill-opacity=".86" stroke="#0E65A7" stroke-opacity=".22"/>
+<rect x="192" y="336" width="116" height="9" rx="4.5" fill="#9FC9E8"/>
+<rect x="192" y="358" width="200" height="6" rx="3" fill="#0E65A7" fill-opacity=".18"/>
+</g>
+
+<!-- The nodes on the spine, newest at the top, solid where the work is now. -->
+<circle cx="110" cy="140" r="11" fill="#FFFFFF"/>
+<circle cx="110" cy="140" r="7" fill="#0E65A7"/>
+<circle cx="110" cy="245" r="11" fill="#FFFFFF"/>
+<circle cx="110" cy="245" r="6" fill="#4FA3DB"/>
+<circle cx="110" cy="350" r="11" fill="#FFFFFF"/>
+<circle cx="110" cy="350" r="6" fill="#9FC9E8"/>
+
+<!-- A measured baseline under it, the same device the record artwork uses. -->
+<path d="M110 424H568" stroke="#0E65A7" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>
+<g fill="#0E65A7" fill-opacity=".45">
+<circle cx="192" cy="424" r="3"/><circle cx="300" cy="424" r="3"/><circle cx="408" cy="424" r="3"/><circle cx="516" cy="424" r="3"/>
+</g>
+</svg>

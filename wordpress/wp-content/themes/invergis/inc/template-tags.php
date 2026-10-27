@@ -101,6 +101,9 @@ function invergis_setting_defaults() {
 		'about_heading'        => __( 'Built around delivery, not slideware', 'invergis' ),
 		'about_values_heading' => __( 'What we are held to', 'invergis' ),
 		'about_culture_heading' => __( 'How we work with each other', 'invergis' ),
+		// A drawing of its own rather than the Why Us one: both sit on the
+		// About page, and the same image twice would read as a mistake.
+		'about_story_image'    => INVERGIS_URI . 'assets/images/story.svg',
 
 		// Careers page. The Why Us section runs there too, addressed to the
 		// person reading it rather than to a buyer.

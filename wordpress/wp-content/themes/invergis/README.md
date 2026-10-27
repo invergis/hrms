@@ -23,6 +23,19 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.11
+
+The About page's story section carries an illustration, under the heading in
+the label column — which held an eyebrow and a heading against three
+paragraphs of narrative, so the slack was already there.
+
+It is a second drawing, `assets/images/story.svg`, not the Why Us one: both
+sections are on the About page and the same image twice would read as a
+mistake. Three layers hanging off one spine, in the same house palette and on
+the same light ground, with the same hairline edge. Replace it under
+**Customize → Invergis Theme → About Page**, or clear the field and the column
+is the heading alone.
+
 ### 1.6.10
 
 Why Us and its illustration close the contact page, under the form rather than

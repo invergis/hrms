@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 $invergis_about = invergis_default_about();
 $invergis_body  = trim( wp_strip_all_tags( get_the_content() ) );
+$invergis_image = (string) invergis_mod( 'about_story_image' );
 ?>
 <section class="section section--story" id="about">
 	<div class="container">
@@ -19,6 +20,12 @@ $invergis_body  = trim( wp_strip_all_tags( get_the_content() ) );
 			<div class="story__label" data-reveal>
 				<p class="section-header__eyebrow"><?php esc_html_e( 'About Us', 'invergis' ); ?></p>
 				<h2 class="story__heading"><?php echo esc_html( invergis_mod( 'about_heading' ) ); ?></h2>
+
+				<?php if ( $invergis_image ) : ?>
+					<figure class="story__media">
+						<img src="<?php echo esc_url( $invergis_image ); ?>" alt="" loading="lazy" decoding="async">
+					</figure>
+				<?php endif; ?>
 			</div>
 
 			<div class="story__body entry-content" data-reveal>
