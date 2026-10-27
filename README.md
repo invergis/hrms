@@ -23,6 +23,23 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.13
+
+Our Core Values carries an illustration, beside the heading rather than above
+the cards. That section header caps at 780px, so on a wide screen the slack to
+its right was already there; putting the drawing above the six cards would have
+pushed them down for nothing. Below 1024px the row stacks and it sits under the
+heading instead. The cards keep their own grid — the drawing takes no cell, and
+the numbering still runs 01–06.
+
+A fourth drawing, `assets/images/values.svg`: six marks on one beam, three a
+side, level on its fulcrum, with a plumb line above it. The shared
+`invergis_section_header()` helper was not touched, so no other section's
+header moved.
+
+The About page now carries three of the four illustrations. They are separate
+Customizer settings, so clearing any one of them leaves that section as it was.
+
 ### 1.6.12
 
 Vision & Mission carries an illustration too, spanning under the two panels
