@@ -23,6 +23,22 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.7.1
+
+Public Sector and Logistics and Hospitality join the industries, bringing the
+list to the eight the panel was designed around. Each is a full record like the
+other six — tagline, overview, five challenges, four solutions, four use cases
+— with its own icon and its own record artwork in the same dark house style.
+
+**On an existing site they do not appear by themselves.** Industries come from
+the `industry` post type once any posts exist, and the theme never creates
+content behind you. Go to **Appearance → Theme Setup** and run the seeder: it
+skips every slug that already has a post, so it adds these two and changes
+nothing else.
+
+The copy is seed copy, written to the sector rather than to your track record.
+Read it before the pages go public, the use cases especially.
+
 ### 1.7.0
 
 Industries is a sector list against an illustration, on the home page and the
