@@ -23,6 +23,18 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.16
+
+The home page's approach timeline carries the illustration too, beside its
+heading on the shared row. It reuses the drawing from 1.6.15 — it is the same
+five phases either way — but reads its own setting, **Customize → Invergis
+Theme → Homepage Sections → Approach illustration**, so an editor changes each
+section's image where that section's settings are. Clearing one leaves the
+other alone.
+
+Six drawings across seven settings now, the two approach sections being the
+one deliberate pair.
+
 ### 1.6.15
 
 Our Approach carries an illustration, beside its heading on the shared row. A
