@@ -26,20 +26,30 @@ if ( ! $invergis_steps ) {
 // Asked for here rather than by the page template: an Elementor widget can
 // drop this section on any page, and the index should track there too.
 wp_enqueue_script( 'invergis-approach' );
+
+$invergis_image = (string) invergis_mod( 'about_approach_image' );
 ?>
 <section class="section section--our-approach" id="our-approach">
 	<div class="container">
-		<?php
-		invergis_section_header(
-			array(
-				// The eyebrow names the topic; the heading is the administrator's
-				// to change and already defaults to "Our Approach".
-				'eyebrow' => __( 'How We Work', 'invergis' ),
-				'heading' => invergis_mod( 'approach_heading' ),
-				'text'    => __( 'Five phases, run in this order on every engagement. Each one ends with something you can hold us to rather than a stage gate we mark ourselves against.', 'invergis' ),
-			)
-		);
-		?>
+		<div class="head-row">
+			<?php
+			invergis_section_header(
+				array(
+					// The eyebrow names the topic; the heading is the administrator's
+					// to change and already defaults to "Our Approach".
+					'eyebrow' => __( 'How We Work', 'invergis' ),
+					'heading' => invergis_mod( 'approach_heading' ),
+					'text'    => __( 'Five phases, run in this order on every engagement. Each one ends with something you can hold us to rather than a stage gate we mark ourselves against.', 'invergis' ),
+				)
+			);
+			?>
+
+			<?php if ( $invergis_image ) : ?>
+				<figure class="head-row__media" data-reveal>
+					<img src="<?php echo esc_url( $invergis_image ); ?>" alt="" loading="lazy" decoding="async">
+				</figure>
+			<?php endif; ?>
+		</div>
 
 		<div class="approach-detail" data-approach-detail>
 			<?php // Decorative: every entry repeats a heading that follows it. ?>

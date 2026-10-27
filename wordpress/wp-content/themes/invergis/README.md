@@ -23,6 +23,20 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.15
+
+Our Approach carries an illustration, beside its heading on the shared row. A
+sixth drawing, `assets/images/approach.svg`: one track, five gates, each
+carrying the thing you leave the phase holding. The gate count and the baseline
+dots are tied to the five phases that ship, and the test asserts they stay in
+step.
+
+Two sections are titled "Our Approach". This is the detailed five-phase one on
+the Our Approach page (`template-parts/about/approach`), which the Elementor
+widget of the same name also renders, so it gains the illustration too. The
+compact timeline on the home page (`template-parts/home/approach`) is a
+different section and is untouched.
+
 ### 1.6.14
 
 Work Culture carries an illustration, beside its heading, on the same row Our
