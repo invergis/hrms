@@ -13,18 +13,29 @@ $invergis_values = invergis_default_values();
 if ( ! $invergis_values ) {
 	return;
 }
+
+$invergis_image = (string) invergis_mod( 'about_values_image' );
 ?>
 <section class="section section--values" id="values">
 	<div class="container">
-		<?php
-		invergis_section_header(
-			array(
-				'eyebrow' => __( 'Our Core Values', 'invergis' ),
-				'heading' => invergis_mod( 'about_values_heading' ),
-				'text'    => __( 'Six commitments that decide how an engagement is run when the schedule is under pressure — which is the only time they count.', 'invergis' ),
-			)
-		);
-		?>
+		<?php // The header caps at 780px, so the drawing goes in the slack beside it. ?>
+		<div class="values-head">
+			<?php
+			invergis_section_header(
+				array(
+					'eyebrow' => __( 'Our Core Values', 'invergis' ),
+					'heading' => invergis_mod( 'about_values_heading' ),
+					'text'    => __( 'Six commitments that decide how an engagement is run when the schedule is under pressure — which is the only time they count.', 'invergis' ),
+				)
+			);
+			?>
+
+			<?php if ( $invergis_image ) : ?>
+				<figure class="values-head__media" data-reveal>
+					<img src="<?php echo esc_url( $invergis_image ); ?>" alt="" loading="lazy" decoding="async">
+				</figure>
+			<?php endif; ?>
+		</div>
 
 		<ol class="value-list">
 			<?php foreach ( $invergis_values as $invergis_index => $invergis_value ) : ?>
