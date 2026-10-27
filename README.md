@@ -23,6 +23,20 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.7.2
+
+The Public Sector and Logistics and Hospitality copy is rewritten so none of it
+claims work that has not been done. The use cases sit under a heading reading
+"Representative engagements", where a finished outcome — "Case management
+moved off an unsupported platform" — reads as a past client engagement. They
+are now the shape of the work instead: "Moving case management off an
+unsupported platform without a service break". Taglines, excerpts, overviews
+and solutions were rewritten in the same pass.
+
+The other six industries are the client's own copy and are untouched. They are
+still phrased as completed outcomes, so the eight read slightly differently
+until those are reviewed too.
+
 ### 1.7.1
 
 Public Sector and Logistics and Hospitality join the industries, bringing the
