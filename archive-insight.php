@@ -23,7 +23,7 @@ invergis_page_hero(
 );
 ?>
 
-<section class="section">
+<section class="section section--insight-list">
 	<div class="container">
 		<?php if ( have_posts() ) : ?>
 			<div class="card-grid card-grid--insights">
@@ -43,6 +43,11 @@ invergis_page_hero(
 </section>
 
 <?php
+// The closing argument, with its illustration, before the ask — as on the
+// services and industries archives. It takes the mist ground here because the
+// list above it is white; see .section--insight-list + .section--why.
+get_template_part( 'template-parts/home/why' );
+
 get_template_part( 'template-parts/home/cta' );
 
 get_footer();
