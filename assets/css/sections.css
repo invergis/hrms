@@ -1840,6 +1840,23 @@ a.cap-card__inner:hover .cap-card__go {
 	letter-spacing: -0.03em;
 }
 
+/* Under the heading in the label column, which is otherwise mostly slack.
+   Capped so it does not grow past the column on a wide screen, and carrying
+   the same hairline the Why Us illustration does, for the same reason: the
+   drawing is pale enough that its corner would fade into the section. */
+.story__media {
+	max-width: 320px;
+	margin: clamp(24px, 3vw, 36px) 0 0;
+}
+
+.story__media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--iv-border);
+	border-radius: var(--iv-radius-lg);
+}
+
 .story__body { font-size: var(--iv-fs-lead); }
 
 .story__body .story__lead {
@@ -1985,6 +2002,10 @@ a.cap-card__inner:hover .cap-card__go {
 
 @media (max-width: 900px) {
 	.story { grid-template-columns: 1fr; }
+
+	/* Stacked, the drawing sits between the heading and the narrative, where
+	   it would otherwise be a 320px block in a full-width column. */
+	.story__media { max-width: 420px; }
 
 	.purpose { grid-template-columns: 1fr; }
 

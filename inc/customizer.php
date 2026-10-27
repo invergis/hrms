@@ -581,6 +581,7 @@ function invergis_customize_register( $wp_customize ) {
 		'about_heading'         => array( 'label' => __( '"About Us" heading', 'invergis' ) ),
 		'about_values_heading'  => array( 'label' => __( '"Our Core Values" heading', 'invergis' ) ),
 		'about_culture_heading' => array( 'label' => __( '"Work Culture" heading', 'invergis' ) ),
+		'about_story_image'     => array( 'label' => __( '"About Us" illustration', 'invergis' ), 'type' => 'image', 'sanitize' => 'esc_url_raw', 'description' => __( 'Sits under the heading, beside the narrative. The theme ships one; replace it with your own, or clear it and the column is the heading alone.', 'invergis' ) ),
 	);
 
 	foreach ( $about_fields as $id => $field ) {
