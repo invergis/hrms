@@ -539,6 +539,7 @@ function invergis_customize_register( $wp_customize ) {
 		'capabilities_heading' => array( 'label' => __( 'Capabilities heading', 'invergis' )  ),
 		'industries_heading' => array( 'label' => __( 'Industries heading', 'invergis' )  ),
 		'approach_heading'  => array( 'label' => __( 'Approach heading', 'invergis' )  ),
+		'approach_image'    => array( 'label' => __( 'Approach illustration', 'invergis' ), 'type' => 'image', 'sanitize' => 'esc_url_raw', 'description' => __( 'Sits beside the heading of the timeline on the home page. The theme ships one; clear the field and the heading has the row to itself. The Our Approach page has its own setting under About Page.', 'invergis' ) ),
 		'insights_heading'  => array( 'label' => __( 'Insights heading', 'invergis' )  ),
 		'cta_heading'       => array( 'label' => __( 'Closing CTA heading', 'invergis' )  ),
 		'cta_text'          => array( 'label' => __( 'Closing CTA text', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field'  )

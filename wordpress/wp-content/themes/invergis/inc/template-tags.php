@@ -96,6 +96,7 @@ function invergis_setting_defaults() {
 		'capabilities_heading' => __( "Technology Built for What's Next", 'invergis' ),
 		'industries_heading'   => __( 'Technology Solutions Built for Your Industry', 'invergis' ),
 		'approach_heading'     => __( 'Our Approach', 'invergis' ),
+		'approach_image'       => INVERGIS_URI . 'assets/images/approach.svg',
 
 		// About page.
 		'about_heading'        => __( 'Built around delivery, not slideware', 'invergis' ),
