@@ -23,6 +23,29 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.7.0
+
+Industries is a sector list against an illustration, on the home page and the
+industries archive, replacing the navy card grid on both.
+
+The list is the navigation: one row per sector, icon, name and a mark at the
+end, in a white panel on a pale blue ground, with the illustration filling the
+right half and bleeding off the edge. A row lights up solid blue on hover and
+on keyboard focus — nothing is marked as *selected*, because nothing here is
+selected; every row is a way out. White on the lit row measures 6.11:1, and a
+resting label 17.74:1.
+
+Three settings under **Homepage Sections**: the display word, the heading line
+beside it, and the illustration (a seventh drawing, `industries.svg`, which
+fades out towards the left so it meets the list without a seam). Clear the
+illustration and the list takes the full width.
+
+Both pages render one template part, the archive passing `head => false`
+because its hero already carries the title. The **About page renders the same
+part**, so it changes with them. The strip on service pages is a different part
+and keeps its navy treatment, as do the related-industry strips and the
+Elementor industries widget.
+
 ### 1.6.16
 
 The home page's approach timeline carries the illustration too, beside its

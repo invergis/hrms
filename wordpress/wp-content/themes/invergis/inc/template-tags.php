@@ -94,7 +94,10 @@ function invergis_setting_defaults() {
 		// Shipped with the theme; replace it in the Customizer with your own.
 		'why_image'            => INVERGIS_URI . 'assets/images/why.svg',
 		'capabilities_heading' => __( "Technology Built for What's Next", 'invergis' ),
+		// The display word on the split panel, set against the heading beside it.
+		'industries_display'   => __( 'Industries', 'invergis' ),
 		'industries_heading'   => __( 'Technology Solutions Built for Your Industry', 'invergis' ),
+		'industries_image'     => INVERGIS_URI . 'assets/images/industries.svg',
 		'approach_heading'     => __( 'Our Approach', 'invergis' ),
 		'approach_image'       => INVERGIS_URI . 'assets/images/approach.svg',
 

@@ -493,7 +493,8 @@
 .section--dark + .section--why,
 .section--muted + .section--why,
 .section--services + .section--why,
-.section--industries + .section--why { background: var(--iv-white); }
+.section--industries + .section--why,
+.section--industry-split + .section--why { background: var(--iv-white); }
 
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
@@ -620,6 +621,154 @@
 	.why-layout { grid-template-columns: minmax(0, 1fr); }
 	.why-layout__text { max-width: 62ch; }
 	.why-layout__media { max-width: 480px; }
+}
+
+/* Industries: the sector list against an illustration ====================== */
+
+/* The copy sits in the container; the drawing breaks out of it and bleeds off
+   the right edge, which is where the width comes from. Overflow is clipped so
+   the bleed never adds a scrollbar. */
+.section--industry-split {
+	position: relative;
+	overflow: hidden;
+	background: linear-gradient(118deg, #F8FBFE 0%, #EDF4FC 52%, #E4EEF9 100%);
+}
+
+.industry-split { position: relative; z-index: 1; }
+
+/* Half the section is the drawing's, so the copy has to stop short of it.
+   The container is 1320px inside a gutter, and the drawing takes 50% of the
+   viewport from the right, so at the narrowest width this rule still applies
+   to — 1201px — the list ends 56px clear of it. */
+.industry-split__copy { max-width: 520px; }
+
+.industry-split__head {
+	display: grid;
+	grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+	gap: clamp(20px, 3vw, 44px);
+	align-items: start;
+	margin-bottom: clamp(28px, 3vw, 44px);
+}
+
+.industry-split__title {
+	margin: 0;
+	color: var(--iv-navy-raised);
+	font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+
+.industry-split__intro { padding-top: 6px; }
+
+.industry-split__lead {
+	margin: 0 0 8px;
+	color: var(--iv-ink);
+	font-size: var(--iv-fs-lead);
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.industry-split__text { margin: 0; color: var(--iv-muted); line-height: 1.6; }
+
+/* One white panel, hairlines between the rows. */
+.industry-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	background: var(--iv-white);
+	border: 1px solid var(--iv-border);
+	border-radius: 12px;
+	box-shadow: 0 18px 40px -28px rgba(11, 34, 57, .4);
+}
+
+.industry-list__item + .industry-list__item { border-top: 1px solid var(--iv-border); }
+
+.industry-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: clamp(14px, 1.6vw, 22px);
+	padding: clamp(14px, 1.4vw, 18px) clamp(16px, 1.8vw, 24px);
+	color: var(--iv-ink);
+	font-size: 1.0625rem;
+	font-weight: 600;
+	text-decoration: none;
+	border-radius: 12px;
+	transition: background var(--iv-base) var(--iv-ease), color var(--iv-base) var(--iv-ease);
+}
+
+.industry-row__icon { display: inline-grid; place-items: center; color: var(--iv-primary); }
+
+/* The mark at the end is a chevron at rest and a filled disc once the row is
+   the one being used — the same affordance, stated louder. */
+.industry-row__go {
+	display: inline-grid;
+	place-items: center;
+	width: 34px; height: 34px;
+	border-radius: 50%;
+	color: var(--iv-primary);
+	transition: background var(--iv-base) var(--iv-ease), color var(--iv-base) var(--iv-ease), transform var(--iv-base) var(--iv-ease);
+}
+
+/* Nothing here is selected, so nothing is marked as selected: a row lights up
+   when it is hovered or focused, which is when it is about to be used. */
+.industry-row:hover,
+.industry-row:focus-visible {
+	background: var(--iv-primary);
+	color: var(--iv-white);
+	outline: none;
+}
+
+.industry-row:focus-visible { box-shadow: 0 0 0 3px rgba(14, 101, 167, .35); }
+
+.industry-row:hover .industry-row__icon,
+.industry-row:focus-visible .industry-row__icon { color: var(--iv-white); }
+
+.industry-row:hover .industry-row__go,
+.industry-row:focus-visible .industry-row__go {
+	background: var(--iv-white);
+	color: var(--iv-primary);
+	transform: translateX(2px);
+}
+
+.industry-split__more { margin: clamp(20px, 2.4vw, 28px) 0 0; }
+
+.industry-split__media {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: 50%;
+	pointer-events: none;
+}
+
+.industry-split__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 1200px) {
+	.industry-split__copy { max-width: 440px; }
+	.industry-split__media { width: 46%; }
+}
+
+/* Below this the list and the drawing cannot both have a usable width, so
+   they stop competing for one row. */
+@media (max-width: 1100px) {
+	/* No room beside the list any more, so the drawing goes under it at a
+	   height that keeps the skyline readable rather than a thin strip. */
+	.industry-split__copy { max-width: none; }
+
+	.industry-split__media {
+		position: relative;
+		inset: auto;
+		width: auto;
+		height: clamp(220px, 34vw, 320px);
+		margin-top: clamp(32px, 4vw, 48px);
+	}
+}
+
+@media (max-width: 680px) {
+	.industry-split__head { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+	.industry-split__intro { padding-top: 0; }
+	.industry-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+	.industry-row__go { display: none; }
 }
 
 /* Capability cards (dark) ================================================== */
