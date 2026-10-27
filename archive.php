@@ -19,7 +19,7 @@ invergis_page_hero(
 );
 ?>
 
-<section class="section section--archive-list">
+<section class="section">
 	<div class="container">
 		<?php if ( have_posts() ) : ?>
 			<div class="card-grid card-grid--insights">
@@ -48,8 +48,8 @@ invergis_page_hero(
 <?php
 /*
  * The closing argument, with its illustration, before the ask — as on the
- * services, industries and insights archives. Mist ground, because the list
- * above is white; see .section--archive-list.
+ * services, industries and insights archives. It grounds itself against the
+ * white list above it; see .section--why.
  *
  * Only on the post type archives this template serves, which is where someone
  * is reading our own work: the case studies and whitepapers indexes. The

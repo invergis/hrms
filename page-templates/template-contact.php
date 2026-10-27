@@ -108,6 +108,13 @@ while ( have_posts() ) :
 	</section>
 
 	<?php
+	/*
+	 * Reassurance under the form rather than above it: someone on this page is
+	 * about to write to us, and nothing should push the form down. There is no
+	 * CTA band here because the form is the ask, so this closes the page.
+	 */
+	get_template_part( 'template-parts/home/why' );
+
 endwhile;
 
 get_footer();
