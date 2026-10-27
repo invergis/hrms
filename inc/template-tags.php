@@ -104,6 +104,9 @@ function invergis_setting_defaults() {
 		// A drawing of its own rather than the Why Us one: both sit on the
 		// About page, and the same image twice would read as a mistake.
 		'about_story_image'    => INVERGIS_URI . 'assets/images/story.svg',
+		// Vision and Mission is a dark section, so this one is drawn for navy
+		// rather than for white. Swapping in a light image will look wrong.
+		'about_purpose_image'  => INVERGIS_URI . 'assets/images/purpose.svg',
 
 		// Careers page. The Why Us section runs there too, addressed to the
 		// person reading it rather than to a buyer.

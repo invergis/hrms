@@ -23,6 +23,24 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.12
+
+Vision & Mission carries an illustration too, spanning under the two panels
+rather than sitting inside either — they are a pair, and so is what it draws:
+one arch, two piers, the keystone at the top.
+
+That section is dark, so this is a third drawing made for navy:
+`assets/images/purpose.svg`, light line work on a transparent background. It
+sits straight on the section with no panel behind it. A raised-navy panel was
+tried and measured at 1.03:1 against the section ground — invisible as a
+surface, so it only boxed the drawing in; the line work itself reads between
+2.7:1 and 15.7:1 there. The two light illustrations keep their hairline, which
+is the opposite case: pale panels on white.
+
+Replace it under **Customize → Invergis Theme → About Page**. A replacement
+wants a transparent or dark image; a white one will sit on the navy as a bright
+block.
+
 ### 1.6.11
 
 The About page's story section carries an illustration, under the heading in
