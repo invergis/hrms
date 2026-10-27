@@ -532,7 +532,15 @@
 }
 
 .why-layout__media { margin: clamp(28px, 3vw, 44px) 0 0; }
-.why-layout__media img { display: block; width: 100%; height: auto; border-radius: var(--iv-radius-lg); }
+/* The illustration is pale enough that its top corner would otherwise fade
+   into the page; the same hairline the theme's other panels carry defines it. */
+.why-layout__media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--iv-border);
+	border-radius: var(--iv-radius-lg);
+}
 
 /* One colour per reason, as the reference has. Each is stated as the ink —
    the value the number is set in — and the two fills are mixed down from it,
