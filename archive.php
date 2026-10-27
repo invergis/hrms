@@ -46,11 +46,19 @@ invergis_page_hero(
 </section>
 
 <?php
-// The closing argument, with its illustration, before the ask — as on the
-// services, industries and insights archives. This template serves the case
-// studies and whitepapers archives and the blog's own, so all of them get it.
-// Mist ground, because the list above is white; see .section--archive-list.
-get_template_part( 'template-parts/home/why' );
+/*
+ * The closing argument, with its illustration, before the ask — as on the
+ * services, industries and insights archives. Mist ground, because the list
+ * above is white; see .section--archive-list.
+ *
+ * Only on the post type archives this template serves, which is where someone
+ * is reading our own work: the case studies and whitepapers indexes. The
+ * blog's category, tag, date and author archives stay plain — a sales argument
+ * under a list of posts from March is filler.
+ */
+if ( is_post_type_archive() ) {
+	get_template_part( 'template-parts/home/why' );
+}
 
 get_template_part( 'template-parts/home/cta' );
 
