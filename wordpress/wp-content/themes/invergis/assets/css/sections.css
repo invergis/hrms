@@ -488,7 +488,8 @@
    else these end up next to each other; after a navy band, as on the services
    and industries archives, white is already the break and nothing applies. */
 .section--values + .section--why,
-.section--insight-list + .section--why { background: var(--iv-mist); }
+.section--insight-list + .section--why,
+.section--archive-list + .section--why { background: var(--iv-mist); }
 
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
