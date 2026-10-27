@@ -23,6 +23,15 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.3
+
+The Why Us illustration is drawn on a light ground instead of navy: the same
+composition — rising bars, a trend line with checkpoints, a hub and its nodes —
+recoloured onto a pale blue-white gradient with the line work in the theme's
+blue. It now reads as a panel on the page rather than a dark block beside light
+copy. A hairline border in the theme's border colour defines its edge, which the
+pale corner would otherwise lose against the white section.
+
 ### 1.6.2
 
 The left column of Why Us ships with an illustration: `assets/images/why.svg`,
