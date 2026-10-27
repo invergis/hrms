@@ -91,7 +91,21 @@ while ( have_posts() ) :
 	</section>
 
 	<?php
-	get_template_part( 'template-parts/home/why' );
+	// The same section the homepage runs, argued for the person reading this
+	// page: a candidate is not buying an engagement model. Heading and
+	// paragraph are the editor's under Customize -> Careers Page; the reasons
+	// are a filter, because they are the pitch rather than a setting.
+	get_template_part(
+		'template-parts/home/why',
+		null,
+		array(
+			'eyebrow' => __( 'Why Join Us', 'invergis' ),
+			'heading' => invergis_mod( 'careers_why_heading' ),
+			'text'    => invergis_mod( 'careers_why_text' ),
+			'reasons' => invergis_default_candidate_reasons(),
+		)
+	);
+
 	get_template_part( 'template-parts/home/cta' );
 
 endwhile;
