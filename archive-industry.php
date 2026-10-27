@@ -55,6 +55,10 @@ get_template_part(
 </section>
 
 <?php
+// The closing argument, with its illustration, between the navy cards and the
+// ask — the same place the services archive and the careers page put it.
+get_template_part( 'template-parts/home/why' );
+
 get_template_part( 'template-parts/home/cta' );
 
 get_footer();

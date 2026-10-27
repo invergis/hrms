@@ -23,6 +23,15 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.6.6
+
+The services and industries archives carry Why Us too, with its illustration.
+On both it sits directly after the navy card band and before the closing CTA:
+the closing argument where a visitor who has just read ten practices or six
+sectors asks it, and the one place on either page where a white section follows
+a navy one rather than another white one. Both use the client copy from the
+Customizer, as the homepage and About page do.
+
 ### 1.6.5
 
 The Why Us section on the careers page is addressed to candidates rather than
