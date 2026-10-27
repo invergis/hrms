@@ -510,6 +510,58 @@ function invergis_default_industries() {
 				__( 'Billing platform integration simplified behind a stable API layer', 'invergis' ),
 			),
 		),
+		'public-sector' => array(
+			'title'      => __( 'Public Sector', 'invergis' ),
+			'icon'       => 'public-sector',
+			'tagline'    => __( 'Services people can actually use, inside procurement reality.', 'invergis' ),
+			'excerpt'    => __( 'Legacy replacement, data sharing and digital services for government bodies and public institutions — delivered against procurement rules, accessibility duties and public scrutiny.', 'invergis' ),
+			'overview'   => __( 'Public bodies carry systems older than the policies they now have to deliver, and every change is made in public. We work to that: scope shaped so it can be procured and governed, accessibility treated as a requirement rather than a late audit, and delivery broken into increments that each stand on their own if priorities move. What you are left with is documented, owned by your team, and defensible at review.', 'invergis' ),
+			'challenges' => array(
+				__( 'Systems of record on platforms that are out of support', 'invergis' ),
+				__( 'Procurement cycles longer than the technology they are buying', 'invergis' ),
+				__( 'Accessibility and inclusion as a legal duty, not an aspiration', 'invergis' ),
+				__( 'Citizen data split across departments that cannot share it', 'invergis' ),
+				__( 'Delivery and spend examined in public, after the fact', 'invergis' ),
+			),
+			'solutions'  => array(
+				array( 'title' => __( 'Legacy replacement in stages', 'invergis' ), 'text' => __( 'Old systems retired behind stable interfaces, so a stalled year does not strand you mid-migration.', 'invergis' ) ),
+				array( 'title' => __( 'Accessible service design', 'invergis' ), 'text' => __( 'WCAG AA built in and tested with assistive technology, not retrofitted before launch.', 'invergis' ) ),
+				array( 'title' => __( 'Data sharing with governance', 'invergis' ), 'text' => __( 'Interoperability between departments with consent, lineage and retention made explicit.', 'invergis' ) ),
+				array( 'title' => __( 'Delivery you can evidence', 'invergis' ), 'text' => __( 'Open documentation, handover to in-house teams, and a record that stands up at review.', 'invergis' ) ),
+			),
+			'use_cases'  => array(
+				__( 'Paper-based application process replaced with an accessible online service', 'invergis' ),
+				__( 'Case management moved off an unsupported platform without a service break', 'invergis' ),
+				__( 'Departmental data joined into one view under a documented sharing agreement', 'invergis' ),
+				__( 'Legacy integration layer replaced with governed, documented APIs', 'invergis' ),
+			),
+		),
+		'logistics-hospitality' => array(
+			'title'      => __( 'Logistics and Hospitality', 'invergis' ),
+			'icon'       => 'logistics',
+			'tagline'    => __( 'Move goods and guests with systems that hold at peak.', 'invergis' ),
+			'excerpt'    => __( 'Visibility, scheduling and guest experience platforms for transport, warehousing, travel and hospitality operators — built for the week the volume triples.', 'invergis' ),
+			'overview'   => __( 'Both of these businesses are judged on the worst day, not the average one: the peak week, the disrupted route, the full property. We build for that day — capacity that scales with demand rather than with provisioning tickets, visibility that survives a carrier or channel going quiet, and integrations with the transport, warehouse and property systems you already run rather than a proposal to replace them.', 'invergis' ),
+			'challenges' => array(
+				__( 'Demand peaks that are many times the baseline, on known dates', 'invergis' ),
+				__( 'No single view across carriers, warehouses, channels or properties', 'invergis' ),
+				__( 'Scheduling and allocation still done by hand, by a few people', 'invergis' ),
+				__( 'Thin margin per shipment or per room, so cost per transaction decides', 'invergis' ),
+				__( 'TMS, WMS and property systems that were never meant to interoperate', 'invergis' ),
+			),
+			'solutions'  => array(
+				array( 'title' => __( 'Operations visibility', 'invergis' ), 'text' => __( 'One view across movements, stock and bookings, assembled from the systems already in place.', 'invergis' ) ),
+				array( 'title' => __( 'Capacity that follows demand', 'invergis' ), 'text' => __( 'Architecture sized and tested for the peak week, not the quarterly average.', 'invergis' ) ),
+				array( 'title' => __( 'Scheduling and allocation', 'invergis' ), 'text' => __( 'Decision support for routing, labour and inventory, with the override always available.', 'invergis' ) ),
+				array( 'title' => __( 'Guest and customer experience', 'invergis' ), 'text' => __( 'Booking, self-service and messaging joined up across the channels people actually use.', 'invergis' ) ),
+			),
+			'use_cases'  => array(
+				__( 'Shipment tracking unified across carriers into a single customer-facing view', 'invergis' ),
+				__( 'Peak-season platform load tested and re-architected ahead of the season', 'invergis' ),
+				__( 'Manual route and labour scheduling replaced with assisted allocation', 'invergis' ),
+				__( 'Property, booking and loyalty systems integrated behind one guest profile', 'invergis' ),
+			),
+		),
 	);
 }
 

@@ -69,6 +69,8 @@ function invergis_icon_paths() {
 		'communications' => '<path d="M12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M7.8 6.3a6 6 0 0 0 0 8.4M16.2 6.3a6 6 0 0 1 0 8.4"/><path d="M5 3.5a9.5 9.5 0 0 0 0 14M19 3.5a9.5 9.5 0 0 1 0 14"/><path d="M12 12.5V21"/>',
 		'manufacturing'  => '<path d="M3 20h18"/><path d="M4 20V10l5 3.5V10l5 3.5V10l5 3.5V20"/><path d="M4 10 5 4h2l1 6"/>',
 		'professional'   => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12h18"/>',
+		'public-sector'  => '<path d="M12 3 21 8H3z"/><path d="M5 11v7M9.3 11v7M14.7 11v7M19 11v7"/><path d="M3.5 18h17"/><path d="M2.5 21h19"/>',
+		'logistics'      => '<rect x="2" y="6.5" width="11.5" height="9" rx="1.5"/><path d="M13.5 9.5h3.6l3.4 3.4v2.6h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M9 18h6.5M2 15.5v2.5h2"/>',
 
 		// Differentiators.
 		'expertise'      => '<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.2l5.9-.8z"/>',
@@ -203,7 +205,8 @@ function invergis_selectable_icons() {
 		'transform', 'cloud', 'data', 'ai', 'experience', 'product', 'erp', 'managed',
 		'consulting', 'staffing', 'automation', 'security', 'finance', 'technology',
 		'healthcare', 'insurance', 'retail', 'communications', 'manufacturing',
-		'professional', 'expertise', 'business', 'flexible', 'innovation', 'scalable',
+		'professional', 'public-sector', 'logistics',
+		'expertise', 'business', 'flexible', 'innovation', 'scalable',
 		'partnership', 'default',
 	);
 
