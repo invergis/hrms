@@ -19,7 +19,7 @@ $invergis_image = (string) invergis_mod( 'about_values_image' );
 <section class="section section--values" id="values">
 	<div class="container">
 		<?php // The header caps at 780px, so the drawing goes in the slack beside it. ?>
-		<div class="values-head">
+		<div class="head-row">
 			<?php
 			invergis_section_header(
 				array(
@@ -31,7 +31,7 @@ $invergis_image = (string) invergis_mod( 'about_values_image' );
 			?>
 
 			<?php if ( $invergis_image ) : ?>
-				<figure class="values-head__media" data-reveal>
+				<figure class="head-row__media" data-reveal>
 					<img src="<?php echo esc_url( $invergis_image ); ?>" alt="" loading="lazy" decoding="async">
 				</figure>
 			<?php endif; ?>
