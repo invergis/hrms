@@ -27,35 +27,13 @@ get_template_part(
 ?>
 
 <?php
-/*
- * The same class the homepage block uses, so the archive's cards get the same
- * navy treatment rather than a second copy of it — the grid overlay with it,
- * so the band has the depth the homepage one does.
- */
+// The same split panel the homepage uses, without its heading row: the hero a
+// few hundred pixels above already carries the title and the introduction.
+get_template_part( 'template-parts/home/industries', null, array( 'head' => false ) );
 ?>
-<section class="section section--industries">
-	<div class="section__grid" aria-hidden="true"></div>
-
-	<div class="container">
-		<div class="card-grid card-grid--industries">
-			<?php
-			foreach ( invergis_get_industries() as $invergis_index => $invergis_industry ) {
-				get_template_part(
-					'template-parts/cards/industry',
-					null,
-					array(
-						'industry' => $invergis_industry,
-						'index'    => $invergis_index,
-					)
-				);
-			}
-			?>
-		</div>
-	</div>
-</section>
 
 <?php
-// The closing argument, with its illustration, between the navy cards and the
+// The closing argument, with its illustration, between the sector list and the
 // ask — the same place the services archive and the careers page put it.
 get_template_part( 'template-parts/home/why' );
 
