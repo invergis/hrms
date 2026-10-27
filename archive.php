@@ -19,7 +19,7 @@ invergis_page_hero(
 );
 ?>
 
-<section class="section">
+<section class="section section--archive-list">
 	<div class="container">
 		<?php if ( have_posts() ) : ?>
 			<div class="card-grid card-grid--insights">
@@ -46,6 +46,12 @@ invergis_page_hero(
 </section>
 
 <?php
+// The closing argument, with its illustration, before the ask — as on the
+// services, industries and insights archives. This template serves the case
+// studies and whitepapers archives and the blog's own, so all of them get it.
+// Mist ground, because the list above is white; see .section--archive-list.
+get_template_part( 'template-parts/home/why' );
+
 get_template_part( 'template-parts/home/cta' );
 
 get_footer();
