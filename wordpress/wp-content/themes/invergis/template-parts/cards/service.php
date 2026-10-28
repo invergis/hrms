@@ -20,7 +20,7 @@ get_template_part(
 		'record'  => $args['service'],
 		'type'    => 'service',
 		'index'   => isset( $args['index'] ) ? (int) $args['index'] : 0,
-		'stagger' => 4,
-		'variant' => isset( $args['variant'] ) ? $args['variant'] : 'media',
+		'stagger' => 3,
+		'variant' => isset( $args['variant'] ) ? $args['variant'] : 'overlay',
 	)
 );

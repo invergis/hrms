@@ -47,7 +47,6 @@ function invergis_capability_content() {
 		'erp-crm',
 		'managed-it-services',
 		'it-consulting',
-		'it-staff-augmentation',
 	);
 
 	foreach ( $services as $slug ) {
@@ -1654,127 +1653,6 @@ function invergis_capabilities_it_consulting() {
 	);
 }
 
-/**
- * IT Staff Augmentation.
- *
- * @return array<string,array<string,mixed>>
- */
-function invergis_capabilities_it_staff_augmentation() {
-	return array(
-		'Contract Staffing' => array(
-			'summary'  => __( 'Engineers for a defined period, productive in their first week.', 'invergis' ),
-			'overview' => __( 'Contract staffing works when the people can actually do the work and when onboarding is treated as part of the engagement rather than as your problem. We screen technically rather than on keywords, and we prepare people before day one so the first sprint is not spent orienting.', 'invergis' ),
-			'includes' => array(
-				__( 'Technical screening by engineers who do the work themselves', 'invergis' ),
-				__( 'Shortlists within days, not weeks', 'invergis' ),
-				__( 'Onboarding support so the first week is productive', 'invergis' ),
-				__( 'Replacement cover if a placement is not working', 'invergis' ),
-				__( 'Compliance, contracts and payroll handled', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'Capacity added without a permanent headcount decision', 'invergis' ),
-				__( 'Contribution inside the first sprint', 'invergis' ),
-				__( 'One commercial relationship rather than several', 'invergis' ),
-			),
-		),
-		'Contract-to-Hire' => array(
-			'summary'  => __( 'Work together first, decide about permanent after.', 'invergis' ),
-			'overview' => __( 'Interviews are a poor predictor of how someone works over months. Contract-to-hire replaces the guess with evidence on both sides: they see the codebase and the team, you see the work, and conversion happens on known terms if both want it.', 'invergis' ),
-			'includes' => array(
-				__( 'Candidates screened for permanent suitability, not just the contract', 'invergis' ),
-				__( 'Conversion terms agreed up front, with no surprise fee', 'invergis' ),
-				__( 'A trial period long enough to be meaningful', 'invergis' ),
-				__( 'Structured feedback during the contract, not only at the end', 'invergis' ),
-				__( 'Employment transfer handled when you convert', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'A hiring decision based on months of evidence', 'invergis' ),
-				__( 'Lower risk of a costly mis-hire', 'invergis' ),
-				__( 'Someone already productive on the day they convert', 'invergis' ),
-			),
-		),
-		'Direct Placement' => array(
-			'summary'  => __( 'Permanent hiring, screened by people who can assess the work.', 'invergis' ),
-			'overview' => __( 'Technical recruitment fails when the screening is keyword matching. Our screening is done by engineers, so a shortlist is short and everyone on it can do the job. We aim to send fewer candidates, not more.', 'invergis' ),
-			'includes' => array(
-				__( 'A role defined against the work, not against a wish list', 'invergis' ),
-				__( 'Sourcing beyond the people actively applying', 'invergis' ),
-				__( 'Technical assessment by practising engineers', 'invergis' ),
-				__( 'Support through offer, negotiation and notice period', 'invergis' ),
-				__( 'A replacement guarantee if it does not work out', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'A shortlist where every name is viable', 'invergis' ),
-				__( 'Less of your team\'s time spent interviewing', 'invergis' ),
-				__( 'Hires who stay', 'invergis' ),
-			),
-		),
-		'Dedicated Teams' => array(
-			'summary'  => __( 'A standing team that works as yours, not as a vendor queue.', 'invergis' ),
-			'overview' => __( 'A dedicated team is for work that continues: your backlog, your ceremonies, your definition of done, with people who stay long enough to hold the context. They work as part of your organisation while we handle the employment, retention and cover.', 'invergis' ),
-			'includes' => array(
-				__( 'A team composed for your stack and the work in hand', 'invergis' ),
-				__( 'Integration into your process rather than a parallel one', 'invergis' ),
-				__( 'Continuity commitments, so context is not lost every quarter', 'invergis' ),
-				__( 'Scaling up or down with agreed notice', 'invergis' ),
-				__( 'A named account contact for anything that needs escalating', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'A team that knows your system and stays knowing it', 'invergis' ),
-				__( 'Predictable capacity and cost', 'invergis' ),
-				__( 'Retention and cover as our problem rather than yours', 'invergis' ),
-			),
-		),
-		'Technical Consultants' => array(
-			'summary'  => __( 'Senior specialists for the problems a generalist cannot shortcut.', 'invergis' ),
-			'overview' => __( 'Some problems need someone who has solved them before — a database that will not perform, an architecture decision with a decade of consequences, a security finding nobody can interpret. These are short, senior engagements aimed at a specific answer and at leaving the capability behind.', 'invergis' ),
-			'includes' => array(
-				__( 'Specialists matched to the actual problem, not the job title', 'invergis' ),
-				__( 'Short engagements scoped to a question', 'invergis' ),
-				__( 'Knowledge transfer treated as a deliverable', 'invergis' ),
-				__( 'Written recommendations, not verbal advice', 'invergis' ),
-				__( 'Follow-up once you have acted on them', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'The problem solved rather than worked around', 'invergis' ),
-				__( 'Your team able to handle the next one', 'invergis' ),
-				__( 'A record of the reasoning, not just the fix', 'invergis' ),
-			),
-		),
-		'Project-Based Resources' => array(
-			'summary'  => __( 'A team for a defined piece of work, disbanded when it is done.', 'invergis' ),
-			'overview' => __( 'For work with a clear beginning and end, a standing team is the wrong shape. We assemble the mix the project needs, ramp it up and down against the plan, and make sure the handover leaves your team able to own what was built.', 'invergis' ),
-			'includes' => array(
-				__( 'A team shaped to the project\'s actual phases', 'invergis' ),
-				__( 'Ramp-up and ramp-down planned into the schedule', 'invergis' ),
-				__( 'Delivery against your process and your definition of done', 'invergis' ),
-				__( 'Documentation produced during the work, not after', 'invergis' ),
-				__( 'Handover with knowledge transfer before people leave', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'The project delivered without permanent headcount', 'invergis' ),
-				__( 'Cost that tracks the phase you are in', 'invergis' ),
-				__( 'A clean handover rather than a cliff edge', 'invergis' ),
-			),
-		),
-		'Specialized Technology Talent' => array(
-			'summary'  => __( 'Hard-to-find skills, sourced from people already working in them.', 'invergis' ),
-			'overview' => __( 'For niche skills the market is small and mostly not looking. We source through networks rather than job boards, are honest about availability and rate before you build a plan around it, and will say when a skill is scarce enough that training someone internally is the better answer.', 'invergis' ),
-			'includes' => array(
-				__( 'Network sourcing for people who are not actively applying', 'invergis' ),
-				__( 'A frank read on availability and market rate', 'invergis' ),
-				__( 'Assessment by someone who genuinely knows the specialism', 'invergis' ),
-				__( 'Alternatives proposed where the skill is very scarce', 'invergis' ),
-				__( 'Pairing with your team so the knowledge spreads', 'invergis' ),
-			),
-			'outcomes' => array(
-				__( 'Access to people who are not on the open market', 'invergis' ),
-				__( 'Realistic expectations before you commit to a date', 'invergis' ),
-				__( 'A skill that does not leave when the contractor does', 'invergis' ),
-			),
-		),
-	);
-}
 
 /**
  * The icon assigned to each capability, by service.
@@ -1893,15 +1771,6 @@ function invergis_capability_icon_map() {
 			'IT Roadmap'                => 'calendar',
 			'Solution Architecture'     => 'technology',
 			'Transformation Consulting' => 'transform',
-		),
-		'it-staff-augmentation' => array(
-			'Contract Staffing'             => 'staffing',
-			'Contract-to-Hire'              => 'partnership',
-			'Direct Placement'              => 'user',
-			'Dedicated Teams'               => 'expertise',
-			'Technical Consultants'         => 'consulting',
-			'Project-Based Resources'       => 'briefcase',
-			'Specialized Technology Talent' => 'level',
 		),
 	);
 }

@@ -13,7 +13,7 @@ invergis_page_hero(
 	array(
 		'eyebrow'         => __( 'What We Do', 'invergis' ),
 		'title'           => __( 'End-to-End Technology Solutions', 'invergis' ),
-		'text'            => __( 'Ten connected practices spanning strategy, engineering, enterprise platforms and managed operations — delivered by one accountable team.', 'invergis' ),
+		'text'            => __( 'Nine connected practices spanning strategy, engineering, enterprise platforms and managed operations — delivered by one accountable team.', 'invergis' ),
 		'secondary_label' => __( 'View industries', 'invergis' ),
 		'secondary_url'   => (string) get_post_type_archive_link( 'industry' ),
 	)

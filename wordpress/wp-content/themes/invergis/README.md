@@ -23,6 +23,28 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.0
+
+Service cards are the picture: one image filling the card, the name over it on
+a dark scrim, "Learn more" beneath, and a round blue button in the corner. Nine
+cards, three to a row, every one the same size — the grid is an even three-up
+instead of the old twelve-column arrangement that made the first row shallower
+than the rest.
+
+**IT Staff Augmentation is removed**, leaving nine services, and IT Consulting
+is renamed *IT Consulting & Staff Augmentation*. Its capability detail and its
+entry in the capability map go with it. The section copy that counted ten now
+says nine.
+
+**On an existing site the tenth post is not deleted.** The theme does not
+remove content: if `/services/it-staff-augmentation/` exists it will keep
+rendering, now without bundled copy. Trash it in **Services** in wp-admin.
+
+The pictures are each service's own artwork, as before — the theme ships one
+per service and a featured image on the post overrides it. The reference's
+photographs are licensed stock and are not in the theme; set them as featured
+images and they will fill these cards.
+
 ### 1.7.4
 
 The industries panel is laid out as a grid, which fixes two things at once.
