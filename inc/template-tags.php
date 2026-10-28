@@ -28,6 +28,7 @@ function invergis_setting_defaults() {
 		'color_primary'        => '#0E65A7',
 		'color_dark'           => '#1c242c',
 		'font_family'          => 'inter',
+		'font_heading'         => 'poppins',
 
 		// Company.
 		'company_summary'      => __( 'An enterprise technology consulting and digital solutions company helping organizations modernize, operate and grow.', 'invergis' ),

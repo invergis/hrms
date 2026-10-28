@@ -187,30 +187,52 @@ function invergis_page_has_form() {
  *
  * @return string
  */
+function invergis_font_choices() {
+	return array(
+		'inter'   => 'Inter:wght@400;500;600;700',
+		'poppins' => 'Poppins:wght@500;600;700',
+		'manrope' => 'Manrope:wght@400;500;600;700;800',
+		'jakarta' => 'Plus Jakarta Sans:wght@400;500;600;700;800',
+	);
+}
+
+/**
+ * The Google Fonts request for the body and heading faces together.
+ *
+ * One request carrying both families, not two: a second stylesheet is a second
+ * round trip before any text can paint in its own face. Picking the same face
+ * for both, or the system stack, collapses back to what is actually needed.
+ *
+ * @return string
+ */
 function invergis_fonts_url() {
-	$family = get_theme_mod( 'invergis_font_family', 'inter' );
+	$families = invergis_font_choices();
 
-	if ( 'system' === $family ) {
+	$body    = get_theme_mod( 'invergis_font_family', 'inter' );
+	$heading = get_theme_mod( 'invergis_font_heading', 'poppins' );
+
+	$wanted = array();
+
+	foreach ( array( $body, $heading ) as $family ) {
+		if ( isset( $families[ $family ] ) ) {
+			$wanted[ $family ] = $families[ $family ];
+		}
+	}
+
+	// 'system' for the body leaves only the heading face, and vice versa.
+	if ( ! $wanted ) {
 		return '';
 	}
 
-	$families = array(
-		'inter'    => 'Inter:wght@400;500;600;700',
-		'manrope'  => 'Manrope:wght@400;500;600;700;800',
-		'jakarta'  => 'Plus Jakarta Sans:wght@400;500;600;700;800',
-	);
+	$args = array();
 
-	if ( ! isset( $families[ $family ] ) ) {
-		return '';
+	foreach ( array_values( $wanted ) as $family ) {
+		$args[] = 'family=' . rawurlencode( $family );
 	}
 
-	return add_query_arg(
-		array(
-			'family'  => rawurlencode( $families[ $family ] ),
-			'display' => 'swap',
-		),
-		'https://fonts.googleapis.com/css2'
-	);
+	$args[] = 'display=swap';
+
+	return 'https://fonts.googleapis.com/css2?' . implode( '&', $args );
 }
 
 /**
@@ -243,13 +265,21 @@ function invergis_dynamic_css() {
 	$dark    = get_theme_mod( 'invergis_color_dark', '#1c242c' );
 	$family  = get_theme_mod( 'invergis_font_family', 'inter' );
 
+	$heading = get_theme_mod( 'invergis_font_heading', 'poppins' );
+
 	$stacks = array(
 		'inter'   => "'Inter', ",
+		'poppins' => "'Poppins', ",
 		'manrope' => "'Manrope', ",
 		'jakarta' => "'Plus Jakarta Sans', ",
 		'system'  => '',
 	);
 	$stack = isset( $stacks[ $family ] ) ? $stacks[ $family ] : $stacks['inter'];
+
+	// The heading face falls through to the body face, so a heading never
+	// drops to a serif in the moment before its webfont arrives.
+	$head_stack = isset( $stacks[ $heading ] ) ? $stacks[ $heading ] : $stacks['poppins'];
+	$head_stack .= $stack;
 
 	$css = ':root{';
 	$css .= '--iv-primary:' . sanitize_hex_color( $primary ) . ';';
@@ -257,7 +287,9 @@ function invergis_dynamic_css() {
 	$css .= '--iv-primary-light:' . invergis_shade( $primary, 0.86 ) . ';';
 	$css .= '--iv-primary-rgb:' . implode( ',', invergis_hex_to_rgb( $primary ) ) . ';';
 	$css .= '--iv-navy:' . sanitize_hex_color( $dark ) . ';';
-	$css .= '--iv-font:' . $stack . 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;';
+	$fallback = 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+	$css     .= '--iv-font:' . $stack . $fallback . ';';
+	$css     .= '--iv-font-heading:' . $head_stack . $fallback . ';';
 	$css .= '}';
 
 	return $css;

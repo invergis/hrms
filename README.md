@@ -23,6 +23,28 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.2
+
+Headings are set in **Poppins**, body copy stays **Inter**.
+
+Typography is two tokens now: `--iv-font-heading` and `--iv-font`. Every
+heading level takes the heading face, as does the large figure in the stat
+band — a `<dt>`, so it is named explicitly rather than inherited. Body copy,
+leads, buttons and everything else stay on the body face.
+
+Both faces come in **one** Google Fonts request. Picking the same face for
+both collapses it to one family, and the system stack for both removes the
+request entirely. The heading stack falls through to the body face, so a
+heading never flashes a serif while the webfont is in flight.
+
+The display headings carried tracking tuned for Inter, as tight as `-0.04em`.
+Poppins sets wider at the same size, so eleven display rules were relaxed
+proportionally rather than left to close up.
+
+Both faces are Customizer controls under **Brand & Typography** —
+*Heading typeface* and *Body typeface*, each offering Inter, Poppins, Manrope,
+Plus Jakarta Sans or the system stack.
+
 ### 1.8.1
 
 The palette is applied as design tokens, so it reaches everything at once:

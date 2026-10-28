@@ -215,17 +215,28 @@ function invergis_customize_register( $wp_customize ) {
 		'label'   => __( 'Dark section colour', 'invergis' ),
 	) );
 
+	$invergis_faces = array(
+		'inter'   => __( 'Inter (Google Fonts)', 'invergis' ),
+		'poppins' => __( 'Poppins (Google Fonts)', 'invergis' ),
+		'manrope' => __( 'Manrope (Google Fonts)', 'invergis' ),
+		'jakarta' => __( 'Plus Jakarta Sans (Google Fonts)', 'invergis' ),
+		'system'  => __( 'System stack (no external request)', 'invergis' ),
+	);
+
+	invergis_add_control( $wp_customize, 'font_heading', array(
+		'section'     => 'invergis_brand',
+		'type'        => 'select',
+		'label'       => __( 'Heading typeface', 'invergis' ),
+		'description' => __( 'Used for every heading and the large figures. Both faces come in one request, so picking the same one for headings and body costs nothing extra.', 'invergis' ),
+		'choices'     => $invergis_faces,
+	) );
+
 	invergis_add_control( $wp_customize, 'font_family', array(
-		'section' => 'invergis_brand',
-		'type'    => 'select',
-		'label'   => __( 'Typeface', 'invergis' ),
-		'description' => __( 'Choose the system stack to remove the Google Fonts request entirely.', 'invergis' ),
-		'choices' => array(
-			'inter'   => __( 'Inter (Google Fonts)', 'invergis' ),
-			'manrope' => __( 'Manrope (Google Fonts)', 'invergis' ),
-			'jakarta' => __( 'Plus Jakarta Sans (Google Fonts)', 'invergis' ),
-			'system'  => __( 'System stack (no external request)', 'invergis' ),
-		),
+		'section'     => 'invergis_brand',
+		'type'        => 'select',
+		'label'       => __( 'Body typeface', 'invergis' ),
+		'description' => __( 'Everything that is not a heading. Choose the system stack for both to remove the Google Fonts request entirely.', 'invergis' ),
+		'choices'     => $invergis_faces,
 	) );
 
 	invergis_add_control( $wp_customize, 'logo_dark', array(

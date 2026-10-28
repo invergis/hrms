@@ -61,7 +61,7 @@
 	font-size: var(--iv-fs-display);
 	font-weight: 600;
 	line-height: 1.06;
-	letter-spacing: -0.035em;
+	letter-spacing: -0.02em;
 	text-wrap: balance;
 }
 
@@ -151,7 +151,7 @@
 	color: var(--iv-white);
 	font-size: var(--iv-fs-h1);
 	line-height: 1.1;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	text-wrap: balance;
 }
 
@@ -638,7 +638,7 @@
 	font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.875rem);
 	font-weight: 700;
 	line-height: 1.1;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	color: var(--iv-navy);
 	text-wrap: balance;
 }
@@ -778,7 +778,7 @@
 	font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
 	font-weight: 800;
 	line-height: 1;
-	letter-spacing: -0.04em;
+	letter-spacing: -0.022em;
 }
 
 .industry-split__intro { padding-top: 6px; }
@@ -1107,7 +1107,7 @@
 	font-size: clamp(2.25rem, 1.45rem + 2.6vw, 3.5rem);
 	font-weight: 700;
 	line-height: 1.1;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	color: #0F1B33;
 	text-wrap: balance;
 }
@@ -1332,7 +1332,7 @@ a.cap-card__inner:hover .cap-card__go {
 	font-size: clamp(2.125rem, 1.3rem + 2.9vw, 3.5rem);
 	font-weight: 700;
 	line-height: 1.08;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	color: #0F172A;
 	text-wrap: balance;
 }
@@ -1507,7 +1507,7 @@ a.cap-card__inner:hover .cap-card__go {
 	font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.25rem);
 	font-weight: 700;
 	line-height: 1.1;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	color: var(--iv-navy);
 	text-wrap: balance;
 }
@@ -2074,7 +2074,7 @@ a.cap-card__inner:hover .cap-card__go {
 	font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.375rem);
 	font-weight: 700;
 	line-height: 1.12;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 }
 
 .stack__text { margin: 0 0 24px; color: var(--iv-muted); font-size: 0.9375rem; line-height: 1.65; }
@@ -2139,7 +2139,7 @@ a.cap-card__inner:hover .cap-card__go {
 	font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
 	font-weight: 700;
 	line-height: 1.15;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 }
 
 /* Under the heading in the label column, which is otherwise mostly slack.
@@ -2184,10 +2184,13 @@ a.cap-card__inner:hover .cap-card__go {
 .stat-band__value {
 	margin: 0 0 8px;
 	color: var(--iv-primary);
+	/* A display figure, not body copy, but a <dt> — so it is named here
+	   rather than inherited from the heading rule. */
+	font-family: var(--iv-font-heading);
 	font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);
 	font-weight: 700;
 	line-height: 1;
-	letter-spacing: -0.04em;
+	letter-spacing: -0.022em;
 }
 
 .stat-band__label { margin: 0; color: var(--iv-muted); font-size: 0.875rem; line-height: 1.5; }

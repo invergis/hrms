@@ -45,6 +45,11 @@
 
 	/* Typography */
 	--iv-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	/* Headings are set in their own face; both are re-declared inline from the
+	   Customizer, so a change there cascades the same way the brand colour
+	   does. The fallback chain is the body one, so a heading never drops to a
+	   serif while the webfont is still in flight. */
+	--iv-font-heading: 'Poppins', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 	--iv-fs-display: clamp(2.25rem, 1.5rem + 2.9vw, 3.5rem);
 	--iv-fs-h1: clamp(2.125rem, 1.5rem + 2.6vw, 3.25rem);
 	--iv-fs-h2: clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem);
@@ -164,9 +169,13 @@ address { font-style: normal; }
 h1, h2, h3, h4, h5, h6 {
 	margin: 0;
 	color: var(--iv-ink);
+	font-family: var(--iv-font-heading);
 	font-weight: 600;
 	line-height: 1.15;
-	letter-spacing: -0.022em;
+	/* Poppins is rounder and wider than Inter at the same size, so the tight
+	   tracking that suited Inter closes it up. Set once here rather than per
+	   rule, and inherited by the display sizes below. */
+	letter-spacing: -0.012em;
 }
 
 h1 { font-size: var(--iv-fs-h1); }
@@ -254,7 +263,7 @@ strong { color: var(--iv-ink); font-weight: 600; }
 .section-header--split .section-header__heading {
 	font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
 	font-weight: 700;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.018em;
 	text-wrap: balance;
 }
 
