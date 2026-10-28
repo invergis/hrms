@@ -23,6 +23,22 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.7.4
+
+The industries panel is laid out as a grid, which fixes two things at once.
+
+The heading now spans the full width instead of sharing a 520px column with
+the list — squeezed into half of that, the heading line wrapped five times and
+the paragraph under it ran four words wide. The list and the picture share the
+row beneath it.
+
+The picture is a grid cell rather than an element positioned over the section
+and bled off the viewport edge. Bled, it was stretched to fill a half-screen
+box at any height — a 800px drawing painted across 1000px and cropped. As a
+cell it is bounded by the row: it ends level with the list, and it is never
+enlarged past its own pixels. Stacked, it is capped at 800px and centred for
+the same reason.
+
 ### 1.7.3
 
 The industries panel shows the selected sector's image, and moving down the

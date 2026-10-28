@@ -634,20 +634,34 @@
 	background: linear-gradient(118deg, #F8FBFE 0%, #EDF4FC 52%, #E4EEF9 100%);
 }
 
-.industry-split { position: relative; z-index: 1; }
+/* The heading spans the whole width; the list and the picture share the row
+   under it. The picture used to be positioned over the section and bled off
+   the viewport, which scaled it far past its own size — as a grid cell it is
+   bounded by the row, so it can never be larger than the layout it sits in.
+   The heading gets the full width for the same reason: squeezed into half of
+   a 520px column, a sentence of it wrapped five times. */
+.industry-split {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-areas:
+		"head head"
+		"main media";
+	column-gap: clamp(32px, 4vw, 72px);
+	row-gap: clamp(28px, 3vw, 44px);
+	align-items: start;
+}
 
-/* Half the section is the drawing's, so the copy has to stop short of it.
-   The container is 1320px inside a gutter, and the drawing takes 50% of the
-   viewport from the right, so at the narrowest width this rule still applies
-   to — 1201px — the list ends 56px clear of it. */
-.industry-split__copy { max-width: 520px; }
+.industry-split__head { grid-area: head; }
+.industry-split__main { grid-area: main; min-width: 0; }
+.industry-split__media { grid-area: media; min-width: 0; }
 
 .industry-split__head {
 	display: grid;
-	grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-	gap: clamp(20px, 3vw, 44px);
+	grid-template-columns: minmax(0, auto) minmax(0, 1.6fr);
+	gap: clamp(24px, 4vw, 64px);
 	align-items: start;
-	margin-bottom: clamp(28px, 3vw, 44px);
 }
 
 .industry-split__title {
@@ -738,10 +752,13 @@
 
 .industry-split__more { margin: clamp(20px, 2.4vw, 28px) 0 0; }
 
+/* Tall enough to hold its own against the list, never taller than the row. */
 .industry-split__media {
-	position: absolute;
-	inset: 0 0 0 auto;
-	width: 50%;
+	position: relative;
+	align-self: stretch;
+	min-height: clamp(320px, 32vw, 460px);
+	border-radius: 14px;
+	overflow: hidden;
 	pointer-events: none;
 }
 
@@ -760,24 +777,12 @@
 
 .industry-split__shot.is-current { opacity: 1; }
 
-/* The images are photographs on a site that has set them, so the left edge
-   gets the fade the bundled drawing has built in — otherwise a photograph
-   would meet the list on a hard vertical line. */
-.industry-split__media::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	background: linear-gradient(90deg, #EDF4FC 0%, rgba(237, 244, 252, .72) 14%, rgba(237, 244, 252, 0) 34%);
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.industry-split__shot { transition: none; }
 }
 
 @media (max-width: 1200px) {
-	.industry-split__copy { max-width: 440px; }
-	.industry-split__media { width: 46%; }
+	.industry-split__head { grid-template-columns: minmax(0, auto) minmax(0, 1.2fr); }
 }
 
 /* Below this the list and the drawing cannot both have a usable width, so
@@ -785,21 +790,23 @@
 @media (max-width: 1100px) {
 	/* No room beside the list any more, so the drawing goes under it at a
 	   height that keeps the skyline readable rather than a thin strip. */
-	.industry-split__copy { max-width: none; }
-
-	.industry-split__media {
-		position: relative;
-		inset: auto;
-		width: auto;
-		height: clamp(220px, 34vw, 320px);
-		margin-top: clamp(32px, 4vw, 48px);
-		border-radius: 12px;
-		overflow: hidden;
+	.industry-split {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			"head"
+			"main"
+			"media";
 	}
 
-	/* Stacked, the drawing is a panel of its own and has nothing on its left
-	   to blend into, so the fade comes off. */
-	.industry-split__media::before { content: none; }
+	/* Under the list it has the full width to use, but not more than the
+	   picture has pixels: past that it is being enlarged, which is the thing
+	   the two-column layout was changed to stop. */
+	.industry-split__media {
+		min-height: clamp(220px, 34vw, 320px);
+		max-width: 800px;
+		margin-inline: auto;
+		width: 100%;
+	}
 }
 
 @media (max-width: 680px) {
