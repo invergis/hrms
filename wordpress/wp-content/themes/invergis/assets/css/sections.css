@@ -711,10 +711,12 @@
 	transition: background var(--iv-base) var(--iv-ease), color var(--iv-base) var(--iv-ease), transform var(--iv-base) var(--iv-ease);
 }
 
-/* Nothing here is selected, so nothing is marked as selected: a row lights up
-   when it is hovered or focused, which is when it is about to be used. */
+/* The lit row is the one whose image is showing. A pointer lights a row by
+   hovering it; without JavaScript nothing is selected and hover alone still
+   marks the row about to be followed. */
 .industry-row:hover,
-.industry-row:focus-visible {
+.industry-row:focus-visible,
+.industry-row.is-current {
 	background: var(--iv-primary);
 	color: var(--iv-white);
 	outline: none;
@@ -723,10 +725,12 @@
 .industry-row:focus-visible { box-shadow: 0 0 0 3px rgba(14, 101, 167, .35); }
 
 .industry-row:hover .industry-row__icon,
-.industry-row:focus-visible .industry-row__icon { color: var(--iv-white); }
+.industry-row:focus-visible .industry-row__icon,
+.industry-row.is-current .industry-row__icon { color: var(--iv-white); }
 
 .industry-row:hover .industry-row__go,
-.industry-row:focus-visible .industry-row__go {
+.industry-row:focus-visible .industry-row__go,
+.industry-row.is-current .industry-row__go {
 	background: var(--iv-white);
 	color: var(--iv-primary);
 	transform: translateX(2px);
@@ -741,7 +745,35 @@
 	pointer-events: none;
 }
 
-.industry-split__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Every sector's image is stacked here and one is shown. Stacking rather than
+   swapping a src means the change is a repaint, with nothing to wait for. */
+.industry-split__shot {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0;
+	transition: opacity 420ms var(--iv-ease);
+}
+
+.industry-split__shot.is-current { opacity: 1; }
+
+/* The images are photographs on a site that has set them, so the left edge
+   gets the fade the bundled drawing has built in — otherwise a photograph
+   would meet the list on a hard vertical line. */
+.industry-split__media::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: linear-gradient(90deg, #EDF4FC 0%, rgba(237, 244, 252, .72) 14%, rgba(237, 244, 252, 0) 34%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.industry-split__shot { transition: none; }
+}
 
 @media (max-width: 1200px) {
 	.industry-split__copy { max-width: 440px; }
@@ -761,7 +793,13 @@
 		width: auto;
 		height: clamp(220px, 34vw, 320px);
 		margin-top: clamp(32px, 4vw, 48px);
+		border-radius: 12px;
+		overflow: hidden;
 	}
+
+	/* Stacked, the drawing is a panel of its own and has nothing on its left
+	   to blend into, so the fade comes off. */
+	.industry-split__media::before { content: none; }
 }
 
 @media (max-width: 680px) {

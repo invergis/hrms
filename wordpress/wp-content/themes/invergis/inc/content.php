@@ -275,6 +275,30 @@ function invergis_record_artwork( $record ) {
 }
 
 /**
+ * The image that stands for a record in a panel: its own photograph where one
+ * has been set, the bundled drawing otherwise.
+ *
+ * The industries panel shows one of these per sector and swaps between them,
+ * so every record has to resolve to something — a gap in the set reads as a
+ * broken page rather than as a missing photo.
+ *
+ * @param array  $record Normalized record.
+ * @param string $size   Image size for a featured image.
+ * @return string Absolute URL, or an empty string when there is nothing at all.
+ */
+function invergis_record_image( $record, $size = 'large' ) {
+	if ( ! empty( $record['image_id'] ) ) {
+		$src = wp_get_attachment_image_src( (int) $record['image_id'], $size );
+
+		if ( ! empty( $src[0] ) ) {
+			return $src[0];
+		}
+	}
+
+	return invergis_record_artwork( $record );
+}
+
+/**
  * Permalink for a record that has no post yet.
  *
  * @param string $post_type Post type name.

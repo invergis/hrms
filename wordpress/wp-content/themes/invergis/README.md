@@ -23,6 +23,27 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.7.3
+
+The industries panel shows the selected sector's image, and moving down the
+list changes it.
+
+Each sector resolves to its own picture: its featured image where one is set,
+the bundled drawing for that sector otherwise, and the panel illustration only
+if it has neither. Every image is in the page from the start, stacked and
+crossfaded, so selecting is a repaint — nothing is fetched mid-interaction and
+a slow connection cannot leave the panel blank.
+
+The rows stay links. The first activation of a row selects it; a second follows
+it. A pointer selects by hovering, so a click on the row it is already over
+goes straight through; a touch, which cannot hover, gets one tap to look and
+one to go. Keyboard focus selects, and Enter follows. With JavaScript off the
+rows are plain links and the first sector's image stands.
+
+The seam between the picture and the list is a gradient now rather than the
+fade built into the one drawing, since a photograph would otherwise meet the
+list on a hard vertical line.
+
 ### 1.7.2
 
 The Public Sector and Logistics and Hospitality copy is rewritten so none of it
