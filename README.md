@@ -23,6 +23,36 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.1
+
+The palette is applied as design tokens, so it reaches everything at once:
+
+| Role | Value | Token |
+| --- | --- | --- |
+| Main background | `#F7FAFF` | `--iv-page` *(new)* |
+| Alternate section | `#EDF5FD` | `--iv-mist` |
+| Header and cards | `#FFFFFF` | `--iv-white` |
+| Primary brand | `#0E65A7` | `--iv-primary` *(unchanged)* |
+| Secondary brand | `#4FA3E0` | `--iv-secondary` *(new)* |
+| Headings | `#102A43` | `--iv-ink` |
+| Body text | `#526579` | `--iv-muted` |
+| Borders | `#DFE9F3` | `--iv-border` |
+
+White was the colour everything fell back to, because the page was white. The
+page is `#F7FAFF` now, so white is the card and header colour and sections that
+declared white explicitly take the page ground instead.
+
+Measured against the three light grounds: headings 13.3–14.64:1, body text
+5.46–6.01:1 (up from 5.08:1), primary 5.55–6.11:1, borders 1.12–1.23:1. **The
+secondary brand measures 2.49–2.75:1 on light grounds**, so it carries no text
+or meaningful mark there — it is used on dark sections and as a decorative
+accent in the drawings, which is where it already was.
+
+The same values now reach the block editor's colour palette and Elementor's
+globals, so a page built in either starts from the site's colours rather than
+last month's. The dark sections, the footer and the CTA band are not in the
+palette and are unchanged.
+
 ### 1.8.0
 
 Service cards are the picture: one image filling the card, the name over it on

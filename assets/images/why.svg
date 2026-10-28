@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-hidden="true">
 <defs>
 <linearGradient id="wg" gradientTransform="rotate(145)"><stop offset="0" stop-color="#FBFCFE"/><stop offset=".55" stop-color="#EFF5FC"/><stop offset="1" stop-color="#E3EDF8"/></linearGradient>
-<radialGradient id="wglow"><stop offset="0" stop-color="#4FA3DB" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3DB" stop-opacity="0"/></radialGradient>
+<radialGradient id="wglow"><stop offset="0" stop-color="#4FA3E0" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3E0" stop-opacity="0"/></radialGradient>
 <linearGradient id="wbar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9FC9E8"/><stop offset="1" stop-color="#0E65A7"/></linearGradient>
 </defs>
 
@@ -42,7 +42,7 @@
 <circle r="62" fill="none" stroke="#0E65A7" stroke-opacity=".3" stroke-width="2"/>
 <circle r="94" fill="none" stroke="#0E65A7" stroke-opacity=".15" stroke-width="2"/>
 <circle r="18" fill="#0E65A7"/>
-<g fill="#4FA3DB">
+<g fill="#4FA3E0">
 <circle cx="0" cy="-62" r="11"/>
 <circle cx="54" cy="31" r="11"/>
 <circle cx="-54" cy="31" r="11"/>

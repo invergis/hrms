@@ -26,17 +26,21 @@
 	--iv-primary-dark: #0B5288;
 	--iv-primary-light: #E7F1F8;
 	--iv-primary-rgb: 14, 101, 167;
+	--iv-secondary: #4FA3E0;
 	--iv-navy: #1c242c;
 	--iv-navy-raised: #0B2239;
 	--iv-navy-line: #14375A;
 
-	/* Neutrals */
-	--iv-ink: #111827;
+	/* Neutrals. The palette names a page ground, an alternate section ground
+	   and a card/header ground, so white is now the card colour rather than
+	   the default everything falls back to. */
+	--iv-ink: #102A43;
 	--iv-slate: #334155;
-	--iv-muted: #61707F;
-	--iv-mist: #F4F7F9;
+	--iv-muted: #526579;
+	--iv-page: #F7FAFF;
+	--iv-mist: #EDF5FD;
 	--iv-white: #FFFFFF;
-	--iv-border: #E3E9EF;
+	--iv-border: #DFE9F3;
 	--iv-border-strong: #CBD5E1;
 
 	/* Typography */
@@ -83,7 +87,7 @@ html {
 
 body {
 	margin: 0;
-	background: var(--iv-white);
+	background: var(--iv-page);
 	color: var(--iv-slate);
 	font-family: var(--iv-font);
 	font-size: var(--iv-fs-body);
@@ -1208,7 +1212,7 @@ input:focus, select:focus, textarea:focus {
 
 select {
 	appearance: none;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2361707F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23526579' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
 	background-position: right 14px center;
 	padding-right: 40px;

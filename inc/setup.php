@@ -61,7 +61,7 @@ function invergis_setup() {
 			array(
 				'name'  => __( 'Ink', 'invergis' ),
 				'slug'  => 'ink',
-				'color' => '#111827',
+				'color' => '#102A43',
 			),
 			array(
 				'name'  => __( 'Slate', 'invergis' ),
@@ -71,12 +71,17 @@ function invergis_setup() {
 			array(
 				'name'  => __( 'Muted', 'invergis' ),
 				'slug'  => 'muted',
-				'color' => '#61707F',
+				'color' => '#526579',
+			),
+			array(
+				'name'  => __( 'Page', 'invergis' ),
+				'slug'  => 'page',
+				'color' => '#F7FAFF',
 			),
 			array(
 				'name'  => __( 'Mist', 'invergis' ),
 				'slug'  => 'mist',
-				'color' => '#F4F7F9',
+				'color' => '#EDF5FD',
 			),
 			array(
 				'name'  => __( 'White', 'invergis' ),

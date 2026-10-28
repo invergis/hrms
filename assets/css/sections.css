@@ -44,7 +44,7 @@
 .hero__pulse {
 	width: 7px; height: 7px;
 	border-radius: 50%;
-	background: #4FA3DB;
+	background: var(--iv-secondary);
 	box-shadow: 0 0 0 0 rgba(79, 163, 219, .6);
 	animation: iv-pulse 2.4s var(--iv-ease) infinite;
 }
@@ -93,7 +93,7 @@
 }
 
 .hero__pillars a:hover { color: var(--iv-white); }
-.hero__pillars svg { color: #4FA3DB; }
+.hero__pillars svg { color: var(--iv-secondary); }
 
 .hero__visual { position: relative; display: grid; place-items: center; }
 .hero__svg { width: 100%; max-width: 560px; height: auto; }
@@ -247,7 +247,7 @@
 	inset-inline: -1px;
 	top: -1px;
 	height: 2px;
-	background: linear-gradient(90deg, var(--iv-primary), #4FA3DB);
+	background: linear-gradient(90deg, var(--iv-primary), var(--iv-secondary));
 	border-radius: 14px 14px 0 0;
 	opacity: 0;
 	transition: opacity 300ms var(--iv-ease);
@@ -260,7 +260,7 @@
 }
 
 .tile-card:hover::after { opacity: 1; }
-.tile-card:focus-within { border-color: #4FA3DB; outline: 2px solid #7FC0EA; outline-offset: 3px; }
+.tile-card:focus-within { border-color: var(--iv-secondary); outline: 2px solid #7FC0EA; outline-offset: 3px; }
 
 /* On a light background the card needs a visible edge of its own. */
 .section:not(.section--services):not(.section--industries) .tile-card { border-color: var(--iv-border); }
@@ -585,7 +585,7 @@
 }
 
 .section-ai__item:hover { background: rgba(14, 101, 167, .22); }
-.section-ai__item svg { color: #4FA3DB; }
+.section-ai__item svg { color: var(--iv-secondary); }
 
 /* Why choose us ============================================================ */
 
@@ -602,7 +602,7 @@
 .section--muted + .section--why,
 .section--services + .section--why,
 .section--industries + .section--why,
-.section--industry-split + .section--why { background: var(--iv-white); }
+.section--industry-split + .section--why { background: var(--iv-page); }
 
 /* The argument on the left, the six reasons beside it. */
 .why-layout {
@@ -739,7 +739,7 @@
 .section--industry-split {
 	position: relative;
 	overflow: hidden;
-	background: linear-gradient(118deg, #F8FBFE 0%, #EDF4FC 52%, #E4EEF9 100%);
+	background: linear-gradient(118deg, var(--iv-page) 0%, var(--iv-mist) 60%, #E4EEF9 100%);
 }
 
 /* The heading spans the whole width; the list and the picture share the row
@@ -936,7 +936,7 @@
 
 .capability-card:hover { background: rgba(79, 163, 219, .08); border-color: rgba(79, 163, 219, .35); transform: translateY(-3px); }
 
-.capability-card__icon { display: inline-flex; margin-bottom: 16px; color: #4FA3DB; }
+.capability-card__icon { display: inline-flex; margin-bottom: 16px; color: var(--iv-secondary); }
 .capability-card__title { margin: 0 0 8px; font-size: 1.0625rem; color: var(--iv-white); }
 .capability-card__text { margin: 0; color: #93AEC7; font-size: .9375rem; }
 
