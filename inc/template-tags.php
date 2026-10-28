@@ -59,7 +59,7 @@ function invergis_setting_defaults() {
 		'mega_heading'         => __( 'What we do', 'invergis' ),
 		'mega_description'     => __( 'End-to-End Technology Solutions', 'invergis' ),
 		'mega_cta_label'       => __( 'Explore all services', 'invergis' ),
-		'mega_text'            => __( 'Ten connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
+		'mega_text'            => __( 'Nine connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
 		'mega_ind_heading'     => __( 'Industries', 'invergis' ),
 		'mega_ind_description' => __( 'Sector context, built into the architecture', 'invergis' ),
 		'mega_ind_cta_label'   => __( 'Explore all industries', 'invergis' ),

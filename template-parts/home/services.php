@@ -34,7 +34,7 @@ if ( ! $invergis_services ) {
 			array(
 				'eyebrow'    => __( 'What We Do', 'invergis' ),
 				'heading'    => invergis_mod( 'services_heading' ),
-				'text'       => __( 'Ten connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
+				'text'       => __( 'Nine connected practices, delivered by one accountable team — from strategy through build, run and continuous improvement.', 'invergis' ),
 				'link_label' => __( 'Explore Our Services', 'invergis' ),
 				'link_url'   => invergis_services_url(),
 				'link_style' => 'outline',

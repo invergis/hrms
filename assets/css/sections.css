@@ -340,6 +340,114 @@
 .tile-card--media:hover .tile-card__link { color: var(--iv-primary); }
 
 
+/* Service cards: the picture is the card ================================== */
+
+/* One picture per card with the name over it, rather than a picture above a
+   tinted label. The card is the frame: a fixed ratio so a row lines up
+   whatever each picture's own proportions are. */
+.tile-card--overlay {
+	position: relative;
+	gap: 0;
+	padding: 0;
+	aspect-ratio: 16 / 9.2;
+	overflow: hidden;
+	border: 0;
+	border-radius: 14px;
+	background: var(--iv-navy-raised);
+	isolation: isolate;
+}
+
+.tile-card--overlay .tile-card__media {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	aspect-ratio: auto;
+	border-radius: 0;
+	flex: none;
+}
+
+.tile-card--overlay .tile-card__media img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 600ms var(--iv-ease);
+}
+
+.tile-card--overlay:hover .tile-card__media img { transform: scale(1.04); }
+
+/* The scrim the name is read against. Dark enough at the foot that white
+   type clears AA over any picture, and clear at the top so the picture is
+   still the thing you see. */
+.tile-card--overlay::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: linear-gradient(to top, rgba(7, 18, 31, .94) 0%, rgba(7, 18, 31, .82) 26%, rgba(7, 18, 31, .28) 56%, rgba(7, 18, 31, 0) 82%);
+}
+
+.tile-card--overlay .tile-card__label {
+	position: absolute;
+	z-index: 2;
+	inset: auto 0 0 0;
+	gap: 10px;
+	padding: clamp(18px, 1.8vw, 26px);
+	padding-right: clamp(74px, 7vw, 94px);
+	background: none;
+}
+
+.tile-card--overlay .tile-card__title {
+	font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.3125rem);
+	font-weight: 700;
+	line-height: 1.22;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+.tile-card--overlay .tile-card__link { color: var(--iv-white); }
+.tile-card--overlay:hover .tile-card__link { color: var(--iv-white); }
+
+.tile-card--overlay .tile-card__more {
+	color: #CFE3F4;
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+
+.tile-card--overlay:hover .tile-card__more { color: var(--iv-white); }
+.tile-card--overlay:hover .tile-card__more svg { transform: translateX(4px); }
+
+/* The button in the corner says the card goes somewhere. It is decorative:
+   the title's anchor is what covers the tile. */
+.tile-card__go {
+	position: absolute;
+	z-index: 2;
+	right: clamp(16px, 1.6vw, 24px);
+	bottom: clamp(16px, 1.6vw, 24px);
+	display: inline-grid;
+	place-items: center;
+	width: clamp(40px, 3.4vw, 48px);
+	height: clamp(40px, 3.4vw, 48px);
+	border-radius: 50%;
+	background: var(--iv-primary);
+	color: var(--iv-white);
+	transition: background-color 300ms var(--iv-ease), transform 300ms var(--iv-ease);
+}
+
+.tile-card--overlay:hover .tile-card__go {
+	background: #1479C4;
+	transform: translateX(3px);
+}
+
+.tile-card--overlay .tile-card__fallback { position: absolute; inset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+	.tile-card--overlay .tile-card__media img,
+	.tile-card--overlay .tile-card__go,
+	.tile-card--overlay .tile-card__more svg { transition: none; }
+
+	.tile-card--overlay:hover .tile-card__media img { transform: none; }
+}
+
 /* The homepage grids sit on navy, so their cards are navy too — a tinted label
    on a dark section read as four bright rectangles floating on the background.
    Scoped to these two sections: the same card renders on the services archive,

@@ -53,7 +53,53 @@ $invergis_label = sprintf(
 	data-reveal
 	data-reveal-delay="<?php echo esc_attr( ( $invergis_index % $invergis_stagger ) * 50 ); ?>"
 >
-	<?php if ( 'media' === $invergis_variant ) : ?>
+	<?php if ( 'overlay' === $invergis_variant ) : ?>
+
+		<?php // The picture is the card: everything else sits over it. ?>
+		<span class="tile-card__media" aria-hidden="true">
+			<?php if ( $invergis_has_image ) : ?>
+				<?php
+				echo wp_get_attachment_image(
+					(int) $invergis_record['image_id'],
+					'invergis-card',
+					false,
+					array(
+						'alt'      => '',
+						'loading'  => 'lazy',
+						'decoding' => 'async',
+					)
+				);
+				?>
+			<?php elseif ( $invergis_artwork ) : ?>
+				<img src="<?php echo esc_url( $invergis_artwork ); ?>" alt="" loading="lazy" decoding="async" width="800" height="500">
+			<?php else : ?>
+				<span class="tile-card__fallback">
+					<?php invergis_icon( $invergis_record['icon'], array( 'size' => 64 ) ); ?>
+				</span>
+			<?php endif; ?>
+		</span>
+
+		<div class="tile-card__label">
+			<h3 class="tile-card__title">
+				<a
+					class="tile-card__link"
+					href="<?php echo esc_url( $invergis_record['url'] ); ?>"
+					aria-label="<?php echo esc_attr( $invergis_label ); ?>"
+				><?php echo esc_html( $invergis_record['title'] ); ?></a>
+			</h3>
+
+			<?php // Not a second link: the title's anchor already covers the tile. ?>
+			<span class="tile-card__more" aria-hidden="true">
+				<?php esc_html_e( 'Learn more', 'invergis' ); ?>
+				<?php invergis_icon( 'arrow-right', array( 'size' => 15 ) ); ?>
+			</span>
+		</div>
+
+		<span class="tile-card__go" aria-hidden="true">
+			<?php invergis_icon( 'arrow-right', array( 'size' => 20 ) ); ?>
+		</span>
+
+	<?php elseif ( 'media' === $invergis_variant ) : ?>
 
 		<span class="tile-card__media" aria-hidden="true">
 			<?php if ( $invergis_has_image ) : ?>
