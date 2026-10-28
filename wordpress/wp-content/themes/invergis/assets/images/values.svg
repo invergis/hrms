@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420" role="img" aria-hidden="true">
 <defs>
 <linearGradient id="vg" gradientTransform="rotate(145)"><stop offset="0" stop-color="#FBFCFE"/><stop offset=".55" stop-color="#EFF5FC"/><stop offset="1" stop-color="#E3EDF8"/></linearGradient>
-<radialGradient id="vglow"><stop offset="0" stop-color="#4FA3DB" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3DB" stop-opacity="0"/></radialGradient>
+<radialGradient id="vglow"><stop offset="0" stop-color="#4FA3E0" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3E0" stop-opacity="0"/></radialGradient>
 </defs>
 
 <rect width="560" height="420" fill="url(#vg)"/>
@@ -20,7 +20,7 @@
 <!-- Six commitments on one beam, three a side, and it stays level. -->
 <path d="M120 190H440" stroke="#0E65A7" stroke-width="3" stroke-linecap="round"/>
 <path d="M120 180V200M440 180V200" stroke="#0E65A7" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/>
-<circle cx="150" cy="190" r="6" fill="#0E65A7"/><circle cx="196" cy="190" r="6" fill="#0E65A7"/><circle cx="242" cy="190" r="6" fill="#0E65A7"/><circle cx="318" cy="190" r="6" fill="#4FA3DB"/><circle cx="364" cy="190" r="6" fill="#4FA3DB"/><circle cx="410" cy="190" r="6" fill="#9FC9E8"/>
+<circle cx="150" cy="190" r="6" fill="#0E65A7"/><circle cx="196" cy="190" r="6" fill="#0E65A7"/><circle cx="242" cy="190" r="6" fill="#0E65A7"/><circle cx="318" cy="190" r="6" fill="#4FA3E0"/><circle cx="364" cy="190" r="6" fill="#4FA3E0"/><circle cx="410" cy="190" r="6" fill="#9FC9E8"/>
 
 <path d="M280 198 L312 262 H248 Z" fill="#0E65A7" fill-opacity=".14" stroke="#0E65A7" stroke-opacity=".4" stroke-width="2" stroke-linejoin="round"/>
 

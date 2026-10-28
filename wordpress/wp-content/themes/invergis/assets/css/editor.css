@@ -19,7 +19,7 @@
 .editor-styles-wrapper h2,
 .editor-styles-wrapper h3,
 .editor-styles-wrapper h4 {
-	color: #111827;
+	color: #102A43;
 	font-weight: 600;
 	line-height: 1.2;
 	letter-spacing: -0.022em;
@@ -32,7 +32,7 @@
 .editor-styles-wrapper blockquote {
 	padding-left: 24px;
 	border-left: 3px solid #0E65A7;
-	color: #111827;
+	color: #102A43;
 	font-size: 1.25rem;
 }
 
