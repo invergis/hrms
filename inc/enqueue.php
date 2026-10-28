@@ -109,6 +109,9 @@ function invergis_enqueue_assets() {
 	wp_register_script( 'invergis-approach', INVERGIS_URI . 'assets/js/approach.js', array(), invergis_asset_version( 'assets/js/approach.js' ), true );
 	wp_script_add_data( 'invergis-approach', 'defer', true );
 
+	wp_register_script( 'invergis-industries', INVERGIS_URI . 'assets/js/industries.js', array(), invergis_asset_version( 'assets/js/industries.js' ), true );
+	wp_script_add_data( 'invergis-industries', 'defer', true );
+
 	// The explorer is the only thing that needs it, and it lives on one view.
 	if ( is_post_type_archive( 'service' ) ) {
 		wp_enqueue_script( 'invergis-tabs', INVERGIS_URI . 'assets/js/tabs.js', array(), invergis_asset_version( 'assets/js/tabs.js' ), true );
