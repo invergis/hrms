@@ -50,19 +50,19 @@ if ( $invergis_has_images ) {
 }
 ?>
 <section class="section section--industry-split" id="industries">
-	<div class="container industry-split">
-		<div class="industry-split__copy">
-			<?php if ( $invergis_head ) : ?>
-				<div class="industry-split__head" data-reveal>
-					<h2 class="industry-split__title"><?php echo esc_html( invergis_mod( 'industries_display' ) ); ?></h2>
+	<div class="container industry-split<?php echo $invergis_head ? '' : ' industry-split--headless'; ?>">
+		<?php if ( $invergis_head ) : ?>
+			<div class="industry-split__head" data-reveal>
+				<h2 class="industry-split__title"><?php echo esc_html( invergis_mod( 'industries_display' ) ); ?></h2>
 
-					<div class="industry-split__intro">
-						<p class="industry-split__lead"><?php echo esc_html( invergis_mod( 'industries_heading' ) ); ?></p>
-						<p class="industry-split__text"><?php esc_html_e( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ); ?></p>
-					</div>
+				<div class="industry-split__intro">
+					<p class="industry-split__lead"><?php echo esc_html( invergis_mod( 'industries_heading' ) ); ?></p>
+					<p class="industry-split__text"><?php esc_html_e( 'Sector context changes what good architecture looks like. We bring the patterns, constraints and regulatory realities of yours.', 'invergis' ); ?></p>
 				</div>
-			<?php endif; ?>
+			</div>
+		<?php endif; ?>
 
+		<div class="industry-split__main">
 			<ul class="industry-list" data-industry-list data-reveal>
 				<?php foreach ( $invergis_industries as $invergis_index => $invergis_industry ) : ?>
 					<li class="industry-list__item">
@@ -85,21 +85,21 @@ if ( $invergis_has_images ) {
 				</p>
 			<?php endif; ?>
 		</div>
-	</div>
 
-	<?php if ( $invergis_has_images ) : ?>
-		<div class="industry-split__media" aria-hidden="true">
-			<?php foreach ( $invergis_images as $invergis_index => $invergis_image ) : ?>
-				<?php if ( ! $invergis_image ) { continue; } ?>
-				<img
-					class="industry-split__shot<?php echo 0 === $invergis_index ? ' is-current' : ''; ?>"
-					src="<?php echo esc_url( $invergis_image ); ?>"
-					alt=""
-					data-industry-shot="<?php echo esc_attr( $invergis_index ); ?>"
-					<?php echo 0 === $invergis_index ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'; ?>
-					decoding="async"
-				>
-			<?php endforeach; ?>
-		</div>
-	<?php endif; ?>
+		<?php if ( $invergis_has_images ) : ?>
+			<div class="industry-split__media" aria-hidden="true">
+				<?php foreach ( $invergis_images as $invergis_index => $invergis_image ) : ?>
+					<?php if ( ! $invergis_image ) { continue; } ?>
+					<img
+						class="industry-split__shot<?php echo 0 === $invergis_index ? ' is-current' : ''; ?>"
+						src="<?php echo esc_url( $invergis_image ); ?>"
+						alt=""
+						data-industry-shot="<?php echo esc_attr( $invergis_index ); ?>"
+						<?php echo 0 === $invergis_index ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'; ?>
+						decoding="async"
+					>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+	</div>
 </section>
