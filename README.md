@@ -23,6 +23,20 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.4
+
+The ninth service is **IT Consulting & Strategy** again. It was renamed to
+carry "& Staff Augmentation" from an earlier reference; the later one keeps the
+theme's own title, and the brief says keep the existing titles. All nine now
+match that reference exactly, in order.
+
+A note on how the cards look: they take each service's **featured image** where
+one is set and the theme's bundled drawing otherwise. The bundled drawings are
+dark navy, so without featured images each card reads as a dark block above a
+light strip. With light illustrations — which is what the reference uses — the
+card is one continuous light panel. The layout is the same either way; only the
+picture changes.
+
 ### 1.8.3
 
 The service cards are redesigned: the illustration on top, the name underneath

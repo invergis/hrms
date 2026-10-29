@@ -283,8 +283,8 @@ function invergis_default_services() {
 			),
 		),
 		'it-consulting' => array(
-			'title'      => __( 'IT Consulting & Staff Augmentation', 'invergis' ),
-			'menu_title' => __( 'IT Consulting & Staff Augmentation', 'invergis' ),
+			'title'      => __( 'IT Consulting & Strategy', 'invergis' ),
+			'menu_title' => __( 'IT Consulting & Strategy', 'invergis' ),
 			'icon'       => 'consulting',
 			'tagline'    => __( 'Decisions made with evidence, sequenced to deliver.', 'invergis' ),
 			'excerpt'    => __( 'Technology strategy, architecture and roadmaps that connect investment to business outcomes — and survive contact with delivery.', 'invergis' ),
