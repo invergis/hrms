@@ -55,7 +55,7 @@ $invergis_label = sprintf(
 >
 	<?php if ( 'overlay' === $invergis_variant ) : ?>
 
-		<?php // The picture is the card: everything else sits over it. ?>
+		<?php // The picture sits above the content area, not behind it. ?>
 		<span class="tile-card__media" aria-hidden="true">
 			<?php if ( $invergis_has_image ) : ?>
 				<?php
@@ -93,11 +93,11 @@ $invergis_label = sprintf(
 				<?php esc_html_e( 'Learn more', 'invergis' ); ?>
 				<?php invergis_icon( 'arrow-right', array( 'size' => 15 ) ); ?>
 			</span>
-		</div>
 
-		<span class="tile-card__go" aria-hidden="true">
-			<?php invergis_icon( 'arrow-right', array( 'size' => 20 ) ); ?>
-		</span>
+			<span class="tile-card__go" aria-hidden="true">
+				<?php invergis_icon( 'arrow-right', array( 'size' => 20 ) ); ?>
+			</span>
+		</div>
 
 	<?php elseif ( 'media' === $invergis_variant ) : ?>
 
