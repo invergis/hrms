@@ -204,7 +204,7 @@
 .section--services,
 .section--industries {
 	position: relative;
-	background: #0B1E33;
+	background: var(--iv-navy-deep);
 	overflow: hidden;
 }
 
@@ -340,28 +340,33 @@
 .tile-card--media:hover .tile-card__link { color: var(--iv-primary); }
 
 
-/* Service cards: the picture is the card ================================== */
+/* Service cards: picture above, name below ================================ */
 
-/* One picture per card with the name over it, rather than a picture above a
-   tinted label. The card is the frame: a fixed ratio so a row lines up
-   whatever each picture's own proportions are. */
+/* The name used to sit on the picture behind a scrim, and on an illustration
+   with light areas it was hard to read whatever the scrim did. The picture and
+   the words now have their own areas: the illustration on top at its own
+   8:5 ratio, so nothing is cropped, and the name on the card's own ground
+   beneath it, where it is dark type on light and reads at 13.65:1. */
 .tile-card--overlay {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	gap: 0;
 	padding: 0;
-	aspect-ratio: 16 / 9.2;
 	overflow: hidden;
-	border: 0;
-	border-radius: 14px;
-	background: var(--iv-navy-raised);
-	isolation: isolate;
+	background: var(--iv-card);
+	border: 1px solid rgba(16, 42, 67, .08);
+	border-radius: 16px;
+	box-shadow: 0 2px 10px -4px rgba(11, 31, 53, .25);
+	transition: transform 250ms var(--iv-ease), box-shadow 250ms var(--iv-ease), border-color 250ms var(--iv-ease);
 }
 
+/* The illustrations are 8:5, so asking for that ratio crops none of them. */
 .tile-card--overlay .tile-card__media {
-	position: absolute;
-	inset: 0;
+	position: static;
 	margin: 0;
-	aspect-ratio: auto;
+	aspect-ratio: 8 / 5;
+	overflow: hidden;
 	border-radius: 0;
 	flex: none;
 }
@@ -370,83 +375,125 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-	transition: transform 600ms var(--iv-ease);
+	transition: transform 250ms var(--iv-ease);
 }
 
-.tile-card--overlay:hover .tile-card__media img { transform: scale(1.04); }
+/* No scrim: there is nothing to read over any more. */
+.tile-card--overlay::after { content: none; }
 
-/* The scrim the name is read against. Dark enough at the foot that white
-   type clears AA over any picture, and clear at the top so the picture is
-   still the thing you see. */
-.tile-card--overlay::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	background: linear-gradient(to top, rgba(7, 18, 31, .94) 0%, rgba(7, 18, 31, .82) 26%, rgba(7, 18, 31, .28) 56%, rgba(7, 18, 31, 0) 82%);
-}
-
+/* The name and the link in one column, the button beside them and centred
+   against both. The area grows to fill whatever height the row settles on,
+   which is what keeps a one-line card level with a two-line one. */
 .tile-card--overlay .tile-card__label {
-	position: absolute;
-	z-index: 2;
-	inset: auto 0 0 0;
-	gap: 10px;
-	padding: clamp(18px, 1.8vw, 26px);
-	padding-right: clamp(74px, 7vw, 94px);
+	position: static;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	/* Declared, not implicit: `grid-row: 1 / -1` on the button resolves -1
+	   against the EXPLICIT grid, so without these two rows it spans row one
+	   only and the button centres on the title instead of on both lines. */
+	grid-template-rows: auto auto;
+	align-items: center;
+	column-gap: 16px;
+	row-gap: 6px;
+	flex: 1;
+	padding: clamp(18px, 1.5vw, 22px);
 	background: none;
 }
 
 .tile-card--overlay .tile-card__title {
-	font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.3125rem);
-	font-weight: 700;
-	line-height: 1.22;
-	letter-spacing: -0.02em;
+	grid-column: 1;
+	font-size: clamp(1.125rem, 1.05rem + 0.2vw, 1.25rem);
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.012em;
 	text-wrap: balance;
 }
 
-.tile-card--overlay .tile-card__link { color: var(--iv-white); }
-.tile-card--overlay:hover .tile-card__link { color: var(--iv-white); }
+.tile-card--overlay .tile-card__link { color: var(--iv-ink); }
+.tile-card--overlay:hover .tile-card__link { color: var(--iv-primary); }
 
 .tile-card--overlay .tile-card__more {
-	color: #CFE3F4;
+	grid-column: 1;
+	color: var(--iv-primary);
 	font-size: 0.875rem;
 	font-weight: 500;
 }
 
-.tile-card--overlay:hover .tile-card__more { color: var(--iv-white); }
 .tile-card--overlay:hover .tile-card__more svg { transform: translateX(4px); }
 
-/* The button in the corner says the card goes somewhere. It is decorative:
-   the title's anchor is what covers the tile. */
-.tile-card__go {
-	position: absolute;
-	z-index: 2;
-	right: clamp(16px, 1.6vw, 24px);
-	bottom: clamp(16px, 1.6vw, 24px);
+/* Spans both text rows so it is centred against them however many lines the
+   name takes. */
+.tile-card--overlay .tile-card__go {
+	grid-column: 2;
+	grid-row: 1 / -1;
+	align-self: center;
 	display: inline-grid;
 	place-items: center;
-	width: clamp(40px, 3.4vw, 48px);
-	height: clamp(40px, 3.4vw, 48px);
+	width: clamp(40px, 3vw, 46px);
+	height: clamp(40px, 3vw, 46px);
 	border-radius: 50%;
 	background: var(--iv-primary);
 	color: var(--iv-white);
-	transition: background-color 300ms var(--iv-ease), transform 300ms var(--iv-ease);
+	transition: background-color 250ms var(--iv-ease), transform 250ms var(--iv-ease);
 }
+
+.tile-card--overlay:hover {
+	transform: translateY(-5px);
+	border-color: rgba(14, 101, 167, .28);
+	box-shadow: 0 18px 38px -16px rgba(14, 101, 167, .5);
+}
+
+/* The generic tile hover further down this file scales to 1.06 at the same
+   specificity, so it would win on order alone; naming both classes settles
+   it without moving either block. */
+.tile-card.tile-card--overlay:hover .tile-card__media img { transform: scale(1.03); }
 
 .tile-card--overlay:hover .tile-card__go {
-	background: #1479C4;
-	transform: translateX(3px);
+	background: var(--iv-primary-dark);
+	transform: translateX(2px);
 }
 
-.tile-card--overlay .tile-card__fallback { position: absolute; inset: 0; }
+/* Keyboard focus lands on the one anchor inside; the ring goes round the whole
+   card, because the card is what the anchor covers. The light blue reads at
+   6.06:1 against the navy section — it would be 2.56:1 on the card itself, so
+   it belongs outside it, which is where an outline sits. */
+.tile-card--overlay:has(.tile-card__link:focus-visible) {
+	outline: 3px solid var(--iv-secondary);
+	outline-offset: 3px;
+}
+
+.tile-card--overlay .tile-card__link:focus-visible { outline: none; }
+
+/* Without :has(), the ring still appears — on the link rather than the card. */
+@supports not selector(:has(*)) {
+	.tile-card--overlay .tile-card__link:focus-visible {
+		outline: 3px solid var(--iv-secondary);
+		outline-offset: 3px;
+	}
+}
+
+.tile-card--overlay .tile-card__fallback { position: static; aspect-ratio: 8 / 5; }
 
 @media (prefers-reduced-motion: reduce) {
+	.tile-card--overlay,
 	.tile-card--overlay .tile-card__media img,
 	.tile-card--overlay .tile-card__go,
 	.tile-card--overlay .tile-card__more svg { transition: none; }
 
-	.tile-card--overlay:hover .tile-card__media img { transform: none; }
+	.tile-card.tile-card--overlay:hover { transform: none; }
+	.tile-card.tile-card--overlay:hover .tile-card__media img { transform: none; }
+	.tile-card.tile-card--overlay:hover .tile-card__go { transform: none; }
 }
+
+/* The section the cards sit in: a narrower measure than the site's, the gap
+   and the breathing room the cards were specified with. */
+.section--services {
+	padding-block: clamp(80px, 7vw, 100px);
+}
+
+.section--services > .container { max-width: 1200px; }
+
+.card-grid--services { gap: 24px; }
 
 /* The homepage grids sit on navy, so their cards are navy too — a tinted label
    on a dark section read as four bright rectangles floating on the background.

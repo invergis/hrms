@@ -23,6 +23,39 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.3
+
+The service cards are redesigned: the illustration on top, the name underneath
+on the card's own ground.
+
+The name used to sit on the picture behind a scrim. On illustrations with light
+areas that was hard to read whatever the scrim did, and it is the thing this
+release fixes. Picture and words now have separate areas — the illustration at
+its own 8:5 ratio so nothing is cropped, about two thirds of the card at
+desktop width, and the name beneath it in `#102A43` on `#F0F8FF`, measured at
+**13.65:1** against the pixels actually painted behind it. "Learn more" clears
+AA at 5.69:1, and the round button sits beside them, centred on both lines.
+
+Cards are 16px-cornered with a subtle border and shadow, 24px apart, in a
+1200px measure with 80–100px of section padding, three to a row on desktop,
+two on tablet, one on mobile, every card the same height. Hover lifts the card
+5px, scales the illustration to 1.03, darkens the button and casts a soft blue
+shadow, all over 250ms; `prefers-reduced-motion` drops all of it. Keyboard
+focus draws a ring around the whole card.
+
+Two faults found by measuring rather than looking:
+
+- `grid-row: 1 / -1` on the button resolved `-1` against an *explicit* grid
+  that was never declared, so it spanned one row and centred on the title
+  instead of on both lines. The rows are declared now.
+- The generic tile hover scales to 1.06 and sits later in this stylesheet at
+  identical specificity, so it beat the 1.03 rule — including inside the
+  reduced-motion block, where the illustration kept scaling. Naming both
+  classes settles it.
+
+The nine services, their titles, links, illustrations and the dark navy band
+are unchanged; the band is now the palette's `#0B1F35`.
+
 ### 1.8.2
 
 Headings are set in **Poppins**, body copy stays **Inter**.
