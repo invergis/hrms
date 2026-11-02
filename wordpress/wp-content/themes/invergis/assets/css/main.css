@@ -99,7 +99,12 @@ body {
 	color: var(--iv-slate);
 	font-family: var(--iv-font);
 	font-size: var(--iv-fs-body);
-	line-height: 1.65;
+	/* 1.75, as the reference page sets its running text (16px over 28px).
+	   Poppins is wider than the face this was tuned for, so the extra leading
+	   is what keeps a long paragraph from closing up. Short blocks — card
+	   copy, labels, meta — keep their tighter values, and large leads keep
+	   theirs, because leading wants to fall as type grows. */
+	line-height: 1.75;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	overflow-x: hidden;

@@ -23,6 +23,21 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.6
+
+Body copy is led at **1.75**, as the reference page sets its running text
+(16px over 28px). The base `line-height` was 1.65, so every paragraph without
+a line-height of its own — section introductions included — now reads at the
+reference's rhythm. Poppins is wider than the face that 1.65 was tuned for,
+which is the other reason for the extra leading.
+
+Deliberately unchanged: short blocks (card copy, labels, meta) keep their
+tighter values, and large leads keep theirs, because leading should fall as
+type grows. Long-form article and case-study content was already 1.75.
+
+The theme sets body copy at 17px, so 1.75 lands at 30px rather than the
+reference's 28px; the ratio is what carries, not the absolute.
+
 ### 1.8.5
 
 Poppins throughout, matching the reference page.
