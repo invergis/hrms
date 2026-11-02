@@ -3,7 +3,7 @@
 Two supported paths. Pick one:
 
 - **[Managed hosting](#option-a--managed-hosting-recommended)** — Vercel + Railway/Render. Least ops work, generous free tiers, automatic HTTPS.
-- **[Self-hosted VPS](#option-b--self-hosted-vps-hostinger)** — Hostinger VPS with Docker + Caddy, database on Neon.
+- **[Self-hosted VPS](#option-b--self-hosted-vps-hostinger)** — Hostinger VPS with Docker + Caddy, Postgres in a container on the same VPS.
 
 ---
 
@@ -99,8 +99,9 @@ With no `SEED_ADMIN_PASSWORD` set, the seed generates a random password and prin
 
 ## Option B — Self-hosted VPS (Hostinger)
 
-The web app, API and Caddy run in Docker on one VPS; the database stays on
-Neon. Caddy serves both apps over HTTPS and renews certificates itself.
+Postgres, the web app, the API and Caddy run in Docker on one VPS. The API
+reaches Postgres by its service name (`postgres:5432`); its data lives in the
+`pgdata` volume and no database port is exposed. Caddy serves both apps over HTTPS and renews certificates itself.
 Requires Ubuntu 22.04/24.04 with at least 2 GB RAM (Hostinger KVM 1 or larger).
 
 ### 1. DNS
@@ -130,9 +131,15 @@ for builds, and creates `/opt/hrms/.env.production` from the template.
 
 ### 3. Configure
 
-Edit `/opt/hrms/.env.production`. Copy `DATABASE_URL`, `DIRECT_URL`,
+Edit `/opt/hrms/.env.production`. Set `POSTGRES_PASSWORD`, and use the same
+password, percent-encoded (`@` → `%40`, `,` → `%2C`), in `DATABASE_URL` and
+`DIRECT_URL` (`postgresql://appuser:<encoded>@postgres:5432/appdb`). Copy
 `ENCRYPTION_KEY`, `JWT_*` and `AUTH_SECRET` from the current host — a different
 `ENCRYPTION_KEY` makes existing encrypted PII unreadable.
+
+To move existing data in, start only Postgres
+(`docker compose … up -d postgres`), `pg_dump -Fc` the old database, and
+`pg_restore --no-owner --no-acl` it into `appdb` before starting the API.
 
 ### 4. Start
 
@@ -164,12 +171,26 @@ Before you let real users in:
 
 ### Database backups (self-hosted)
 
-Nothing backs up your Postgres volume automatically. At minimum, a nightly cron:
+Nothing backs up your Postgres volume automatically. `deploy/backup-db.sh`
+writes a `pg_dump` to `/root/db-backups` and keeps 14 days. Install it as a
+nightly cron (21:30 UTC = 03:00 IST):
 
 ```bash
-0 2 * * * docker compose -f /path/to/docker-compose.prod.yml exec -T postgres \
-  pg_dump -U invergis invergis_hrms | gzip > /backups/hrms-$(date +\%F).sql.gz
+echo '30 21 * * * root /opt/hrms/deploy/backup-db.sh >> /var/log/hrms-db-backup.log 2>&1' \
+  > /etc/cron.d/hrms-db-backup
+/opt/hrms/deploy/backup-db.sh   # run once now to check it works
 ```
+
+Restore (stops the API, replaces the data):
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production stop api
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres \
+  pg_restore -U appuser -d appdb --clean --if-exists --no-owner --no-acl < /root/db-backups/<file>.dump
+docker compose -f docker-compose.prod.yml --env-file .env.production start api
+```
+
+Also turn on Hostinger's automatic VPS backups (hPanel → VPS → Backups).
 
 Store copies off-server. A backup on the same machine as the database is not a backup.
 
