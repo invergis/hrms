@@ -27,7 +27,7 @@ function invergis_setting_defaults() {
 		// Brand.
 		'color_primary'        => '#0E65A7',
 		'color_dark'           => '#1c242c',
-		'font_family'          => 'inter',
+		'font_family'          => 'poppins',
 		'font_heading'         => 'poppins',
 
 		// Company.
