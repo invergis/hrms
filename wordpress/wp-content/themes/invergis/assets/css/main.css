@@ -47,7 +47,7 @@
 	--iv-border-strong: #CBD5E1;
 
 	/* Typography */
-	--iv-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--iv-font: 'Poppins', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 	/* Headings are set in their own face; both are re-declared inline from the
 	   Customizer, so a change there cascades the same way the brand colour
 	   does. The fallback chain is the body one, so a heading never drops to a

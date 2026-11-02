@@ -190,7 +190,7 @@ function invergis_page_has_form() {
 function invergis_font_choices() {
 	return array(
 		'inter'   => 'Inter:wght@400;500;600;700',
-		'poppins' => 'Poppins:wght@500;600;700',
+		'poppins' => 'Poppins:wght@400;500;600;700',
 		'manrope' => 'Manrope:wght@400;500;600;700;800',
 		'jakarta' => 'Plus Jakarta Sans:wght@400;500;600;700;800',
 	);
@@ -208,7 +208,7 @@ function invergis_font_choices() {
 function invergis_fonts_url() {
 	$families = invergis_font_choices();
 
-	$body    = get_theme_mod( 'invergis_font_family', 'inter' );
+	$body    = get_theme_mod( 'invergis_font_family', 'poppins' );
 	$heading = get_theme_mod( 'invergis_font_heading', 'poppins' );
 
 	$wanted = array();
@@ -263,7 +263,7 @@ add_filter( 'wp_resource_hints', 'invergis_resource_hints', 10, 2 );
 function invergis_dynamic_css() {
 	$primary = get_theme_mod( 'invergis_color_primary', '#0E65A7' );
 	$dark    = get_theme_mod( 'invergis_color_dark', '#1c242c' );
-	$family  = get_theme_mod( 'invergis_font_family', 'inter' );
+	$family  = get_theme_mod( 'invergis_font_family', 'poppins' );
 
 	$heading = get_theme_mod( 'invergis_font_heading', 'poppins' );
 
@@ -274,7 +274,7 @@ function invergis_dynamic_css() {
 		'jakarta' => "'Plus Jakarta Sans', ",
 		'system'  => '',
 	);
-	$stack = isset( $stacks[ $family ] ) ? $stacks[ $family ] : $stacks['inter'];
+	$stack = isset( $stacks[ $family ] ) ? $stacks[ $family ] : $stacks['poppins'];
 
 	// The heading face falls through to the body face, so a heading never
 	// drops to a serif in the moment before its webfont arrives.

@@ -23,6 +23,23 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.5
+
+Poppins throughout, matching the reference page.
+
+The page we were matching turned out to be set in `Poppins, arial, sans-serif`
+with body copy at 16px/400 — one family for headings and text alike, not a
+pairing. So the body face moves from Inter to Poppins and the request gains the
+**400 weight** body copy is set in; without it the browser would synthesise a
+regular from the 500 and the page would sit subtly heavy.
+
+That makes it one family in one request. Inter stays in the fallback stack
+behind Poppins, and as a Customizer choice, but is no longer downloaded — one
+fewer font file than the two-family version.
+
+Both faces remain selectable under **Brand & Typography**; picking two
+different ones still fetches both in a single request.
+
 ### 1.8.4
 
 The ninth service is **IT Consulting & Strategy** again. It was renamed to
