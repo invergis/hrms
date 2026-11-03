@@ -87,7 +87,11 @@ function invergis_setting_defaults() {
 		'services_heading'     => __( 'End-to-End Technology Solutions', 'invergis' ),
 		'services_overview'    => __( 'Ten practices, run by one accountable team. We start from the economics and the constraints that are real, agree the outcome success will be measured against, then ship in slices that prove it — strategy, architecture and engineering under the same roof, with the people who build it staying to run it.', 'invergis' ),
 		'industries_overview'  => __( 'Sector context changes what good architecture looks like. The regulation you answer to, the systems you inherited and the pace your market moves at are what a design has to hold. We bring the patterns and the constraints of yours, so the work starts from where you already are.', 'invergis' ),
-		'ai_heading'           => __( "Build What's Next With AI", 'invergis' ),
+		// The pipe marks where the accent colour takes over, as it does on the
+		// Why Us heading: the editor controls the break, not a word count.
+		'ai_heading'           => __( "Build What's Next With|AI", 'invergis' ),
+		// Shipped with the theme; replace it in the Customizer with your own.
+		'ai_image'             => INVERGIS_URI . 'assets/images/ai-hub.svg',
 		'ai_text'              => __( 'From strategy and experimentation to enterprise-scale implementation, we help organizations turn AI into measurable business outcomes.', 'invergis' ),
 		// A pipe marks where the accent colour takes over. No pipe, one colour.
 		'why_heading'          => __( 'Why Organizations|Choose Us', 'invergis' ),
@@ -929,4 +933,47 @@ function invergis_article_author( $post_id = null ) {
 	 * @param int   $post_id Post ID.
 	 */
 	return apply_filters( 'invergis_article_author', $author, $post_id );
+}
+
+/**
+ * Pick an icon for a capability named only by a string.
+ *
+ * Capabilities are stored as free text on the service record, so there is no
+ * icon to read. The map below matches on what the label says rather than on an
+ * exact title, which means a client who renames "Machine Learning" to "ML
+ * Engineering" keeps the chip instead of falling back to the generic mark.
+ *
+ * @param string $label Capability label.
+ * @return string Icon name.
+ */
+function invergis_capability_icon( $label ) {
+	$label = strtolower( (string) $label );
+
+	// Ordered: the first match wins, so the more specific phrases come first.
+	// "AI Strategy & Consulting" must not be caught by the "ai" fallback, and
+	// "Large Language Models" must not be caught by "natural language".
+	$map = array(
+		'knight'     => array( 'strategy', 'consult', 'advisory', 'roadmap', 'operating model' ),
+		'layers'     => array( 'language model', 'llm', 'foundation model', 'retrieval-augmented', 'retrieval' ),
+		'sparkle'    => array( 'generative', 'gen ai', 'content', 'synthesis' ),
+		'message'    => array( 'natural language', 'nlp', 'conversational', 'assistant', 'chat', 'speech', 'voice' ),
+		'bolt'       => array( 'automation', 'automate', 'agentic', 'agent', 'workflow', 'orchestration' ),
+		'ai'         => array( 'machine learning', 'deep learning', 'model', 'mlops', 'computer vision', 'neural' ),
+		'data'       => array( 'data', 'analytic', 'predictive', 'forecast', 'insight' ),
+		'cloud'      => array( 'cloud', 'platform', 'infrastructure' ),
+		'security'   => array( 'security', 'governance', 'responsible', 'compliance', 'risk', 'ethic' ),
+		'network'    => array( 'integration', 'api', 'pipeline', 'connect' ),
+		'product'    => array( 'application', 'product', 'engineering', 'software', 'build' ),
+		'experience' => array( 'experience', 'design', 'interface', 'personalis', 'personaliz' ),
+	);
+
+	foreach ( $map as $icon => $needles ) {
+		foreach ( $needles as $needle ) {
+			if ( false !== strpos( $label, $needle ) ) {
+				return $icon;
+			}
+		}
+	}
+
+	return 'ai';
 }
