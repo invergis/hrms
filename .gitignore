@@ -1,0 +1,14 @@
+# Build output
+invergis-*.zip
+
+# Local tooling and editors
+/node_modules/
+/vendor/
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Anything a local WordPress drops in a theme directory
+/debug.log

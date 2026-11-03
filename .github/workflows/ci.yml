@@ -1,0 +1,52 @@
+name: checks
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 7.4 is the floor style.css declares; 8.3 is what current hosts run.
+        php: ['7.4', '8.1', '8.3']
+
+    name: PHP ${{ matrix.php }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          ini-values: error_reporting=E_ALL, display_errors=On
+
+      - name: Syntax
+        run: |
+          find . -path ./tools -prune -o -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Duplicate declarations
+        run: php tools/check-duplicate-declarations.php
+
+      - name: Boot under a WordPress stand-in
+        run: php tools/boot-check.php
+
+      - name: Build the installable zip
+        run: tools/build-zip.sh
+
+      - name: Keep the zip for this run
+        if: matrix.php == '8.3'
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-zip
+          path: invergis-*.zip
+          if-no-files-found: error
