@@ -23,6 +23,40 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.9
+
+**Fixes the fatal error in 1.8.8. Upgrade straight past it.**
+
+1.8.8 declared `invergis_capability_icon()` in `inc/template-tags.php`. The
+theme already had a function of that name in `inc/capabilities.php`, so PHP hit
+a redeclaration at load and took the whole site down with "There has been a
+critical error on this website". `php -l` does not catch this — each file is
+valid on its own; only loading them together fails.
+
+The duplicate is gone, and the AI section now calls the resolver the theme
+already had, which is the better one: it takes an **assigned** icon per service
+and capability, falls back to **whole-word** keyword matching, and falls back
+again to the parent service's own icon. Whole-word matching is the point — the
+version 1.8.8 added matched substrings, so "Storage" would have been read as a
+retrieval capability.
+
+The six marks the design draws are now assignments in that map, under
+`artificial-intelligence`: knight, sparkle, stack, chip, speech bubble, bolt.
+The service page's capability cards read the same map, so a capability shows
+the same icon on the home page and on its own page.
+
+Nothing else about the section changed — the layout, illustration, dividers and
+contrast are as 1.8.8 describes them, and the 252 render checks still pass.
+
+Two checks were added so this class of error cannot ship again:
+
+* **A duplicate-declaration scan** over every function the theme declares. Run
+  against the 1.8.8 tree it names the clash and both files; against this one it
+  reports 215 functions and no duplicates.
+* **A boot harness** that loads `functions.php` under a WordPress stand-in and
+  renders every home template part, which is what surfaced the fatal in the
+  first place.
+
 ### 1.8.8
 
 **The AI & Generative AI section, redrawn to the design.**

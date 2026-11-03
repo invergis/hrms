@@ -4,9 +4,11 @@
  *
  * Three zones across the row: the copy, the illustration and a bordered grid
  * of the capabilities the AI service lists. The grid is built from the service
- * record's own capability strings, so editing that record edits this section —
- * the icons are matched to what each label says rather than stored alongside
- * it.
+ * record's own capability strings, so editing that record edits this section.
+ * Icons come from invergis_capability_icon(), the same resolver the service
+ * page's capability cards use — assigned per service where there is an
+ * assignment, keyword-matched where there is not — so a capability shows the
+ * same mark wherever it appears.
  *
  * @package Invergis
  */
@@ -99,7 +101,16 @@ $invergis_ai_image = (string) invergis_mod( 'ai_image' );
 				?>
 				<li class="section-ai__tile<?php echo esc_attr( $invergis_lifted ); ?>">
 					<span class="section-ai__tile-icon">
-						<?php invergis_icon( invergis_capability_icon( $invergis_capability ), array( 'size' => 26 ) ); ?>
+						<?php
+						invergis_icon(
+							invergis_capability_icon(
+								$invergis_capability,
+								$invergis_ai ? $invergis_ai['icon'] : 'ai',
+								$invergis_ai ? $invergis_ai['slug'] : 'artificial-intelligence'
+							),
+							array( 'size' => 26 )
+						);
+						?>
 					</span>
 					<span class="section-ai__tile-label"><?php echo esc_html( $invergis_capability ); ?></span>
 				</li>

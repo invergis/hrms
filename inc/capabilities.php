@@ -1702,17 +1702,20 @@ function invergis_capability_icon_map() {
 			'Big Data'                    => 'scalable',
 			'Machine Learning Analytics'  => 'ai',
 		),
+		// The first six carry the marks the AI section's design draws, and the
+		// home page and the service page read the same map, so a capability
+		// shows the same icon wherever it appears.
 		'artificial-intelligence' => array(
-			'AI Strategy & Consulting'   => 'consulting',
-			'Generative AI'              => 'ai',
-			'Large Language Models'      => 'communications',
-			'Machine Learning'           => 'innovation',
-			'Natural Language Processing' => 'quote',
-			'AI Automation'              => 'automation',
-			'AI-Powered Applications'    => 'product',
-			'Intelligent Assistants'     => 'user',
-			'Predictive Analytics'       => 'level',
-			'AI Integration'             => 'transform',
+			'AI Strategy & Consulting'    => 'knight',
+			'Generative AI'               => 'sparkle',
+			'Large Language Models'       => 'layers',
+			'Machine Learning'            => 'ai',
+			'Natural Language Processing' => 'message',
+			'AI Automation'               => 'bolt',
+			'AI-Powered Applications'     => 'product',
+			'Intelligent Assistants'      => 'user',
+			'Predictive Analytics'        => 'level',
+			'AI Integration'              => 'transform',
 		),
 		'digital-experience' => array(
 			'UX/UI Design'            => 'experience',
