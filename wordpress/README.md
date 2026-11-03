@@ -1,26 +1,20 @@
 # Corporate website (WordPress)
 
-This directory holds the public marketing website, which is separate from the
-HRMS application in `apps/`. It is a standard WordPress content directory, so it
-drops straight into a WordPress installation:
+The Invergis Enterprise theme used to live here, at
+`wordpress/wp-content/themes/invergis/`. It now has its own repository:
 
-```
-wordpress/wp-content/themes/invergis/
-```
+**https://github.com/invergis/invergis-enterprise-theme**
 
-Copy that folder into your site's `wp-content/themes/`, activate it under
-**Appearance → Themes**, and the starter content imports itself.
+It was extracted with `git subtree split`, so every commit that ever touched
+the theme went with it — this is a move, not a copy, and nothing was lost. The
+history is still in this repository too, up to the commit that removed it.
 
-Plugins are not committed here. They are installed from wordpress.org, which is
-how they stay patched. The theme knows about five of them — Elementor, Contact
-Form 7, Spam protection by CleanTalk, MonsterInsights and LiteSpeed Cache — and
-lists them under **Appearance → Theme Setup** with an Install or Activate button
-for each, so none has to be found by name. None is required: the site is
-complete without any of them.
+That repository is the theme itself: `style.css` sits at its root, which is
+what WordPress expects, so it clones straight into `wp-content/themes/invergis`
+or builds an installable zip with its own `tools/build-zip.sh`. Its README
+carries the full documentation — what an administrator can edit, the "What We
+Do" mega menu, the contact-form and SEO behaviour, the five plugins it knows
+about, and the Elementor integration.
 
-See [`wp-content/themes/invergis/README.md`](wp-content/themes/invergis/README.md)
-for the full documentation: what an administrator can edit, how the "What We Do"
-mega menu is driven, the contact-form and SEO behaviour, what the theme does with
-each of those plugins, and the Elementor integration.
-
-Nothing here is wired to the HRMS app — the two deploy independently.
+The marketing site and the HRMS application in `apps/` were never wired to each
+other and deploy independently, which is what made the split clean.
