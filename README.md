@@ -23,6 +23,47 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.8
+
+**The AI & Generative AI section, redrawn to the design.**
+
+Three zones across the row — copy, illustration, capability grid — in place of
+the copy-and-checklist pair it was. The words did not change: the eyebrow,
+heading, lead and button label were already what the design asks for, and the
+grid is the first six capabilities on the *Artificial Intelligence* service
+record, so editing that record edits this section.
+
+* **A new illustration**, `assets/images/ai-hub.svg`: an isometric AI processor
+  linked out to cloud, servers, data, analytics, code and automation. Drawn for
+  this theme — 11 KB of vector, no stock art, no font dependency (the chip's
+  "AI" is stroked, not typeset). It is a Customizer setting (**AI section
+  illustration**), so it can be replaced or cleared.
+* **Icons matched to what each label says**, not stored beside it. Capabilities
+  are free text on the service record, so `invergis_capability_icon()` reads the
+  label: *AI Strategy & Consulting* takes a knight, *Generative AI* a sparkle,
+  *Large Language Models* the stack, *Machine Learning* the chip, *Natural
+  Language Processing* a speech bubble, *AI Automation* a bolt — the six the
+  design draws. Rename one and it keeps a sensible mark. Four new glyphs ship
+  with it (`knight`, `sparkle`, `message`, `bolt`), all selectable elsewhere.
+* **The heading's accent word** now uses the pipe the Why Us heading already
+  uses: `Build What's Next With|AI`. An editor moves the break; the theme does
+  not guess at a word count. A site still holding the un-piped default is
+  migrated on upgrade.
+* **Dividers that do not depend on the column count.** The grid runs 2, 3, 2
+  and 1 across as the page narrows. The per-breakpoint `nth-child` rules that
+  used to draw its hairlines lost to each other on specificity — the narrow
+  ones never applied, so cells doubled the panel's border at phone widths. Each
+  cell now casts its own top and left hairline outward, where the panel's
+  `overflow: hidden` clips the outermost ones. One rule, every breakpoint.
+
+Measured at nine widths from 1600 down to 360 (252 checks): no label exceeds
+two lines, nothing overflows, the artwork never reaches either neighbour, and
+every divider is present without doubling. Contrast on the band — heading
+16.50:1, lead 8.61:1, eyebrow 6.01:1, the accent word 5.56:1, tile labels
+8.29:1, tile icons 4.02:1. The button's fill was set from the brand colour at
+62%, where white on it read **4.42:1**; it is 74% now and reads 4.95:1, with
+the hover at 4.60:1.
+
 ### 1.8.7
 
 **One dark ground for the whole site: `#071F3D`.**

@@ -58,6 +58,13 @@ function invergis_icon_paths() {
 		// so the set still reads as one family.
 		'strategy'       => '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 21h6"/><path d="M12 18v3"/><path d="m7 13.5 3-3 2.2 2.2L17 8"/><path d="M17 11V8h-3"/>',
 		'layers'         => '<path d="m12 3 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4"/><path d="m4 16.5 8 4 8-4"/>',
+		// Drawn for the AI capability tiles: a knight for strategy, a sparkle
+		// for generative work, a speech bubble for language and a bolt for
+		// automation. The chip ('ai') and stack ('layers') were already here.
+		'knight'         => '<path d="M6.4 21.5h11.2v-1.7a1.5 1.5 0 0 0-1.5-1.5H7.9a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M16.1 18.3v-5c0-3-1.9-5.7-4.8-6.7L9.2 5.9 10 2.4 6.5 5.3A5.5 5.5 0 0 0 4.5 9.6l.1 1.6 2.2-2 1.5 2.1a1.7 1.7 0 0 0 1.9.5l1.7-.6-1.5 1.4a6.2 6.2 0 0 0-2 4.6v1.1"/>',
+		'sparkle'        => '<path d="M10 3c.6 3.6 2.9 5.9 6.5 6.5-3.6.6-5.9 2.9-6.5 6.5-.6-3.6-2.9-5.9-6.5-6.5C7.1 8.9 9.4 6.6 10 3z"/><path d="M18 14.5c.3 1.7 1.4 2.8 3 3-1.6.3-2.7 1.4-3 3-.3-1.6-1.4-2.7-3-3 1.6-.2 2.7-1.3 3-3z"/>',
+		'message'        => '<path d="M21 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4.5 4V5.5A2.5 2.5 0 0 1 6 3h12.5A2.5 2.5 0 0 1 21 5.5z"/><path d="M7.5 8h9M7.5 12h5.5"/>',
+		'bolt'           => '<path d="M13.2 2 4.5 13.6h6.2L10.8 22l8.7-11.6h-6.2z"/>',
 		'network'        => '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.4 6.7 6.2 15.9M13.6 6.7l4.2 9.2M7.2 18h9.6"/>',
 
 		// Industries.
@@ -206,6 +213,7 @@ function invergis_selectable_icons() {
 		'consulting', 'staffing', 'automation', 'security', 'finance', 'technology',
 		'healthcare', 'insurance', 'retail', 'communications', 'manufacturing',
 		'professional', 'public-sector', 'logistics',
+		'layers', 'network', 'strategy', 'knight', 'sparkle', 'message', 'bolt',
 		'expertise', 'business', 'flexible', 'innovation', 'scalable',
 		'partnership', 'default',
 	);

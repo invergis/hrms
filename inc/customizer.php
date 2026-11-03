@@ -544,6 +544,7 @@ function invergis_customize_register( $wp_customize ) {
 		'industries_overview' => array( 'label' => __( 'Industries page introduction', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field', 'description' => __( 'The Overview section on the /industries/ landing page.', 'invergis' ) ),
 		'ai_heading'        => array( 'label' => __( 'AI section heading', 'invergis' )  ),
 		'ai_text'           => array( 'label' => __( 'AI section text', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field'  ),
+		'ai_image'          => array( 'label' => __( 'AI section illustration', 'invergis' ), 'type' => 'image', 'sanitize' => 'esc_url_raw', 'description' => __( 'Sits between the copy and the capability grid. That section is dark, so the one the theme ships is drawn to read on navy; clear the field and the copy and grid share the row.', 'invergis' ) ),
 		'why_heading'       => array( 'label' => __( 'Why-choose-us heading', 'invergis' ), 'description' => __( 'A pipe character marks where the second colour starts, e.g. "Why Organizations|Choose Us". Leave it out for a single colour.', 'invergis' ) ),
 		'why_text'          => array( 'label' => __( 'Why-choose-us paragraph', 'invergis' ), 'type' => 'textarea', 'sanitize' => 'sanitize_textarea_field' ),
 		'why_image'         => array( 'label' => __( 'Why-choose-us illustration', 'invergis' ), 'type' => 'image', 'description' => __( 'Sits under the paragraph. The theme ships one; replace it with your own, or clear it and the column is copy alone.', 'invergis' ) ),

@@ -92,6 +92,14 @@ function invergis_run_migrations() {
 		set_theme_mod( 'invergis_color_dark', '#071F3D' );
 	}
 
+	// The AI section's heading now carries a pipe marking where the accent
+	// colour starts, the way the Why Us heading does. Add it where the stored
+	// heading is still the exact text this theme shipped; an edited heading is
+	// the client's and is left to render in one colour.
+	if ( "Build What's Next With AI" === (string) get_theme_mod( 'ai_heading', '' ) ) {
+		set_theme_mod( 'ai_heading', "Build What's Next With|AI" );
+	}
+
 	// The About page used to be plain prose; it now has a template carrying the
 	// narrative, vision, mission, values and culture. Point it at the template,
 	// unless the page has since been given one of its own.

@@ -611,33 +611,199 @@
 
 /* AI feature section ======================================================= */
 
+/* Three zones across the row: copy, illustration, capability grid. The middle
+   column is the narrowest — the artwork is square and reads at any size, while
+   the two text columns need their width to keep labels off a third line. */
+.section--ai { position: relative; overflow: hidden; }
+
+/* The band is the site's dark ground with a bloom behind the artwork, so the
+   illustration sits in light rather than on a flat fill. */
+.section--ai::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(60% 70% at 52% 46%, rgba(46, 124, 196, .30), transparent 70%),
+		radial-gradient(45% 60% at 100% 0%, rgba(79, 163, 224, .16), transparent 68%);
+	pointer-events: none;
+}
+
+/* A hairline arc off the top-right corner, as the design carries. */
+.section--ai::after {
+	content: "";
+	position: absolute;
+	top: -82%;
+	right: -7%;
+	width: min(46%, 640px);
+	aspect-ratio: 1;
+	border: 1px solid rgba(79, 163, 224, .26);
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+.section-ai__waves {
+	position: absolute;
+	inset: auto 0 0;
+	height: 58%;
+	pointer-events: none;
+}
+
+.section-ai__waves svg { width: 100%; height: 100%; display: block; }
+
 .section-ai {
 	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-	gap: clamp(32px, 4vw, 72px);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 0.84fr) minmax(0, 1.14fr);
+	gap: clamp(24px, 2.4vw, 44px);
 	align-items: center;
 }
 
-.section-ai__heading { margin: 0 0 20px; font-size: var(--iv-fs-h2); text-wrap: balance; }
-.section-ai__text { margin: 0 0 30px; font-size: var(--iv-fs-lead); color: #A8BED2; max-width: 54ch; }
-
-.section-ai__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .08); border-radius: var(--iv-radius-lg); overflow: hidden; }
-
-.section-ai__item {
+.section-ai__eyebrow {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 20px 22px;
-	background: rgba(11, 34, 57, .92);
-	color: #CFE0EE;
-	font-size: var(--iv-fs-small);
-	font-weight: 500;
-	transition: background-color var(--iv-fast) var(--iv-ease);
+	gap: 16px;
+	margin: 0 0 20px;
+	color: var(--iv-secondary);
+	font-size: var(--iv-fs-eyebrow);
+	font-weight: 600;
+	letter-spacing: .16em;
+	text-transform: uppercase;
 }
 
-.section-ai__item:hover { background: rgba(14, 101, 167, .22); }
-.section-ai__item svg { color: var(--iv-secondary); }
+/* The rule that runs off the end of the eyebrow. It is capped rather than
+   flexible so it stays the drawn length instead of filling the column. */
+.section-ai__eyebrow::after {
+	content: "";
+	width: clamp(34px, 4vw, 56px);
+	height: 1px;
+	background: currentcolor;
+	opacity: .85;
+}
+
+.section-ai__heading {
+	margin: 0 0 20px;
+	color: var(--iv-white);
+	font-size: var(--iv-fs-h2);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+.section-ai__accent { color: #3D9BEA; }
+
+.section-ai__text { margin: 0 0 32px; font-size: var(--iv-fs-lead); color: #A8BED2; max-width: 46ch; }
+
+.section-ai__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* The button is lifted off the brand colour: at full strength the fill sits
+   too close to the band to read as raised. It still tracks the Customizer. */
+.section-ai__btn {
+	padding: 16px 28px;
+	/* Lifted off the brand colour so the fill reads as raised against the
+	   band — but only so far: white on it has to hold 4.5:1, which a 62% mix
+	   missed at 4.42:1. Measured, this is 4.95:1 and the hover 4.60:1. */
+	background: color-mix(in srgb, var(--iv-primary) 74%, #4FA3E0);
+	border-color: transparent;
+	border-radius: var(--iv-radius-lg);
+	font-size: 1rem;
+}
+
+.section-ai__btn:hover,
+.section-ai__btn:focus-visible {
+	background: color-mix(in srgb, var(--iv-primary) 66%, #4FA3E0);
+	border-color: transparent;
+}
+
+@supports not (background: color-mix(in srgb, #000 50%, #fff)) {
+	/* The same two mixes, resolved against the shipped brand colour. */
+	.section-ai__btn { background: #1F75B6; }
+	.section-ai__btn:hover, .section-ai__btn:focus-visible { background: #247ABA; }
+}
+
+.section-ai__visual { position: relative; display: grid; place-items: center; }
+
+.section-ai__art {
+	width: 100%;
+	/* The artwork is allowed past its track and into the gaps either side: the
+	   row has three zones and only this one can give, so holding it to the
+	   track would leave it reading as a thumbnail between two text columns.
+	   Checked against the neighbouring zones, not against the track. */
+	width: min(118%, 460px);
+	max-width: none;
+	height: auto;
+	/* The artwork is drawn to sit in the band's bloom, so it carries no plate
+	   of its own; the glow below seats it without one. */
+	filter: drop-shadow(0 24px 48px rgba(4, 18, 36, .55));
+}
+
+/* Capability grid ---------------------------------------------------------
+   One bordered surface divided by hairlines, not six separate cards.
+
+   The dividers are an outer shadow on every cell's top and left edge, not a
+   border on selected cells. A cell in the first row or column casts its shadow
+   outside the grid's padding box, where `overflow: hidden` clips it, so the
+   panel's own border is never doubled. The point is that this holds at any
+   column count: the grid runs 2, 3, 2 and 1 across as the page narrows, and
+   the per-breakpoint nth-child rules this replaces lost to each other on
+   specificity — the narrow ones never applied. */
+.section-ai__grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid rgba(79, 163, 224, .38);
+	border-radius: 14px;
+	overflow: hidden;
+	background: rgba(9, 38, 72, .84);
+	--iv-ai-line: rgba(79, 163, 224, .26);
+}
+
+.section-ai__grid[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
+
+.section-ai__tile {
+	display: flex;
+	align-items: center;
+	gap: clamp(12px, 1vw, 16px);
+	min-height: 104px;
+	padding: 18px clamp(14px, 1.2vw, 20px);
+	color: var(--iv-white);
+	box-shadow: -1px 0 0 0 var(--iv-ai-line), 0 -1px 0 0 var(--iv-ai-line);
+}
+
+/* A shade lighter than the house secondary: against the panel that token
+   measured 3.02:1, which clears the 3:1 bar for a graphic by nothing at all.
+   This reads 4.02:1, so the margin survives a change of dark colour. */
+.section-ai__tile-icon { display: grid; place-items: center; flex: none; color: #74BCEF; }
+
+.section-ai__tile-label {
+	/* The label has to hold two lines in a cell that is a third of the panel.
+	   It is set from the column rather than fixed: at 1440 a three-word label
+	   such as "Natural Language Processing" needs the smaller end to stay on
+	   two lines. */
+	font-size: clamp(0.8125rem, 0.72rem + 0.28vw, 0.9375rem);
+	font-weight: 600;
+	/* Short, tight blocks keep their own leading; the page's 1.75 would open
+	   a two-line label into something that reads as two items. */
+	line-height: 1.35;
+	letter-spacing: -0.004em;
+}
+
+/* One cell is lifted out of the grid so the panel reads as a surface rather
+   than a table. */
+.section-ai__tile.is-lifted {
+	background: linear-gradient(135deg, rgba(79, 163, 224, .34), rgba(79, 163, 224, .09));
+	/* The gradient is lightest exactly where its own dividers sit, which left
+	   them at 1.06:1 against the cell — present, but barely. Brightening the
+	   line on this cell alone keeps its edges reading at any column count. */
+	--iv-ai-line: rgba(141, 208, 247, .42);
+	/* The dividers come first so the cell keeps its edges, then the ring. */
+	box-shadow:
+		-1px 0 0 0 var(--iv-ai-line),
+		0 -1px 0 0 var(--iv-ai-line),
+		inset 0 0 0 1px rgba(127, 201, 245, .26);
+}
 
 /* Why choose us ============================================================ */
 
@@ -1905,6 +2071,11 @@ a.cap-card__inner:hover .cap-card__go {
 
 @media (max-width: 1200px) {
 	.approach { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
+
+	/* Below three columns the capability grid cannot hold a two-line label in
+	   its share, so it drops under the row and runs three across instead. */
+	.section-ai { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); }
+	.section-ai__grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Two a row on a tablet, one on a phone. Both drop the 24-column track rather
@@ -1924,7 +2095,12 @@ a.cap-card__inner:hover .cap-card__go {
 	.hero__inner { grid-template-columns: 1fr; }
 	.hero__visual { order: -1; max-width: 440px; }
 	.section-intro, .section-ai, .contact-layout, .job-layout, .detail-intro { grid-template-columns: 1fr; }
-	.section-ai__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+	/* Stacked: copy, artwork, grid. The artwork is capped so it does not
+	   become the tallest thing on the page on a tablet. */
+	.section-ai__visual { max-width: 420px; justify-self: center; }
+	.section-ai__text { max-width: 60ch; }
+	.section-ai__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.job-summary { position: static; }
 	.cta-band { grid-template-columns: 1fr; }
 	.use-case-list { grid-template-columns: 1fr; }
@@ -1948,7 +2124,8 @@ a.cap-card__inner:hover .cap-card__go {
 
 @media (max-width: 576px) {
 	.inquiry__grid { grid-template-columns: 1fr; }
-	.section-ai__list { grid-template-columns: 1fr; }
+	.section-ai__grid { grid-template-columns: minmax(0, 1fr); }
+	.section-ai__tile { min-height: 0; }
 	.inquiry__actions { flex-direction: column; align-items: stretch; }
 }
 
