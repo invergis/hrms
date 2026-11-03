@@ -80,12 +80,16 @@ function invergis_run_migrations() {
 	// defaults, so they would keep appearing.
 	invergis_retire_industries( array( 'manufacturing', 'professional-services' ) );
 
-	// The dark section colour moved from #071A2B to #1c242c. A site still
-	// holding the old value as a stored setting would keep rendering it, so
-	// move it across — but only where it is exactly the colour this theme used
-	// to ship. A colour the client chose is theirs.
-	if ( '#071a2b' === strtolower( (string) get_theme_mod( 'invergis_color_dark', '' ) ) ) {
-		set_theme_mod( 'invergis_color_dark', '#1c242c' );
+	// The dark section colour is now #071F3D, and every dark band on the site
+	// shares it. A site holding one of the colours this theme used to ship as
+	// a stored setting would keep rendering that instead, so move it across —
+	// but only where it is exactly a colour we shipped. A colour the client
+	// chose in the Customizer is theirs and stands.
+	$superseded_darks = array( '#071a2b', '#1c242c' );
+	$stored_dark      = strtolower( (string) get_theme_mod( 'invergis_color_dark', '' ) );
+
+	if ( in_array( $stored_dark, $superseded_darks, true ) ) {
+		set_theme_mod( 'invergis_color_dark', '#071F3D' );
 	}
 
 	// The About page used to be plain prose; it now has a template carrying the

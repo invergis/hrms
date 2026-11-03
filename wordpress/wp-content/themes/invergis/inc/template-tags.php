@@ -26,7 +26,7 @@ function invergis_setting_defaults() {
 	$defaults = array(
 		// Brand.
 		'color_primary'        => '#0E65A7',
-		'color_dark'           => '#1c242c',
+		'color_dark'           => '#071F3D',
 		'font_family'          => 'poppins',
 		'font_heading'         => 'poppins',
 

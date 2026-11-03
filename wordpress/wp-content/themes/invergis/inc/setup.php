@@ -51,7 +51,7 @@ function invergis_setup() {
 			array(
 				'name'  => __( 'Deep Navy', 'invergis' ),
 				'slug'  => 'navy',
-				'color' => '#1c242c',
+				'color' => '#071F3D',
 			),
 			array(
 				'name'  => __( 'Navy Elevated', 'invergis' ),

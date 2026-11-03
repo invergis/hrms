@@ -71,7 +71,7 @@ $invergis_eyebrow    = invergis_mod( 'hero_eyebrow', __( 'Enterprise Technology 
 					</linearGradient>
 					<radialGradient id="iv-hero-glow" cx="0" cy="0" r="1" gradientTransform="translate(260 230) scale(230)" gradientUnits="userSpaceOnUse">
 						<stop stop-color="#4FA3DB" stop-opacity=".28"/>
-						<stop offset="1" stop-color="#1c242c" stop-opacity="0"/>
+						<stop offset="1" stop-color="#071F3D" stop-opacity="0"/>
 					</radialGradient>
 				</defs>
 
