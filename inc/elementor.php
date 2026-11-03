@@ -36,7 +36,7 @@ function invergis_elementor_support() {
 		'elementor-default-colors',
 		array(
 			'primary'   => '#0E65A7',
-			'secondary' => '#1c242c',
+			'secondary' => '#071F3D',
 			'text'      => '#102A43',
 			'accent'    => '#4FA3E0',
 		)
@@ -139,7 +139,7 @@ function invergis_seed_elementor_kit() {
 
 	$settings['system_colors'] = array(
 		array( '_id' => 'primary',   'title' => __( 'Primary', 'invergis' ),        'color' => get_theme_mod( 'invergis_color_primary', '#0E65A7' ) ),
-		array( '_id' => 'secondary', 'title' => __( 'Dark', 'invergis' ),           'color' => get_theme_mod( 'invergis_color_dark', '#1c242c' ) ),
+		array( '_id' => 'secondary', 'title' => __( 'Dark', 'invergis' ),           'color' => get_theme_mod( 'invergis_color_dark', '#071F3D' ) ),
 		array( '_id' => 'text',      'title' => __( 'Text', 'invergis' ),           'color' => '#102A43' ),
 		array( '_id' => 'accent',    'title' => __( 'Accent', 'invergis' ),         'color' => '#4FA3E0' ),
 	);

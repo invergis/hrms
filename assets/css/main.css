@@ -27,11 +27,16 @@
 	--iv-primary-light: #E7F1F8;
 	--iv-primary-rgb: 14, 101, 167;
 	--iv-secondary: #4FA3E0;
-	--iv-navy: #1c242c;
-	--iv-navy-raised: #0B2239;
-	--iv-navy-line: #14375A;
-	/* The dark band behind the service cards, and the card ground on it. */
-	--iv-navy-deep: #0B1F35;
+	/* One dark ground for the whole site. The dark bands used to be two
+	   tones — a near-neutral #1c242c for the hero, capability and footer
+	   blocks and a separate #0B1F35 behind the service and industry cards —
+	   which read as two different darks stacked down the page. Both are now
+	   this navy, so every dark surface is the same colour and the raised and
+	   line tones are tints of it. Re-declared inline from the Customizer, so
+	   changing the dark colour moves the whole family together. */
+	--iv-navy: #071F3D;
+	--iv-navy-raised: #0E2B4E;
+	--iv-navy-line: #1B3E6A;
 	--iv-card: #F0F8FF;
 
 	/* Neutrals. The palette names a page ground, an alternate section ground

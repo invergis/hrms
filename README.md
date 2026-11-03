@@ -23,6 +23,41 @@ the upload did not replace the theme — WordPress refuses a zip whose version i
 not newer than the installed one. Check the number there against the one in
 `style.css` before looking for the change on the site.
 
+### 1.8.7
+
+**One dark ground for the whole site: `#071F3D`.**
+
+The dark surfaces were two colours, not one. The hero, the capability band,
+the code blocks and the footer took `#1c242c` — a near-neutral charcoal — while
+the service and industry card bands took `#0B1F35`, a true navy. Stacked down a
+page the two read as a mismatch rather than a system, which is what the
+screenshots showed. Every dark surface is now the one navy.
+
+* `--iv-navy` is `#071F3D`, and `--iv-navy-deep` is gone: the service and
+  industry bands point at `--iv-navy` like everything else, so there is a
+  single token to change.
+* `--iv-navy-raised` (`#0E2B4E`) and `--iv-navy-line` (`#1B3E6A`) are tints of
+  it rather than of the old charcoal. The raised tone is what separates two
+  dark sections stacked in a row; against the band it now steps **1.16:1**
+  where the old pair stepped 1.03:1, so stacked layers actually read as layers.
+* The hero and page-hero gradients took their base stop as a literal
+  `#1c242c`, which meant the Customizer's dark colour never reached them. They
+  now start from `var(--iv-navy)`, so changing the dark colour moves the heroes
+  with the rest of the site.
+* A site already holding `#1c242c` (or the older `#071A2B`) as its stored
+  **Customizer** dark colour is migrated to `#071F3D` on upgrade. A colour the
+  client picked themselves is left alone.
+
+Measured at 1440 on the real stylesheets: every text colour on the new ground
+passes AA with room — white headings 16.50:1, body `#A8BED2` 8.61:1, the
+`#6FB3E2` eyebrow 7.25:1, footer body `#93A9BF` 6.81:1, footer links 10.88:1,
+code blocks 12.51:1. The light service card reads 15.38:1 against the band.
+
+Deliberately unchanged: the light palette. Page `#F7FAFF`, alternate `#EDF5FD`,
+white header and cards, `#102A43` headings and `#526579` body are the values
+supplied for the light side of the site and have not moved. This release
+changes what was already dark, not the pages that were light.
+
 ### 1.8.6
 
 Body copy is led at **1.75**, as the reference page sets its running text

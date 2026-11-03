@@ -8,7 +8,10 @@
 
 .hero {
 	position: relative;
-	background: linear-gradient(165deg, #1c242c 0%, #0B2239 52%, #0E3355 100%);
+	/* The base stop is the site's dark ground, so the Customizer's dark
+	   colour now cascades into the hero instead of being hardcoded past it;
+	   the upper stops are tints of it that carry the wash. */
+	background: linear-gradient(165deg, var(--iv-navy) 0%, #0B2F5B 52%, #104A80 100%);
 	color: #A8BED2;
 	padding-top: clamp(3rem, 2rem + 4vw, 6rem);
 	padding-bottom: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
@@ -128,7 +131,7 @@
 
 .page-hero {
 	position: relative;
-	background: linear-gradient(160deg, #1c242c 0%, #0B2239 60%, #0D2E4B 100%);
+	background: linear-gradient(160deg, var(--iv-navy) 0%, #0B2F5B 60%, #0E4270 100%);
 	color: #A8BED2;
 	padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
 	padding-bottom: clamp(3rem, 2.2rem + 3vw, 5rem);
@@ -197,14 +200,16 @@
 
 /* Both grids sit on the brand's navy so the two primary routes into the site
    read as the most prominent blocks on the page. A flat fill rather than the
-   wash these used to carry: the cards are #13304F, and a gradient running
-   from #1c242c to #0C3159 crossed that value halfway down, so a card read as
-   raised at the top of the section and sunken at the bottom. The grid and
-   arcs over it still give the block its depth. */
+   wash these used to carry: a gradient crossed the card value halfway down,
+   so a card read as raised at the top of the section and sunken at the
+   bottom. The grid and arcs over it still give the block its depth.
+
+   These used to take a navy of their own, one shade off the other dark
+   sections; they now share the site's single dark ground. */
 .section--services,
 .section--industries {
 	position: relative;
-	background: var(--iv-navy-deep);
+	background: var(--iv-navy);
 	overflow: hidden;
 }
 
