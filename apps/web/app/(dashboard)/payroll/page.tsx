@@ -197,18 +197,18 @@ export default function PayrollPage() {
         )}
       >
         <div className="overflow-auto">
-          <table className="data-table min-w-[1320px]">
+          <table className="data-table min-w-[1100px]">
             <thead>
               <tr>
-                <th>Payroll ID</th><th>Employee</th><th>Department</th><th>Pay period</th>
+                <th>Payroll ID</th><th>Employee</th><th>Pay period</th>
                 <th>Total Pay</th><th>Tax Withheld</th><th>Deductions</th><th>Net Pay</th>
-                <th>Payment Details</th><th>Employer Liability</th><th>Total Expenses</th>
-                <th>Status</th><th>Date</th><th>Actions</th>
+                <th>Employer Liability</th><th>Total Expenses</th>
+                <th>Status</th><th>Date</th><th className="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {isLoading || !payPeriods ? <EmptyRow colSpan={14} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={14} message="No payroll records match your filters." />
+              {isLoading || !payPeriods ? <EmptyRow colSpan={12} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={12} message="No payroll records match your filters." />
                 : items.map((p) => (
                   <tr key={p.id}>
                     <td className="font-mono text-[12px]">{p.payrollCode}</td>
@@ -217,7 +217,6 @@ export default function PayrollPage() {
                         <Avatar initials={p.employee.initials} />{p.employee.name}
                       </div>
                     </td>
-                    <td>{p.department}</td>
                     <td className="text-[12px] text-muted">
                       {fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}
                     </td>
@@ -225,7 +224,6 @@ export default function PayrollPage() {
                     <td>{money(p.taxWithheld)}</td>
                     <td>{money(p.otherDeductions)}</td>
                     <td className="font-bold">{money(p.netPay)}</td>
-                    <td className="text-[12px]">{paymentDetails(p)}</td>
                     <td>
                       {money(p.employerLiability)}
                       {p.employerPaymentStatus !== "NOT_DUE" && (
@@ -235,8 +233,8 @@ export default function PayrollPage() {
                     <td className="font-bold">{money(p.totalExpenses)}</td>
                     <td><StatusPill status={p.status} /></td>
                     <td>{fmtDate(p.payrollDate)}</td>
-                    <td>
-                      <div className="flex flex-wrap gap-1.5">
+                    <td className="col-actions">
+                      <div className="flex w-[172px] flex-wrap gap-1.5">
                         {(p.status === "PENDING" || p.status === "DRAFT") && (
                           <button
                             onClick={() => approvePayroll.mutate([p.id])}
