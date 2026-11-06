@@ -7,6 +7,9 @@ import {
   useC2CTimesheet, useUpdateC2CTimesheet, useDeleteC2CTimesheet, useSubmitC2CTimesheet, useApproveC2CTimesheet, useRejectC2CTimesheet,
   useAddC2CTimesheetEntry, useUpdateC2CTimesheetEntry, useDeleteC2CTimesheetEntry, type C2CTimesheetEntry,
 } from "@/hooks/use-c2c-timesheets";
+import { useCan } from "@/hooks/use-permissions";
+import { UnavailableBadge } from "@/components/joining-override";
+import { beforeJoining, OVERRIDE_ROLE } from "@/lib/joining-date";
 import { EmployeesTabs } from "@/components/employees-tabs";
 import { PageHeader, Panel, StatusPill, EmptyRow, ConfirmDialog } from "@/components/ui";
 import { IconArrowLeft, IconPlus } from "@/components/icons";
@@ -18,6 +21,7 @@ export default function C2CTimesheetDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: timesheet, isLoading } = useC2CTimesheet(id);
+  const { user, isLoading: userLoading } = useCan();
   const updateTimesheet = useUpdateC2CTimesheet(id);
   const deleteTimesheet = useDeleteC2CTimesheet();
   const submitTimesheet = useSubmitC2CTimesheet();
@@ -33,12 +37,27 @@ export default function C2CTimesheetDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
-  if (isLoading || !timesheet) {
+  if (isLoading || userLoading || !timesheet) {
     return (
       <div>
         <EmployeesTabs />
         <PageHeader title="Timesheet" actions={<Link href="/employees/c2c/timesheets" className="btn-secondary"><IconArrowLeft /> Timesheets</Link>} />
         <p className="py-12 text-center text-muted">Loading…</p>
+      </div>
+    );
+  }
+
+  // A link to a locked period opens nothing, for anyone but an Administrator.
+  const locked = beforeJoining(timesheet.consultant.startDate, timesheet.periodEnd);
+  if (locked && user?.role !== OVERRIDE_ROLE) {
+    return (
+      <div>
+        <EmployeesTabs />
+        <PageHeader title="Timesheet" actions={<Link href="/employees/c2c/timesheets" className="btn-secondary"><IconArrowLeft /> Timesheets</Link>} />
+        <div className="grid justify-items-center gap-2 py-12 text-center text-muted">
+          <UnavailableBadge />
+          <p className="m-0 text-[13px]">{timesheet.label} is before {timesheet.consultant.name}'s joining date.</p>
+        </div>
       </div>
     );
   }
@@ -81,6 +100,8 @@ export default function C2CTimesheetDetailPage() {
           </>
         }
       />
+
+      {locked && <div className="mb-4"><UnavailableBadge /></div>}
 
       <section className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-[14px] border border-line bg-white p-[15px]">

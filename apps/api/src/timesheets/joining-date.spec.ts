@@ -1,4 +1,4 @@
-import { enforceJoiningRule, JOINING_DATE_MESSAGE, periodViolation, weekdaysBetween, workDateViolation } from "./joining-date";
+import { assertUnlocked, enforceJoiningRule, isBeforeJoining, JOINING_DATE_MESSAGE, periodViolation, weekdaysBetween, workDateViolation } from "./joining-date";
 
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const person = { name: "Ana", startDate: day("2026-08-15") };
@@ -75,5 +75,29 @@ describe("enforceJoiningRule", () => {
 
   it("needs a reason of real length", () => {
     expect(() => enforceJoiningRule("nope", "Administrator", { overrideJoiningDate: true, overrideReason: "too short" })).toThrow(/at least 10/);
+  });
+});
+
+describe("isBeforeJoining", () => {
+  it("matches the spec: July locked, August and September open", () => {
+    expect(isBeforeJoining(person.startDate, july.periodEnd)).toBe(true);
+    expect(isBeforeJoining(person.startDate, august.periodEnd)).toBe(false);
+    expect(isBeforeJoining(person.startDate, september.periodEnd)).toBe(false);
+  });
+
+  it("doesn't lock a period ending on the joining date", () => {
+    expect(isBeforeJoining(day("2026-07-31"), july.periodEnd)).toBe(false);
+  });
+
+  it("locks nothing with no joining date", () => {
+    expect(isBeforeJoining(null, july.periodEnd)).toBe(false);
+  });
+});
+
+describe("assertUnlocked", () => {
+  it("refuses a locked period except for an Administrator", () => {
+    expect(() => assertUnlocked(person.startDate, july.periodEnd, "HR Manager")).toThrow("Unavailable – Before Joining Date");
+    expect(() => assertUnlocked(person.startDate, july.periodEnd, undefined)).toThrow("Unavailable");
+    expect(() => assertUnlocked(person.startDate, july.periodEnd, "Administrator")).not.toThrow();
   });
 });

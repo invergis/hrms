@@ -204,11 +204,16 @@ export function useRelatedCounts(id: string | undefined) {
   });
 }
 
+/** A joining date decides which timesheet periods are locked, so timesheets refresh too. */
+function invalidateEmployeeViews(qc: ReturnType<typeof useQueryClient>) {
+  for (const queryKey of [["employees"], ["period-timesheets"]]) qc.invalidateQueries({ queryKey });
+}
+
 export function useCreateEmployee() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: EmployeeInput) => apiFetchClient.post("/api/employees", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+    onSuccess: () => invalidateEmployeeViews(qc),
   });
 }
 
@@ -216,7 +221,7 @@ export function useUpdateEmployee(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: EmployeeInput) => apiFetchClient.put(`/api/employees/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+    onSuccess: () => invalidateEmployeeViews(qc),
   });
 }
 
@@ -224,7 +229,7 @@ export function useDeleteEmployee() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...data }: EmployeeDeleteInput & { id: string }) => apiFetchClient.post(`/api/employees/${id}/delete`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+    onSuccess: () => invalidateEmployeeViews(qc),
   });
 }
 
@@ -232,7 +237,7 @@ export function useBulkDeleteEmployees() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ ids, ...data }: EmployeeDeleteInput & { ids: string[] }) => apiFetchClient.post(`/api/employees/bulk-delete`, { ids, ...data }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+    onSuccess: () => invalidateEmployeeViews(qc),
   });
 }
 
@@ -240,6 +245,6 @@ export function useRestoreEmployee() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.post(`/api/employees/${id}/restore`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+    onSuccess: () => invalidateEmployeeViews(qc),
   });
 }

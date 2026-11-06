@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FormDialog, FormSection, Field, formInput } from "@/components/ui";
-import { JoiningDateNotice } from "@/components/joining-override";
+import { JoiningDateNotice, JoiningUnlock, MonthSelect } from "@/components/joining-override";
 import { formatJoined, monthProblem, monthRule, NO_OVERRIDE, overrideReady } from "@/lib/joining-date";
 import {
   useTimesheetPeople, useTimesheetVendors, type PeriodTimesheet, type PersonType,
@@ -81,6 +81,8 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
     ...initial,
   });
 
+  const [override, setOverride] = useState(NO_OVERRIDE);
+
   const person = useMemo(
     () => people?.find((p) => `${p.type}:${p.id}` === values.personKey),
     [people, values.personKey],
@@ -103,6 +105,8 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
       ...s,
       personKey: key,
       ...(p ? { billRate: p.defaultBillRate, payRate: p.defaultPayRate, vendorName: s.vendorName || p.defaultVendor } : {}),
+      // Land on the first month they can have, not one that's disabled for them.
+      month: p?.joinDate && s.month < p.joinDate.slice(0, 7) && !override.overrideJoiningDate ? p.joinDate.slice(0, 7) : s.month,
     }));
   };
 
@@ -112,15 +116,13 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
 
   // Timesheets start from the joining date. A month has one total, so the
   // joining month is limited by the hours the remaining weekdays can hold.
-  const [override, setOverride] = useState(NO_OVERRIDE);
   const workdayHours = num(values.regularHours) + num(values.ptoHours) + num(values.holidayHours);
-  const keepsHistory = !!editing
+  const keepsHistory = !!editing && monthRule(person?.joinDate, values.month).kind !== "before"
     && values.personKey === initial.personKey && values.month === initial.month
     && workdayHours <= num(initial.regularHours ?? "") + num(initial.ptoHours ?? "") + num(initial.holidayHours ?? "");
   const rule = monthRule(person?.joinDate, values.month);
   const problem = person && !keepsHistory ? monthProblem(rule, workdayHours, person.name) : null;
   const overridden = !!problem && overrideReady(override);
-  const joinMonth = person?.joinDate?.slice(0, 7);
   const save = (submit: boolean) => onSave({ ...values, ...(overridden ? override : NO_OVERRIDE) }, submit);
 
   const missing = [
@@ -204,7 +206,11 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
           </select>
         </Field>
         <Field label="Month" required span={2}>
-          <input type="month" className={formInput} value={values.month} onChange={set("month")} min={override.overrideJoiningDate ? undefined : joinMonth} />
+          <MonthSelect
+            label="Month" joinDate={person?.joinDate} value={values.month} unlocked={override.overrideJoiningDate}
+            onChange={(month) => setValues((s) => ({ ...s, month }))}
+          />
+          {!problem && person?.joinDate && <JoiningUnlock value={override} onChange={setOverride} />}
           {rule.kind === "partial" && (
             <span className="mt-[3px] block text-[11px] text-muted">
               From {formatJoined(rule.joinDate)}: {rule.weekdays} working day{rule.weekdays === 1 ? "" : "s"}, up to {rule.maxHours} regular, PTO and holiday hours

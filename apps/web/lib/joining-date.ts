@@ -2,6 +2,7 @@
 // allowed as you type. The API enforces the rule either way.
 
 export const JOINING_DATE_MESSAGE = "Timesheet entries cannot be created before the employee's joining date.";
+export const UNAVAILABLE_LABEL = "Unavailable – Before Joining Date";
 export const OVERRIDE_ROLE = "Administrator";
 export const MIN_OVERRIDE_REASON = 10;
 const HOURS_PER_DAY = 8;
@@ -9,6 +10,29 @@ const DAY_MS = 86_400_000;
 
 export const formatJoined = (day: string) =>
   new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** A period ending before the person joined is locked. Compares calendar days. */
+export const beforeJoining = (joinDate: string | null | undefined, periodEnd: string) =>
+  !!joinDate && periodEnd.slice(0, 10) < joinDate.slice(0, 10);
+
+const MONTHS_BACK = 36;
+const MONTHS_AHEAD = 6;
+
+/** Months to offer, newest first. Those before joining come back marked
+ *  `unavailable`, so a list can disable them outright. */
+export function monthOptions(joinDate: string | null | undefined, selected: string, today = new Date()) {
+  const key = (y: number, m: number) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  const months = new Set<string>(selected ? [selected] : []);
+  for (let i = -MONTHS_BACK; i <= MONTHS_AHEAD; i++) months.add(key(y, m + i));
+  const joinMonth = joinDate?.slice(0, 7);
+  return [...months].sort().reverse().map((month) => ({
+    month,
+    label: new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+    unavailable: !!joinMonth && month < joinMonth,
+  }));
+}
 
 function weekdaysBetween(from: string, to: string) {
   let count = 0;

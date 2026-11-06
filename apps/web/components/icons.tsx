@@ -197,3 +197,9 @@ export const IconBuilding = ({ className, size = 18 }: IconProps) => (
     <path d="M8 6h1M12 6h1M16 6h1M8 10h1M12 10h1M16 10h1M8 14h1M12 14h1M16 14h1" />
   </svg>
 );
+
+export const IconLock = ({ className, size = 18 }: IconProps) => (
+  <svg {...base(size)} className={className}>
+    <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);

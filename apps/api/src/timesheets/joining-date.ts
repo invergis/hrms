@@ -8,12 +8,17 @@
 // the remaining weekdays can hold (8 hours a day, the 2080-hour year used
 // elsewhere). C2C daily entries have real dates and are checked exactly.
 //
+// A period ending before joining is locked: nobody but an Administrator can
+// edit, submit, approve, reject or delete what's in it. Nothing is stored, so
+// changing a joining date moves the line on its own.
+//
 // Override: an Administrator may break the rule by giving a reason. It's
 // enforced here rather than in the UI, and each use goes in the audit log.
 
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 
 export const JOINING_DATE_MESSAGE = "Timesheet entries cannot be created before the employee's joining date.";
+export const UNAVAILABLE_LABEL = "Unavailable – Before Joining Date";
 export const OVERRIDE_ROLE = "Administrator";
 export const MIN_OVERRIDE_REASON = 10;
 const HOURS_PER_DAY = 8;
@@ -37,6 +42,20 @@ export interface OverrideRequest {
 
 const dayOf = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** True when a period ends before the person joined. */
+export function isBeforeJoining(startDate: Date | null | undefined, periodEnd: Date) {
+  return !!startDate && dayOf(periodEnd) < dayOf(startDate);
+}
+
+export const canOverride = (actorRole: string | undefined) => actorRole === OVERRIDE_ROLE;
+
+/** Refuses any change to a locked period, however the request was made. */
+export function assertUnlocked(startDate: Date | null | undefined, periodEnd: Date, actorRole: string | undefined) {
+  if (isBeforeJoining(startDate, periodEnd) && !canOverride(actorRole)) {
+    throw new ForbiddenException(`${UNAVAILABLE_LABEL}. Only an ${OVERRIDE_ROLE} can change this timesheet.`);
+  }
+}
 
 /** Monday-to-Friday days from `from` to `to`, both included. */
 export function weekdaysBetween(from: Date, to: Date) {
@@ -80,7 +99,7 @@ export function workDateViolation(person: Joiner, workDate: Date): string | null
 export function enforceJoiningRule(violation: string | null, actorRole: string | undefined, request: OverrideRequest) {
   if (!violation) return null;
   if (!request.overrideJoiningDate) throw new BadRequestException(violation);
-  if (actorRole !== OVERRIDE_ROLE) {
+  if (!canOverride(actorRole)) {
     throw new ForbiddenException(`Only an ${OVERRIDE_ROLE} can override the joining date rule.`);
   }
   const reason = request.overrideReason?.trim() ?? "";

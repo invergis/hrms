@@ -3,7 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useC2CVendors } from "@/hooks/use-c2c-vendors";
-import { useCreateC2CTimesheet, useC2CTimesheets, type C2CTimesheetStatus } from "@/hooks/use-c2c-timesheets";
+import { useCreateC2CTimesheet, useC2CTimesheets, type C2CTimesheet, type C2CTimesheetStatus } from "@/hooks/use-c2c-timesheets";
+import { useCan } from "@/hooks/use-permissions";
+import { UnavailableBadge } from "@/components/joining-override";
+import { beforeJoining, OVERRIDE_ROLE } from "@/lib/joining-date";
 import { EmployeesTabs } from "@/components/employees-tabs";
 import { PageHeader, Panel, StatusPill, EmptyRow } from "@/components/ui";
 import { IconArrowLeft, IconPlus } from "@/components/icons";
@@ -11,7 +14,11 @@ import { C2CTimesheetDialog } from "@/components/c2c-timesheet-dialogs";
 
 const STATUSES: C2CTimesheetStatus[] = ["DRAFT", "SUBMITTED", "APPROVED", "INVOICED"];
 
+const isLocked = (t: C2CTimesheet) => beforeJoining(t.consultant.startDate, t.periodEnd);
+
 export default function C2CTimesheetsPage() {
+  const { user } = useCan();
+  const isAdmin = user?.role === OVERRIDE_ROLE;
   const [clientFilter, setClientFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
@@ -69,14 +76,17 @@ export default function C2CTimesheetsPage() {
               {isLoading ? <EmptyRow colSpan={6} message="Loading…" />
                 : items.length === 0 ? <EmptyRow colSpan={6} message="No timesheets match your filters." />
                 : items.map((t) => (
-                  <tr key={t.id}>
+                  <tr key={t.id} className={isLocked(t) ? "bg-[#f6f8fc] text-muted" : ""}>
                     <td className="font-semibold">{t.consultant.name}</td>
                     <td>{t.client.name}</td>
                     <td className="text-[12px] text-muted">{t.label}</td>
                     <td className="font-semibold">{Number(t.totalHours).toFixed(2)}</td>
                     <td><StatusPill status={t.status} /></td>
                     <td className="text-right">
-                      <Link href={`/employees/c2c/timesheets/${t.id}`} className="icon-btn">View</Link>
+                      {isLocked(t) && !isAdmin
+                        ? <UnavailableBadge />
+                        : <Link href={`/employees/c2c/timesheets/${t.id}`} className="icon-btn">View</Link>}
+                      {isLocked(t) && isAdmin && <div className="mt-1"><UnavailableBadge /></div>}
                     </td>
                   </tr>
                 ))}

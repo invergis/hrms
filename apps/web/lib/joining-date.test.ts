@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { JOINING_DATE_MESSAGE, monthProblem, monthRule, overrideReady } from "./joining-date";
+import { beforeJoining, JOINING_DATE_MESSAGE, monthOptions, monthProblem, monthRule, overrideReady } from "./joining-date";
 
 describe("monthRule", () => {
   it("matches the spec's example: joining Aug 15, 2026 leaves 11 weekdays", () => {
@@ -40,5 +40,42 @@ describe("overrideReady", () => {
     expect(overrideReady({ overrideJoiningDate: true, overrideReason: "  short " })).toBe(false);
     expect(overrideReady({ overrideJoiningDate: false, overrideReason: "A proper reason" })).toBe(false);
     expect(overrideReady({ overrideJoiningDate: true, overrideReason: "A proper reason" })).toBe(true);
+  });
+});
+
+describe("beforeJoining", () => {
+  it("matches the spec: July locked, August and September open", () => {
+    expect(beforeJoining("2026-08-15", "2026-07-31")).toBe(true);
+    expect(beforeJoining("2026-08-15", "2026-08-31")).toBe(false);
+    expect(beforeJoining("2026-08-15", "2026-09-30")).toBe(false);
+  });
+
+  it("locks nothing with no joining date", () => {
+    expect(beforeJoining(null, "2020-01-31")).toBe(false);
+  });
+});
+
+describe("monthOptions", () => {
+  const today = new Date(2026, 10, 6);
+  const options = monthOptions("2026-08-15", "2026-11", today);
+  const find = (m: string) => options.find((o) => o.month === m);
+
+  it("marks only months before the joining month unavailable", () => {
+    expect(find("2026-07")?.unavailable).toBe(true);
+    expect(find("2026-08")?.unavailable).toBe(false);
+    expect(find("2026-09")?.unavailable).toBe(false);
+  });
+
+  it("lists newest first, with readable labels", () => {
+    expect(options[0].month > options[1].month).toBe(true);
+    expect(find("2026-08")?.label).toBe("August 2026");
+  });
+
+  it("always includes the selected month, however old", () => {
+    expect(monthOptions(null, "2019-03", today).some((o) => o.month === "2019-03")).toBe(true);
+  });
+
+  it("has nothing unavailable with no joining date", () => {
+    expect(monthOptions(null, "2026-11", today).some((o) => o.unavailable)).toBe(false);
   });
 });
