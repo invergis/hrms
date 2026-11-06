@@ -7,6 +7,7 @@ export interface DashboardSummary {
   employeeCount: number | null;
   activeEmployeeCount: number | null;
   payrollCost: number | null;
+  employerLiabilityOwed: number | null;
   expenseCost: number | null;
   revenueTotal: number | null;
   w2Revenue: number | null;

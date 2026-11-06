@@ -7,7 +7,7 @@ import Link from "next/link";
 import {
   usePayrollList, usePayrollSummary, useCreatePayroll, useUpdatePayroll,
   useDuplicatePayroll, useDeletePayroll, usePayPeriods, useApprovePayroll,
-  type PayrollListItem,
+  usePayEmployerLiability, usePayrollReport, type PayrollListItem,
 } from "@/hooks/use-payroll";
 import { PayrollDialog, type PayrollFormValues } from "@/components/payroll-dialog";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, DialogShell, ConfirmDialog, formatEnum } from "@/components/ui";
@@ -31,6 +31,9 @@ const fmtRange = (start: string, end: string) => {
 const STATUSES = ["DRAFT", "PENDING", "PAID", "CANCELLED"];
 const PAGE_SIZE = 10;
 
+const paymentDetails = (p: PayrollListItem) => p.checkNumber || p.bankRef || formatEnum(p.method);
+const isOwed = (p: PayrollListItem) => p.employerPaymentStatus === "UNPAID" || p.employerPaymentStatus === "PARTIAL";
+
 export default function PayrollPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -45,6 +48,8 @@ export default function PayrollPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [approveOpen, setApproveOpen] = useState(false);
   const [viewRecord, setViewRecord] = useState<PayrollListItem | null>(null);
+  const [payTarget, setPayTarget] = useState<PayrollListItem | "all" | null>(null);
+  const [reportBy, setReportBy] = useState<"month" | "employee">("month");
 
   const { data: payPeriods } = usePayPeriods();
   const currentPeriod = useMemo(() => {
@@ -68,6 +73,8 @@ export default function PayrollPage() {
   const updatePayroll = useUpdatePayroll(active?.id ?? "");
   const duplicatePayroll = useDuplicatePayroll();
   const deletePayroll = useDeletePayroll();
+  const payLiability = usePayEmployerLiability();
+  const { data: report } = usePayrollReport(reportBy);
 
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
@@ -81,8 +88,8 @@ export default function PayrollPage() {
   }
 
   function exportCsv() {
-    const header = ["Payroll ID", "Employee", "Department", "Gross", "Net", "Expense", "Method", "Status", "Date"];
-    const lines = items.map((p) => [p.payrollCode, p.employee.name, p.department, p.gross, p.net, p.expense, p.method, p.status, fmtDate(p.payrollDate)].join(","));
+    const header = ["Payroll ID", "Employee", "Department", "Total Pay", "Tax Withheld", "Other Deductions", "Net Pay", "Payment Details", "Employer Liability", "Other Employer Costs", "Total Expenses", "Employer Payment", "Status", "Date"];
+    const lines = items.map((p) => [p.payrollCode, p.employee.name, p.department, p.totalPay, p.taxWithheld, p.otherDeductions, p.netPay, paymentDetails(p), p.employerLiability, p.otherEmployerCosts, p.totalExpenses, p.employerPaymentStatus, p.status, fmtDate(p.payrollDate)].join(","));
     const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -105,13 +112,17 @@ export default function PayrollPage() {
         }
       />
 
-      <section className="metric-row md:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Total payroll" tone="blue" icon={<IconDollar size={20} />}
-          value={summary ? money(summary.totalGross) : "…"} note="Gross across all runs" />
+      <section className="metric-row md:grid-cols-4">
+        <Metric label="Total pay" tone="blue" icon={<IconDollar size={20} />}
+          value={summary ? money(summary.totalPay) : "…"} note="Finalized runs, before deductions" />
         <Metric label="Total net pay" tone="green" icon={<IconWallet size={20} />}
           value={summary ? money(summary.totalNet) : "…"} note="Paid to employees" />
-        <Metric label="Payroll expense" tone="purple" icon={<IconReceipt size={20} />}
-          value={summary ? money(summary.totalExpense) : "…"} note="Gross + employer liability" />
+        <Metric label="Employer liability" tone="purple" icon={<IconReceipt size={20} />}
+          value={summary ? money(summary.totalEmployerLiability) : "…"} note="Employer taxes and contributions" />
+        <Metric label="Total expenses" tone="purple" icon={<IconReceipt size={20} />}
+          value={summary ? money(summary.totalExpense) : "…"} note="Total pay + employer costs" />
+        <Metric label="Unpaid employer liability" tone="amber" icon={<IconCalendar size={20} />}
+          value={summary ? money(summary.employerLiabilityUnpaid) : "…"} note="Owed, already in total expenses" />
         <Metric label="Employees paid" tone="blue" icon={<IconUsers size={20} />}
           value={summary ? String(summary.uniqueEmployees) : "…"} note="Unique on record" />
         <Metric label="Pending payroll" tone="amber" icon={<IconCalendar size={20} />}
@@ -140,7 +151,7 @@ export default function PayrollPage() {
           <select value={sort} onChange={(e) => setSort(e.target.value as any)} className="input ml-1.5 min-w-[150px]">
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
-            <option value="grossHigh">Highest gross pay</option>
+            <option value="grossHigh">Highest total pay</option>
             <option value="netHigh">Highest net pay</option>
           </select>
         </label>
@@ -175,20 +186,29 @@ export default function PayrollPage() {
         <button onClick={() => { setSearch(""); setStatus(""); setSort("newest"); setPeriodChoice(null); setCheckDate(""); setPage(1); }} className="btn-secondary"><IconRefresh /> Reset filters</button>
       </section>
 
-      <Panel title="Payroll records" subtitle={!period ? "All pay periods"
-        : `${fmtRange(period.split("_")[0], period.split("_")[1])}${period === currentPeriod ? " (current pay period)" : ""}`}>
+      <Panel
+        title="Payroll records"
+        subtitle={!period ? "All pay periods"
+          : `${fmtRange(period.split("_")[0], period.split("_")[1])}${period === currentPeriod ? " (current pay period)" : ""}`}
+        action={(summary?.employerLiabilityUnpaid ?? 0) > 0 && (
+          <button onClick={() => setPayTarget("all")} className="btn-secondary">
+            Mark {period ? "period" : "all"} liabilities paid
+          </button>
+        )}
+      >
         <div className="overflow-auto">
-          <table className="data-table min-w-[1000px]">
+          <table className="data-table min-w-[1320px]">
             <thead>
               <tr>
                 <th>Payroll ID</th><th>Employee</th><th>Department</th><th>Pay period</th>
-                <th>Gross pay</th><th>Net pay</th><th>Payroll expense</th>
-                <th>Method</th><th>Status</th><th>Date</th><th>Actions</th>
+                <th>Total Pay</th><th>Tax Withheld</th><th>Deductions</th><th>Net Pay</th>
+                <th>Payment Details</th><th>Employer Liability</th><th>Total Expenses</th>
+                <th>Status</th><th>Date</th><th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {isLoading || !payPeriods ? <EmptyRow colSpan={11} message="Loading…" />
-                : items.length === 0 ? <EmptyRow colSpan={11} message="No payroll records match your filters." />
+              {isLoading || !payPeriods ? <EmptyRow colSpan={14} message="Loading…" />
+                : items.length === 0 ? <EmptyRow colSpan={14} message="No payroll records match your filters." />
                 : items.map((p) => (
                   <tr key={p.id}>
                     <td className="font-mono text-[12px]">{p.payrollCode}</td>
@@ -201,10 +221,18 @@ export default function PayrollPage() {
                     <td className="text-[12px] text-muted">
                       {fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}
                     </td>
-                    <td>{money(p.gross)}</td>
-                    <td className="font-bold">{money(p.net)}</td>
-                    <td>{money(p.expense)}</td>
-                    <td>{formatEnum(p.method)}</td>
+                    <td>{money(p.totalPay)}</td>
+                    <td>{money(p.taxWithheld)}</td>
+                    <td>{money(p.otherDeductions)}</td>
+                    <td className="font-bold">{money(p.netPay)}</td>
+                    <td className="text-[12px]">{paymentDetails(p)}</td>
+                    <td>
+                      {money(p.employerLiability)}
+                      {p.employerPaymentStatus !== "NOT_DUE" && (
+                        <div className="mt-0.5 text-[11.5px] text-muted">{employerPaymentLabel(p)}</div>
+                      )}
+                    </td>
+                    <td className="font-bold">{money(p.totalExpenses)}</td>
                     <td><StatusPill status={p.status} /></td>
                     <td>{fmtDate(p.payrollDate)}</td>
                     <td>
@@ -217,6 +245,11 @@ export default function PayrollPage() {
                             title="Mark as paid"
                           >
                             {approvePayroll.isPending && approvePayroll.variables?.[0] === p.id ? "Approving…" : "Approve"}
+                          </button>
+                        )}
+                        {isOwed(p) && (
+                          <button onClick={() => setPayTarget(p)} className="icon-btn" title="Record the employer's share as remitted">
+                            Pay liability
                           </button>
                         )}
                         <button onClick={() => setViewRecord(p)} className="icon-btn">View</button>
@@ -235,6 +268,64 @@ export default function PayrollPage() {
           onPrev={() => setPage((p) => p - 1)} onNext={() => setPage((p) => p + 1)}
         />
       </Panel>
+
+      <Panel
+        className="mt-[19px]"
+        title="Payroll expense report"
+        subtitle="Finalized payroll. Employer liability is counted once, inside total expenses."
+        action={
+          <select value={reportBy} onChange={(e) => setReportBy(e.target.value as "month" | "employee")} className="input" aria-label="Group report by">
+            <option value="month">By month</option>
+            <option value="employee">By employee</option>
+          </select>
+        }
+      >
+        <div className="overflow-auto">
+          <table className="data-table min-w-[900px]">
+            <thead>
+              <tr>
+                <th>{reportBy === "month" ? "Month" : "Employee"}</th><th>Records</th><th>Total Pay</th>
+                <th>Tax Withheld</th><th>Net Pay</th><th>Employer Liability</th><th>Total Expenses</th><th>Unpaid Liability</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!report ? <EmptyRow colSpan={8} message="Loading…" />
+                : report.rows.length === 0 ? <EmptyRow colSpan={8} message="No finalized payroll yet." />
+                : report.rows.map((r) => (
+                  <tr key={r.key}>
+                    <td className="font-bold">{r.label}</td>
+                    <td>{r.records}</td>
+                    <td>{money(r.totalPay)}</td>
+                    <td>{money(r.taxWithheld)}</td>
+                    <td>{money(r.netPay)}</td>
+                    <td>{money(r.employerLiability)}</td>
+                    <td className="font-bold">{money(r.totalExpenses)}</td>
+                    <td>{money(r.employerBalance)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      {payTarget && (
+        <ConfirmDialog
+          title="Mark employer liability paid"
+          confirmLabel="Mark paid"
+          danger={false}
+          message={payTarget === "all"
+            ? `Record all unpaid employer liability ${period ? `for ${fmtRange(period.split("_")[0], period.split("_")[1])}` : "across all pay periods"} as remitted? This can't be undone from this screen.`
+            : `Record ${money(payTarget.employerBalance)} of employer cost on ${payTarget.payrollCode} as remitted? This can't be undone from this screen.`}
+          onCancel={() => setPayTarget(null)}
+          onConfirm={() => payLiability.mutate(
+            payTarget === "all"
+              ? (period ? { periodStart: period.split("_")[0], periodEnd: period.split("_")[1] } : {})
+              : { ids: [payTarget.id] },
+            { onSuccess: () => setPayTarget(null) },
+          )}
+          isPending={payLiability.isPending}
+        />
+      )}
 
       {dialogMode && (
         <PayrollDialog
@@ -263,9 +354,14 @@ export default function PayrollPage() {
               ["Employee", viewRecord.employee.name],
               ["Department", viewRecord.department],
               ["Pay period", `${fmtDate(viewRecord.periodStart)} – ${fmtDate(viewRecord.periodEnd)}`],
-              ["Gross pay", money(viewRecord.gross)],
-              ["Net pay", money(viewRecord.net)],
-              ["Payroll expense", money(viewRecord.expense)],
+              ["Total pay", money(viewRecord.totalPay)],
+              ["Tax withheld", money(viewRecord.taxWithheld)],
+              ["Other deductions", money(viewRecord.otherDeductions)],
+              ["Net pay", money(viewRecord.netPay)],
+              ["Employer liability", money(viewRecord.employerLiability)],
+              ["Other employer costs", money(viewRecord.otherEmployerCosts)],
+              ["Total expenses", money(viewRecord.totalExpenses)],
+              ["Employer payment", employerPaymentLabel(viewRecord)],
               ["Payment method", viewRecord.method.replace(/_/g, " ")],
               ["Status", viewRecord.status],
               ["Payroll date", fmtDate(viewRecord.payrollDate)],
@@ -290,4 +386,13 @@ export default function PayrollPage() {
       )}
     </div>
   );
+}
+
+function employerPaymentLabel(p: PayrollListItem) {
+  switch (p.employerPaymentStatus) {
+    case "PAID": return "Paid";
+    case "PARTIAL": return `${money(p.employerBalance)} still owed`;
+    case "UNPAID": return "Unpaid";
+    default: return "Not due";
+  }
 }

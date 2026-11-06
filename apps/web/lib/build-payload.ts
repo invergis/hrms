@@ -162,12 +162,12 @@ export const PAYROLL_PAYLOAD = {
   fields: [
     "payrollCode", "employeeId", "department", "periodStart", "periodEnd", "payrollDate",
     "hours", "overtimeHours", "rate", "bonus", "commission", "allowance",
-    "tax", "insurance", "retirement", "otherDeductions", "employerLiability",
+    "tax", "insurance", "retirement", "otherDeductions", "employerLiability", "otherEmployerCosts",
     "method", "checkNumber", "bankRef", "status", "notes",
   ],
   numbers: [
     "hours", "overtimeHours", "rate", "bonus", "commission", "allowance",
-    "tax", "insurance", "retirement", "otherDeductions", "employerLiability",
+    "tax", "insurance", "retirement", "otherDeductions", "employerLiability", "otherEmployerCosts",
   ],
   nullable: ["checkNumber", "bankRef", "notes"],
 };

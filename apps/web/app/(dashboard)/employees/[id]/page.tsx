@@ -377,7 +377,7 @@ function PayrollHistory({ employeeId }: { employeeId: string }) {
       <div className="overflow-x-auto">
         <table className="data-table min-w-[760px]">
           <thead>
-            <tr>{["Payroll ID", "Pay period", "Gross", "Net", "Method", "Status", "Paid on"].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr>{["Payroll ID", "Pay period", "Total pay", "Net pay", "Method", "Status", "Paid on"].map((h) => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {isLoading ? <EmptyRow colSpan={7} message="Loading…" />
@@ -386,7 +386,7 @@ function PayrollHistory({ employeeId }: { employeeId: string }) {
                 <tr key={p.id}>
                   <td className="font-mono text-[12px]">{p.payrollCode}</td>
                   <td className="whitespace-nowrap text-[12.5px] text-muted">{formatDate(p.periodStart)} – {formatDate(p.periodEnd)}</td>
-                  <td>{money(p.gross)}</td>
+                  <td>{money(p.totalPay)}</td>
                   <td className="font-semibold">{money(p.net)}</td>
                   <td className="text-[12.5px]">{formatEnum(p.method)}</td>
                   <td><StatusPill status={p.status} /></td>

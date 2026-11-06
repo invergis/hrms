@@ -1,3 +1,4 @@
+import { FINALIZED_PAYROLL, OPERATING_EXPENSE } from "../payroll/payroll.calc";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -72,7 +73,7 @@ export class EmployeesService {
         orderBy,
         skip: sortBy === "profit" ? undefined : (page - 1) * pageSize,
         take: sortBy === "profit" ? undefined : pageSize,
-        include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },
+        include: { payrollRecords: { where: FINALIZED_PAYROLL }, expenseRecords: { where: OPERATING_EXPENSE }, revenueRecords: true },
       }),
     ]);
 
@@ -144,7 +145,7 @@ export class EmployeesService {
   async findOne(companyId: string, id: string) {
     const employee = await this.prisma.client.employee.findFirst({
       where: { id, companyId },
-      include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },
+      include: { payrollRecords: { where: FINALIZED_PAYROLL }, expenseRecords: { where: OPERATING_EXPENSE }, revenueRecords: true },
     });
     if (!employee) throw new NotFoundException("Employee not found.");
     const payrollCost = employee.payrollRecords.reduce((s, p) => s + Number(p.payrollExpense), 0);

@@ -47,6 +47,41 @@ describe("calcPayroll", () => {
     expect(result.expense).toBe(1150); // but does touch total expense
   });
 
+  it("counts bonus, commission and allowance in total pay and expenses", () => {
+    const result = calcPayroll({
+      hours: 40, overtimeHours: 0, rate: 25, bonus: 200, commission: 150, allowance: 50,
+      tax: 0, insurance: 0, retirement: 0, otherDeductions: 0, employerLiability: 120,
+    });
+    expect(result.totalPay).toBe(1400);
+    expect(result.expense).toBe(1520);
+  });
+
+  it("adds other employer costs to expenses only", () => {
+    const result = calcPayroll({
+      hours: 40, overtimeHours: 0, rate: 25, bonus: 0, commission: 0, allowance: 0,
+      tax: 0, insurance: 0, retirement: 0, otherDeductions: 0, employerLiability: 120, otherEmployerCosts: 30,
+    });
+    expect(result.net).toBe(1000);
+    expect(result.expense).toBe(1150);
+  });
+
+  it("never adds employee tax to expenses: it is already inside total pay", () => {
+    const base = {
+      hours: 40, overtimeHours: 0, rate: 25, bonus: 0, commission: 0, allowance: 0,
+      insurance: 0, retirement: 0, otherDeductions: 0, employerLiability: 120,
+    };
+    expect(calcPayroll({ ...base, tax: 400 }).expense).toBe(calcPayroll({ ...base, tax: 0 }).expense);
+  });
+
+  it("rounds to cents so stored totals add up exactly", () => {
+    const result = calcPayroll({
+      hours: 80.5, overtimeHours: 0, rate: 26.37, bonus: 0, commission: 0, allowance: 0,
+      tax: 0, insurance: 0, retirement: 0, otherDeductions: 0, employerLiability: 0.1,
+    });
+    expect(result.gross).toBe(2122.79);
+    expect(result.expense).toBe(2122.89);
+  });
+
   it("can produce a negative net pay when deductions exceed earnings", () => {
     // This is a real scenario (e.g. benefits true-up) — the function should
     // not clamp it, since clamping would hide a payroll configuration error.
@@ -62,7 +97,7 @@ describe("calcPayroll", () => {
       hours: 0, overtimeHours: 0, rate: 0, bonus: 0, commission: 0, allowance: 0,
       tax: 0, insurance: 0, retirement: 0, otherDeductions: 0, employerLiability: 0,
     });
-    expect(result).toEqual({ gross: 0, net: 0, expense: 0 });
+    expect(result).toEqual({ gross: 0, totalPay: 0, net: 0, expense: 0 });
   });
 
   it("matches the seeded PR-1001 example from the original app's demo data", () => {
@@ -77,7 +112,7 @@ describe("calcPayroll", () => {
     // net = 2158 + 0 + 0 + 50 - 310 - 90 - 60 - 0 = 1748
     expect(result.net).toBe(1748);
     // expense = 2158 + 180 = 2338
-    expect(result.expense).toBe(2338);
+    expect(result.expense).toBe(2388); // total pay 2208 + liability 180
   });
 });
 
@@ -123,6 +158,6 @@ describe("calcPayroll with Decimal-like inputs", () => {
     const result = calcPayroll(coerced);
     expect(result.gross).toBe(2158);
     expect(result.net).toBe(1748);
-    expect(result.expense).toBe(2338);
+    expect(result.expense).toBe(2388); // total pay 2208 + liability 180
   });
 });

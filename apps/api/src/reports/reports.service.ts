@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertReportDto } from "./dto/report.dto";
 import { Prisma } from "@prisma/client";
+import { FINALIZED_PAYROLL, OPERATING_EXPENSE, payrollFigures } from "../payroll/payroll.calc";
 
 export interface ListReportsQuery {
   search?: string;
@@ -72,12 +73,13 @@ export class ReportsService {
     const [employees, payroll, expenses, revenue, c2cPayments] = await Promise.all([
       this.prisma.client.employee.findMany({ where: employeeWhere, select: { id: true, name: true, department: true, status: true, annualSalary: true } }),
       this.prisma.client.payrollRecord.findMany({
-        where: { employee: employeeWhere, ...dateRange("payrollDate") },
+        where: { employee: employeeWhere, ...FINALIZED_PAYROLL, ...dateRange("payrollDate") },
         include: { employee: { select: { name: true } } },
       }),
       this.prisma.client.expenseRecord.findMany({
         where: {
           employee: employeeWhere,
+          ...OPERATING_EXPENSE,
           ...(filters.expenseCategory ? { category: filters.expenseCategory } : {}),
           ...(filters.client ? { client: filters.client } : {}),
           ...(filters.project ? { project: filters.project } : {}),
@@ -110,6 +112,9 @@ export class ReportsService {
     ]);
 
     const payrollCost = payroll.reduce((s, p) => s + Number(p.payrollExpense), 0);
+    const figures = payroll.map(payrollFigures);
+    const employerLiability = figures.reduce((s, p) => s + p.employerLiability, 0);
+    const employerLiabilityUnpaid = figures.reduce((s, p) => s + p.employerBalance, 0);
     const expenseCost = expenses.reduce((s, x) => s + Number(x.amount), 0);
     const totalRevenue = revenue.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const totalCost = payrollCost + expenseCost;
@@ -122,6 +127,8 @@ export class ReportsService {
         totalCost,
         totalProfit,
         payrollCost,
+        employerLiability,
+        employerLiabilityUnpaid,
         expenseCost,
         margin: totalRevenue ? (totalProfit / totalRevenue) * 100 : 0,
         employeeCount: employees.length,
@@ -248,6 +255,10 @@ export class ReportsService {
     lines.push(`Total cost,${result.totals.totalCost}`);
     lines.push(`Total profit,${result.totals.totalProfit}`);
     lines.push(`Margin %,${result.totals.margin.toFixed(2)}`);
+    lines.push(`Payroll cost,${result.totals.payrollCost}`);
+    lines.push(`Employer payroll liability,${result.totals.employerLiability}`);
+    lines.push(`Employer liability unpaid,${result.totals.employerLiabilityUnpaid}`);
+    lines.push(`Other expenses,${result.totals.expenseCost}`);
     lines.push(`C2C payment count,${result.totals.c2cPaymentCount}`);
     lines.push(`C2C payment total,${result.totals.c2cPaymentTotal}`);
 

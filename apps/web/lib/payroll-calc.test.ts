@@ -29,7 +29,17 @@ describe("calcPayroll (web)", () => {
     });
     expect(result.gross).toBe(2158);
     expect(result.net).toBe(1748);
-    expect(result.expense).toBe(2338);
+    expect(result.expense).toBe(2388); // total pay 2208 + liability 180
+  });
+
+  it("counts bonus, commission and allowance in total pay and expenses, same as the backend", () => {
+    const result = calcPayroll({
+      hours: 40, overtimeHours: 0, rate: 25, bonus: 200, commission: 150, allowance: 50,
+      tax: 300, insurance: 0, retirement: 0, otherDeductions: 100, employerLiability: 120, otherEmployerCosts: 30,
+    });
+    expect(result.totalPay).toBe(1400);
+    expect(result.net).toBe(1000);
+    expect(result.expense).toBe(1550); // tax is inside total pay, never added on top
   });
 
   it("can go negative when deductions exceed earnings, without clamping", () => {

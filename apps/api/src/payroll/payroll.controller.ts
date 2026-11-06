@@ -48,6 +48,27 @@ export class PayrollController {
     return this.payrollService.periods(user.companyId);
   }
 
+  @Get("report")
+  @RequirePermission(AppModule.PAYROLL, "view")
+  report(
+    @CurrentUser() user: AuthedUser,
+    @Query("groupBy") groupBy?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("employeeId") employeeId?: string,
+  ) {
+    return this.payrollService.report(user.companyId, { groupBy, from, to, employeeId });
+  }
+
+  @Post("employer-liability/pay")
+  @RequirePermission(AppModule.PAYROLL, "edit")
+  payEmployerLiability(
+    @CurrentUser() user: AuthedUser,
+    @Body() body: { ids?: string[]; periodStart?: string; periodEnd?: string },
+  ) {
+    return this.payrollService.payEmployerLiability(user.companyId, user.id, body ?? {});
+  }
+
   @Post("approve")
   @RequirePermission(AppModule.PAYROLL, "edit")
   approve(@CurrentUser() user: AuthedUser, @Body() body: { ids: string[] }) {

@@ -3,7 +3,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertPayrollDto } from "./dto/payroll.dto";
 import { Prisma } from "@prisma/client";
-import { calcPayroll as calc } from "./payroll.calc";
+import { calcPayroll as calc, cents, FINALIZED_PAYROLL, groupPayrollReport, payrollFigures, PayrollAmounts } from "./payroll.calc";
+import { syncPayrollExpenses } from "./payroll-expense.sync";
 import { payPeriodError } from "./pay-period";
 
 /**
@@ -15,10 +16,9 @@ import { payPeriodError } from "./pay-period";
  * concatenation rather than addition — the cause of a real bug where a $2,158
  * gross reported a $21,579,590 net.
  */
-function persistedTotals(record: {
-  grossPay: unknown; netPay: unknown; payrollExpense: unknown;
-}) {
+function persistedTotals(record: PayrollAmounts) {
   return {
+    ...payrollFigures(record),
     gross: Number(record.grossPay),
     net: Number(record.netPay),
     expense: Number(record.payrollExpense),
@@ -81,7 +81,7 @@ export class PayrollService {
     });
 
     let items = all.map((p) => ({ ...p, ...persistedTotals(p) }));
-    if (sort === "grossHigh") items = items.sort((a, b) => b.gross - a.gross);
+    if (sort === "grossHigh") items = items.sort((a, b) => b.totalPay - a.totalPay);
     if (sort === "netHigh") items = items.sort((a, b) => b.net - a.net);
 
     const total = items.length;
@@ -92,14 +92,93 @@ export class PayrollService {
 
   async summary(companyId: string) {
     const records = await this.prisma.client.payrollRecord.findMany({ where: { employee: { companyId } } });
-    const withCalc = records.map((p) => ({ ...p, ...persistedTotals(p) }));
-    const totalGross = withCalc.reduce((s, p) => s + p.gross, 0);
-    const totalNet = withCalc.reduce((s, p) => s + p.net, 0);
-    const totalExpense = withCalc.reduce((s, p) => s + p.expense, 0);
+    // Money covers finalized runs only, so it reconciles with Expenses and
+    // profit. Drafts aren't costs yet and cancelled runs never were.
+    const finalized = records.filter((p) => p.status === FINALIZED_PAYROLL.status).map(payrollFigures);
+    const sum = (field: "totalPay" | "taxWithheld" | "netPay" | "employerLiability" | "totalExpenses" | "employerBalance") =>
+      cents(finalized.reduce((s, p) => s + p[field], 0));
     const uniqueEmployees = new Set(records.map((p) => p.employeeId)).size;
     const pending = records.filter((p) => p.status === "DRAFT" || p.status === "PENDING").length;
     const completed = records.filter((p) => p.status === "PAID").length;
-    return { totalGross, totalNet, totalExpense, uniqueEmployees, pending, completed };
+    return {
+      totalPay: sum("totalPay"),
+      totalTaxWithheld: sum("taxWithheld"),
+      totalNet: sum("netPay"),
+      totalEmployerLiability: sum("employerLiability"),
+      totalExpense: sum("totalExpenses"),
+      employerLiabilityUnpaid: sum("employerBalance"),
+      uniqueEmployees, pending, completed,
+    };
+  }
+
+  /** Finalized payroll totalled by month or by employee. Dates are payroll
+   *  dates, so a month here matches the same month on the dashboard. */
+  async report(companyId: string, query: { groupBy?: string; from?: string; to?: string; employeeId?: string }) {
+    if (query.groupBy && query.groupBy !== "month" && query.groupBy !== "employee") {
+      throw new BadRequestException("groupBy must be month or employee.");
+    }
+    const groupBy = query.groupBy === "employee" ? "employee" : "month";
+    const records = await this.prisma.client.payrollRecord.findMany({
+      where: {
+        employee: { companyId },
+        ...FINALIZED_PAYROLL,
+        ...(query.employeeId ? { employeeId: query.employeeId } : {}),
+        ...(query.from || query.to
+          ? { payrollDate: {
+              ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}),
+              ...(query.to ? { lte: new Date(`${query.to}T23:59:59.999Z`) } : {}),
+            } }
+          : {}),
+      },
+      include: { employee: { select: { name: true } } },
+    });
+    return { groupBy, rows: groupPayrollReport(records, groupBy) };
+  }
+
+  /**
+   * Records the employer's share of finalized runs as remitted. Separate from
+   * approving payroll: paying employees doesn't pay the tax authorities.
+   *
+   * Takes explicit ids, or a pay period, or neither for everything still owed.
+   */
+  async payEmployerLiability(
+    companyId: string, actorId: string,
+    target: { ids?: string[]; periodStart?: string; periodEnd?: string },
+  ) {
+    const { ids, periodStart, periodEnd } = target;
+    const records = await this.prisma.client.payrollRecord.findMany({
+      where: {
+        employee: { companyId },
+        ...FINALIZED_PAYROLL,
+        ...(ids?.length ? { id: { in: ids } } : {}),
+        ...(periodStart && periodEnd
+          ? {
+              periodStart: { gte: new Date(`${periodStart}T00:00:00.000Z`) },
+              periodEnd: { lte: new Date(`${periodEnd}T23:59:59.999Z`) },
+            }
+          : {}),
+      },
+    });
+    const owed = records.filter((r) => payrollFigures(r).employerBalance > 0);
+    if (owed.length === 0) throw new BadRequestException("No unpaid employer liability on the selected payroll.");
+
+    const paidAt = new Date();
+    await this.prisma.client.$transaction(async (tx) => {
+      for (const r of owed) {
+        await tx.payrollRecord.update({
+          where: { id: r.id },
+          data: { employerPaidAmount: payrollFigures(r).employerDue, employerPaidAt: paidAt },
+        });
+        await syncPayrollExpenses(tx, r.id);
+      }
+    });
+
+    const total = cents(owed.reduce((s, r) => s + payrollFigures(r).employerBalance, 0));
+    await this.auditService.log({
+      companyId, userId: actorId, action: "Employer liability paid", module: "Payroll",
+      details: `${owed.length} record(s), $${total.toFixed(2)} remitted`,
+    });
+    return { paid: owed.length, totalPaid: total };
   }
 
   /**
@@ -175,14 +254,12 @@ export class PayrollService {
 
     // One transaction so a partial approval can't leave some of a pay run
     // marked paid and the rest pending.
-    await this.prisma.client.$transaction(
-      approvable.map((r) =>
-        this.prisma.client.payrollRecord.update({
-          where: { id: r.id },
-          data: { status: "PAID" },
-        }),
-      ),
-    );
+    await this.prisma.client.$transaction(async (tx) => {
+      for (const r of approvable) {
+        await tx.payrollRecord.update({ where: { id: r.id }, data: { status: "PAID" } });
+        await syncPayrollExpenses(tx, r.id);
+      }
+    });
 
     const total = approvable.reduce((sum, r) => sum + Number(r.netPay), 0);
 
@@ -217,7 +294,8 @@ export class PayrollService {
     const calcVals = calc(normalizeNumbers(dto));
     const payrollCode = dto.payrollCode ||
       await this.generatePayrollCode(dto.employeeId, new Date(dto.payrollDate));
-    const record = await this.prisma.client.payrollRecord.create({
+    const record = await this.prisma.client.$transaction(async (tx) => {
+      const created = await tx.payrollRecord.create({
       data: {
         payrollCode,
         employeeId: dto.employeeId,
@@ -236,6 +314,7 @@ export class PayrollService {
         retirement: dto.retirement ?? 0,
         otherDeductions: dto.otherDeductions ?? 0,
         employerLiability: dto.employerLiability ?? 0,
+        otherEmployerCosts: dto.otherEmployerCosts ?? 0,
         grossPay: calcVals.gross,
         netPay: calcVals.net,
         payrollExpense: calcVals.expense,
@@ -245,6 +324,9 @@ export class PayrollService {
         bankRef: dto.bankRef,
         notes: dto.notes,
       },
+      });
+      await syncPayrollExpenses(tx, created.id);
+      return created;
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Created", module: "Payroll", details: `Created payroll ${record.payrollCode}` });
     return record;
@@ -273,7 +355,8 @@ export class PayrollService {
     const gross = earningsUnchanged ? Number(existing.grossPay) : calcVals.gross;
     const grossDelta = gross - calcVals.gross;
 
-    const record = await this.prisma.client.payrollRecord.update({
+    const record = await this.prisma.client.$transaction(async (tx) => {
+      const updated = await tx.payrollRecord.update({
       where: { id },
       data: {
         employeeId: dto.employeeId,
@@ -292,15 +375,19 @@ export class PayrollService {
         retirement: dto.retirement ?? 0,
         otherDeductions: dto.otherDeductions ?? 0,
         employerLiability: dto.employerLiability ?? 0,
+        otherEmployerCosts: dto.otherEmployerCosts ?? 0,
         grossPay: gross,
-        netPay: calcVals.net + grossDelta,
-        payrollExpense: calcVals.expense + grossDelta,
+        netPay: cents(calcVals.net + grossDelta),
+        payrollExpense: cents(calcVals.expense + grossDelta),
         method: dto.method,
         status: dto.status,
         checkNumber: dto.checkNumber,
         bankRef: dto.bankRef,
         notes: dto.notes,
       },
+      });
+      await syncPayrollExpenses(tx, id);
+      return updated;
     });
     await this.auditService.log({ companyId, userId: actorId, action: "Updated", module: "Payroll", details: `Updated payroll ${record.payrollCode}` });
     return record;
@@ -329,6 +416,7 @@ export class PayrollService {
         retirement: original.retirement,
         otherDeductions: original.otherDeductions,
         employerLiability: original.employerLiability,
+        otherEmployerCosts: original.otherEmployerCosts,
         grossPay: original.grossPay,
         netPay: original.netPay,
         payrollExpense: original.payrollExpense,
@@ -343,6 +431,8 @@ export class PayrollService {
 
   async delete(companyId: string, actorId: string, id: string) {
     const record = await this.assertExists(companyId, id);
+    // Its expense rows go with it (ON DELETE CASCADE): left behind, they would
+    // be expenses for payroll that no longer exists.
     await this.prisma.client.payrollRecord.delete({ where: { id } });
     await this.auditService.log({ companyId, userId: actorId, action: "Deleted", module: "Payroll", details: `Deleted payroll ${record.payrollCode}` });
     return { deleted: true };
@@ -400,6 +490,7 @@ function normalizeNumbers(dto: UpsertPayrollDto) {
     retirement: dto.retirement ?? 0,
     otherDeductions: dto.otherDeductions ?? 0,
     employerLiability: dto.employerLiability ?? 0,
+    otherEmployerCosts: dto.otherEmployerCosts ?? 0,
   };
 }
 

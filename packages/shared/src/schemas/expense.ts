@@ -23,3 +23,11 @@ export const EXPENSE_CATEGORIES = [
   "Office Supplies", "Software", "Hardware", "Laptop", "Phone", "Bonus", "Meals",
   "Transportation", "Accommodation", "Certification", "Utilities", "Miscellaneous",
 ] as const;
+
+// Reserved for rows mirrored from finalized payroll: not offered, or accepted,
+// on manual expenses. Keyed by the PayrollExpenseComponent they belong to.
+export const PAYROLL_EXPENSE_CATEGORIES = {
+  EMPLOYEE_COMPENSATION: "Payroll – Employee Compensation",
+  EMPLOYER_LIABILITY: "Employer Payroll Liability",
+  OTHER_EMPLOYER_COST: "Other Employer Payroll Costs",
+} as const;
