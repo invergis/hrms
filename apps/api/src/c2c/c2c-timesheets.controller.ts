@@ -54,25 +54,25 @@ export class C2CTimesheetsController {
   @Delete(":id")
   @RequirePermission(AppModule.EMPLOYEES, "delete")
   remove(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.timesheets.remove(user.companyId, user.id, id);
+    return this.timesheets.remove(user.companyId, user.id, id, user.role);
   }
 
   @Post(":id/submit")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   submit(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.timesheets.submit(user.companyId, user.id, id);
+    return this.timesheets.submit(user.companyId, user.id, id, user.role);
   }
 
   @Post(":id/approve")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   approve(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.timesheets.approve(user.companyId, user.id, id);
+    return this.timesheets.approve(user.companyId, user.id, id, user.role);
   }
 
   @Post(":id/reject")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   reject(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: RejectC2CTimesheetDto) {
-    return this.timesheets.reject(user.companyId, user.id, id, dto);
+    return this.timesheets.reject(user.companyId, user.id, id, dto, user.role);
   }
 
   @Post(":id/entries")
@@ -92,6 +92,6 @@ export class C2CTimesheetsController {
   @Delete(":id/entries/:entryId")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   removeEntry(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Param("entryId") entryId: string) {
-    return this.timesheets.removeEntry(user.companyId, user.id, id, entryId);
+    return this.timesheets.removeEntry(user.companyId, user.id, id, entryId, user.role);
   }
 }

@@ -50,6 +50,20 @@ describe("C2CTimesheetsService joining date", () => {
     await expect(add("2026-08-14", reason, "HR Manager")).rejects.toThrow(/Only an Administrator/);
   });
 
+  describe("a locked month", () => {
+    const july = { ...timesheet, label: "July 2026", periodStart: day("2026-07-01"), periodEnd: day("2026-07-31"), status: "DRAFT", totalHours: 8 };
+    beforeEach(() => client.c2CTimesheet.findFirst.mockResolvedValue(july));
+
+    it("refuses every change from a direct request", async () => {
+      const refused = /Unavailable/;
+      await expect(service.update("co", "u", "t-1", { notes: "x" }, "HR Manager")).rejects.toThrow(refused);
+      await expect(service.submit("co", "u", "t-1", "HR Manager")).rejects.toThrow(refused);
+      await expect(service.approve("co", "u", "t-1", "HR Manager")).rejects.toThrow(refused);
+      await expect(service.remove("co", "u", "t-1", "HR Manager")).rejects.toThrow(refused);
+      await expect(service.removeEntry("co", "u", "t-1", "e-1", "HR Manager")).rejects.toThrow(refused);
+    });
+  });
+
   it("keeps an entry already on file editable", async () => {
     await service.updateEntry("co", "u", "t-1", "e-1", { notes: "tidied up" });
     await service.updateEntry("co", "u", "t-1", "e-1", { hours: 6 });

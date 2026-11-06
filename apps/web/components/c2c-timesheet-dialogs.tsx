@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DialogShell, Field, formInput } from "@/components/ui";
-import { JoiningDateNotice } from "@/components/joining-override";
+import { JoiningDateNotice, JoiningUnlock, MonthSelect } from "@/components/joining-override";
 import {
   JOINING_DATE_MESSAGE, formatJoined, monthProblem, monthRule, NO_OVERRIDE, overrideReady, type JoiningOverrideValue,
 } from "@/lib/joining-date";
@@ -43,6 +43,11 @@ export function C2CTimesheetDialog({
   const [override, setOverride] = useState(NO_OVERRIDE);
   const consultant = consultants.find((c) => c.id === consultantId);
   const joinDate = timesheet?.consultant.startDate ?? consultant?.startDate;
+  // Land on the first month they can have, not one that's disabled for them.
+  useEffect(() => {
+    const first = joinDate?.slice(0, 7);
+    if (!isEdit && first && month < first && !override.overrideJoiningDate) setMonth(first);
+  }, [joinDate, month, isEdit, override.overrideJoiningDate]);
   const name = timesheet?.consultant.name ?? consultant?.name ?? consultantName ?? "This consultant";
   const rule = monthRule(joinDate, month);
   // A saved timesheet can be kept or reduced; only added hours are checked.
@@ -99,10 +104,11 @@ export function C2CTimesheetDialog({
           </select>
         </Field>
         <Field label="Billing month" required>
-          <input
-            type="month" className={formInput} value={month} disabled={isEdit} onChange={(e) => setMonth(e.target.value)}
-            min={override.overrideJoiningDate ? undefined : joinDate?.slice(0, 7)}
+          <MonthSelect
+            label="Billing month" joinDate={joinDate} value={month} disabled={isEdit}
+            unlocked={override.overrideJoiningDate} onChange={setMonth}
           />
+          {!problem && !isEdit && joinDate && <JoiningUnlock value={override} onChange={setOverride} />}
           {rule.kind === "partial" && (
             <span className="mt-[3px] block text-[11px] text-muted">From {formatJoined(rule.joinDate)}: up to {rule.maxHours} hours</span>
           )}
@@ -183,8 +189,13 @@ export function C2CDailyEntryDialog({
           <input
             type="date" className={formInput} value={workDate}
             min={override.overrideJoiningDate ? periodStart.slice(0, 10) : firstDay} max={periodEnd.slice(0, 10)}
-            onChange={(e) => setWorkDate(e.target.value)}
+            onChange={(e) => {
+              // A typed date can get past the picker's limit, so snap it to the first allowed day.
+              const v = e.target.value;
+              setWorkDate(v && v < firstDay && !override.overrideJoiningDate ? firstDay : v);
+            }}
           />
+          {!problem && joined && joined > periodStart.slice(0, 10) && <JoiningUnlock value={override} onChange={setOverride} />}
           {joined && joined > periodStart.slice(0, 10) && (
             <span className="mt-[3px] block text-[11px] text-muted">Available from {formatJoined(joined)}</span>
           )}

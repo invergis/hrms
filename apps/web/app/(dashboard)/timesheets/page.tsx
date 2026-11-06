@@ -1,5 +1,7 @@
 "use client";
 
+import { UnavailableBadge } from "@/components/joining-override";
+import { beforeJoining, formatJoined, monthRule, OVERRIDE_ROLE } from "@/lib/joining-date";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeader, Panel, Avatar, EmptyRow, DialogShell, ConfirmDialog, formInput } from "@/components/ui";
@@ -44,7 +46,8 @@ const thisMonth = () => new Date().toISOString().slice(0, 7);
 const EMPTY_FILTERS: TimesheetFilters = { month: thisMonth(), personType: "", search: "", vendor: "", status: "", billing: "" };
 
 export default function TimesheetsPage() {
-  const { can } = useCan();
+  const { can, user } = useCan();
+  const isAdmin = user?.role === OVERRIDE_ROLE;
   const canEdit = can("TIMESHEETS", "edit");
   const canDelete = can("TIMESHEETS", "delete");
   const canInvoice = can("INVOICES", "edit");
@@ -163,8 +166,9 @@ export default function TimesheetsPage() {
   // Unapproved timesheets are selected to submit or approve; approved,
   // unbilled ones to invoice (approval drafts them automatically, so these are
   // mostly ones approved earlier). Invoiced timesheets are locked.
+  const lockedFor = (t: PeriodTimesheet) => !isAdmin && beforeJoining(t.person.joinDate, t.periodEnd);
   const canSelect = (t: PeriodTimesheet) =>
-    !t.invoice && (t.status === "APPROVED" ? canInvoice : canEdit);
+    !t.invoice && !lockedFor(t) && (t.status === "APPROVED" ? canInvoice : canEdit);
   const selectable = items.filter(canSelect);
   const selectedItems = items.filter((t) => selected.has(t.id));
   const toInvoice = selectedItems.filter((t) => t.status === "APPROVED" && !t.invoice);
@@ -315,6 +319,8 @@ export default function TimesheetsPage() {
                           <GridCellView
                             cell={cell}
                             periodEnd={grid.periods[i].periodEnd}
+                            joinDate={row.person.joinDate}
+                            isAdmin={isAdmin}
                             active={row.active}
                             canEdit={canEdit}
                             approving={approve.isPending}
@@ -361,7 +367,7 @@ export default function TimesheetsPage() {
                 {listLoading ? <EmptyRow colSpan={13} message="Loading…" />
                   : items.length === 0 ? <EmptyRow colSpan={13} message="No timesheets match your filters." />
                   : items.map((t) => (
-                    <tr key={t.id}>
+                    <tr key={t.id} className={beforeJoining(t.person.joinDate, t.periodEnd) ? "bg-[#f6f8fc] text-muted" : ""}>
                       <td className="text-center">
                         {canSelect(t) && (
                           <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.person.name}`} />
@@ -380,9 +386,10 @@ export default function TimesheetsPage() {
                       <td>
                         <span className={STATUS_STYLE[t.status]} title={t.rejectionReason ?? undefined}>{STATUS_LABEL[t.status]}</span>
                         <InvoiceTag invoice={t.invoice} />
+                        {beforeJoining(t.person.joinDate, t.periodEnd) && <div className="mt-1"><UnavailableBadge /></div>}
                       </td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        {!lockedFor(t) && <div className="flex items-center gap-1.5">
                           {canEdit && isEditable(t) && (
                             <button onClick={() => setDialog({ mode: "edit", timesheet: t })} className="icon-btn">Edit</button>
                           )}
@@ -395,7 +402,7 @@ export default function TimesheetsPage() {
                           {canDelete && isDeletable(t) && (
                             <button onClick={() => setDeleteTarget(t)} className="icon-btn-danger">Delete</button>
                           )}
-                        </div>
+                        </div>}
                       </td>
                     </tr>
                   ))}
@@ -516,22 +523,33 @@ function PersonCell({ person, inactive }: { person: PeriodTimesheet["person"]; i
   );
 }
 
-function GridCellView({ cell, periodEnd, active, canEdit, approving, onAdd, onEdit, onApprove }: {
-  cell: GridCell; periodEnd: string; active: boolean; canEdit: boolean; approving: boolean;
+function GridCellView({ cell, periodEnd, joinDate, isAdmin, active, canEdit: canEditRole, approving, onAdd, onEdit, onApprove }: {
+  cell: GridCell; periodEnd: string; joinDate?: string | null; isAdmin: boolean; active: boolean; canEdit: boolean; approving: boolean;
   onAdd: () => void; onEdit: (t: PeriodTimesheet) => void; onApprove: (t: PeriodTimesheet) => void;
 }) {
   const started = cell.periodStart <= new Date().toISOString().slice(0, 10);
+  const locked = beforeJoining(joinDate, periodEnd);
+  // Only an Administrator can act on what's in a locked period.
+  const canEdit = canEditRole && (!locked || isAdmin);
   if (cell.timesheets.length === 0) {
+    if (locked) return <UnavailableBadge />;
     if (!started) return <span className="text-[12px] text-muted">Not started</span>;
     if (!active) return <span className="text-muted">—</span>;
-    return canEdit ? (
-      <button onClick={onAdd} className="status-pending cursor-pointer border-0 hover:underline" title={`Add for period ending ${periodEnd}`}>
-        Missing · Add
-      </button>
-    ) : <span className="status-pending">Missing</span>;
+    const from = monthRule(joinDate, cell.periodStart.slice(0, 7));
+    return (
+      <div className="grid justify-items-start gap-1">
+        {canEdit ? (
+          <button onClick={onAdd} className="status-pending cursor-pointer border-0 hover:underline" title={`Add for period ending ${periodEnd}`}>
+            Missing · Add
+          </button>
+        ) : <span className="status-pending">Missing</span>}
+        {from.kind === "partial" && <span className="text-[11px] text-muted">From {formatJoined(from.joinDate)}</span>}
+      </div>
+    );
   }
   return (
-    <div className="grid gap-1.5">
+    <div className={`grid gap-1.5 ${locked ? "opacity-70" : ""}`}>
+      {locked && <UnavailableBadge />}
       {cell.timesheets.map((t) => {
         const editable = canEdit && isEditable(t);
         const body = (

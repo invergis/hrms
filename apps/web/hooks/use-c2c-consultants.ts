@@ -62,7 +62,11 @@ function buildQuery(params: C2CConsultantListParams) {
   return qs ? `?${qs}` : "";
 }
 
-const invalidate = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ["c2c", "consultants"] });
+/** A start date decides which timesheet periods are locked, so timesheets refresh too. */
+const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ["c2c"] });
+  qc.invalidateQueries({ queryKey: ["period-timesheets"] });
+};
 
 export function useC2CConsultants(params: C2CConsultantListParams) {
   return useQuery({

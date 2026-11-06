@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PeriodTimesheet, PeriodTimesheetStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -6,11 +6,13 @@ import { DraftResult, VendorInvoicesService } from "../vendor-invoices/vendor-in
 import { ListTimesheetsQuery, UpsertTimesheetDto } from "./dto/timesheet.dto";
 import { MonthPeriod, labelFor, monthOf, monthPeriods, parseMonth, periodFor } from "./timesheet-period";
 import { PersonKind, Totals, sumTotals, totalsFor } from "./timesheet.calc";
-import { enforceJoiningRule, periodViolation } from "./joining-date";
+import {
+  assertUnlocked, canOverride, enforceJoiningRule, isBeforeJoining, periodViolation, UNAVAILABLE_LABEL,
+} from "./joining-date";
 
 const PERSON_INCLUDE = {
-  employee: { select: { id: true, name: true, initials: true, employeeCode: true, department: true } },
-  consultant: { select: { id: true, name: true, initials: true, consultantCode: true, employerName: true } },
+  employee: { select: { id: true, name: true, initials: true, employeeCode: true, department: true, startDate: true } },
+  consultant: { select: { id: true, name: true, initials: true, consultantCode: true, employerName: true, startDate: true } },
   invoiceLine: { select: { invoice: { select: { id: true, invoiceNumber: true, status: true } } } },
 } satisfies Prisma.PeriodTimesheetInclude;
 
@@ -22,6 +24,8 @@ export interface Person {
   name: string;
   initials: string;
   code: string;
+  /** "2026-10-15", read live from the person's record. The screens lock periods from it. */
+  joinDate: string | null;
 }
 
 /** Statuses that can still be changed by the person entering hours. */
@@ -36,8 +40,10 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 const personOf = (t: TimesheetWithPerson): Person =>
   t.employee
-    ? { type: "W2", id: t.employee.id, name: t.employee.name, initials: t.employee.initials, code: t.employee.employeeCode }
-    : { type: "C2C", id: t.consultant!.id, name: t.consultant!.name, initials: t.consultant!.initials, code: t.consultant!.consultantCode };
+    ? { type: "W2", id: t.employee.id, name: t.employee.name, initials: t.employee.initials, code: t.employee.employeeCode, joinDate: isoDay(t.employee.startDate) }
+    : { type: "C2C", id: t.consultant!.id, name: t.consultant!.name, initials: t.consultant!.initials, code: t.consultant!.consultantCode, joinDate: isoDay(t.consultant!.startDate) };
+
+const joinDateOf = (t: TimesheetWithPerson) => (t.employee ?? t.consultant)?.startDate;
 
 const personKey = (p: Pick<Person, "type" | "id">) => `${p.type}:${p.id}`;
 
@@ -132,7 +138,9 @@ export class TimesheetsService {
     const missing = periods.map((p, i) => ({
       periodStart: iso(p.periodStart),
       // A period that hasn't started yet isn't "missing" anything.
-      count: p.periodStart > today ? 0 : list.filter((r) => r.active && r.cells[i].timesheets.length === 0).length,
+      // Nor is one that ended before someone joined.
+      count: p.periodStart > today ? 0 : list.filter((r) =>
+        r.active && r.cells[i].timesheets.length === 0 && !(r.person.joinDate && iso(p.periodEnd) < r.person.joinDate)).length,
     }));
 
     return {
@@ -324,8 +332,9 @@ export class TimesheetsService {
     return this.get(companyId, id);
   }
 
-  async remove(companyId: string, actorId: string, id: string) {
+  async remove(companyId: string, actorId: string, id: string, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(joinDateOf(existing), existing.periodEnd, actorRole);
     if (!EDITABLE.includes(existing.status)) {
       throw new BadRequestException(`Only draft or rejected timesheets can be deleted — this one is ${existing.status.toLowerCase()}.`);
     }
@@ -334,8 +343,8 @@ export class TimesheetsService {
     return { deleted: true };
   }
 
-  async submit(companyId: string, actorId: string, ids: string[]) {
-    return this.transition(companyId, actorId, ids, {
+  async submit(companyId: string, actorId: string, ids: string[], actorRole?: string) {
+    return this.transition(companyId, actorId, ids, actorRole, {
       verb: "submit", action: "Submitted",
       allowed: EDITABLE,
       data: () => ({ status: "SUBMITTED", submittedAt: new Date(), rejectionReason: null }),
@@ -346,10 +355,10 @@ export class TimesheetsService {
    *  among the selection, skips the rest, and reports what was skipped.
    *  Approved timesheets go straight onto their vendor's draft invoice for
    *  the month (a new draft if there isn't one), in the same transaction. */
-  async approve(companyId: string, actorId: string, ids: string[]) {
+  async approve(companyId: string, actorId: string, ids: string[], actorRole?: string) {
     let drafts: DraftResult[] = [];
     const result = await this.vendorInvoices.withNumberingRetryMessage(() =>
-      this.transition(companyId, actorId, ids, {
+      this.transition(companyId, actorId, ids, actorRole, {
         verb: "approve", action: "Approved",
         allowed: APPROVABLE,
         data: () => ({ status: "APPROVED", approvedAt: new Date(), approvedById: actorId, rejectionReason: null }),
@@ -367,8 +376,9 @@ export class TimesheetsService {
 
   /** Sends a submitted or approved timesheet back with a reason. If it's on
    *  a draft invoice it comes off it; once the invoice is sent it's locked. */
-  async reject(companyId: string, actorId: string, id: string, reason: string) {
+  async reject(companyId: string, actorId: string, id: string, reason: string, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(joinDateOf(existing), existing.periodEnd, actorRole);
     if (existing.status !== "SUBMITTED" && existing.status !== "APPROVED") {
       throw new BadRequestException("Only submitted or approved timesheets can be rejected.");
     }
@@ -396,7 +406,7 @@ export class TimesheetsService {
   // ---------------------------------------------------------------- helpers
 
   private async transition(
-    companyId: string, actorId: string, ids: string[],
+    companyId: string, actorId: string, ids: string[], actorRole: string | undefined,
     opts: {
       verb: string; action: string; allowed: PeriodTimesheetStatus[]; data: () => Prisma.PeriodTimesheetUpdateInput;
       /** Extra writes that must land with the status change, given the ids that changed. */
@@ -414,9 +424,14 @@ export class TimesheetsService {
       const f = figuresOf(t);
       return f.regularHours + f.overtimeHours + f.ptoHours + f.holidayHours > 0;
     };
-    const eligible = records.filter((r) => opts.allowed.includes(r.status) && hasHours(r));
+    const isLocked = (r: TimesheetWithPerson) => isBeforeJoining(joinDateOf(r), r.periodEnd);
+    const lockedForActor = (r: TimesheetWithPerson) => isLocked(r) && !canOverride(actorRole);
+    const eligible = records.filter((r) => opts.allowed.includes(r.status) && hasHours(r) && !lockedForActor(r));
     const skipped = records.filter((r) => !eligible.includes(r));
 
+    if (records.length > 0 && records.every(lockedForActor)) {
+      throw new ForbiddenException(`${UNAVAILABLE_LABEL}. Only an Administrator can ${opts.verb} this timesheet.`);
+    }
     if (eligible.length === 0) {
       const reason = skipped.every((r) => opts.allowed.includes(r.status))
         ? "none of them have any hours entered"
@@ -435,10 +450,13 @@ export class TimesheetsService {
       `${eligible.length} timesheet(s): ${eligible.map((r) => this.describe(r)).join("; ")}` +
         (skipped.length ? ` (${skipped.length} skipped)` : ""),
     );
+    for (const r of eligible.filter(isLocked)) {
+      await this.log(companyId, actorId, "Joining date override", `${this.describe(r)}: ${opts.verb} by Administrator on a locked period`);
+    }
     return {
       [opts.verb === "approve" ? "approved" : "submitted"]: eligible.length,
       skipped: skipped.length,
-      skippedNames: skipped.map((r) => `${personOf(r).name} (${r.status.toLowerCase()})`),
+      skippedNames: skipped.map((r) => `${personOf(r).name} (${lockedForActor(r) ? "before joining date" : r.status.toLowerCase()})`),
     };
   }
 
@@ -472,7 +490,9 @@ export class TimesheetsService {
 
     // A record already on file stays editable as long as the change doesn't
     // make it worse, so history can be kept and tidied without an override.
+    // A locked period is the exception: only an override touches it.
     const keepsHistory = !!existing
+      && !isBeforeJoining(person.startDate, period.periodEnd)
       && (dto.personType === "W2" ? existing.employeeId : existing.consultantId) === dto.personId
       && iso(existing.periodStart) === iso(period.periodStart)
       && workdayHours(hours) <= workdayHours(existing);
@@ -561,19 +581,19 @@ export class TimesheetsService {
           companyId, status: "ACTIVE", deleted: "NONE",
           ...(s ? { OR: [{ name: { contains: s, mode: "insensitive" } }, { employeeCode: { contains: s, mode: "insensitive" } }] } : {}),
         },
-        select: { id: true, name: true, initials: true, employeeCode: true },
+        select: { id: true, name: true, initials: true, employeeCode: true, startDate: true },
       }),
       personType === "W2" ? [] : this.prisma.client.c2CConsultant.findMany({
         where: {
           companyId, status: "ACTIVE",
           ...(s ? { OR: [{ name: { contains: s, mode: "insensitive" } }, { consultantCode: { contains: s, mode: "insensitive" } }] } : {}),
         },
-        select: { id: true, name: true, initials: true, consultantCode: true },
+        select: { id: true, name: true, initials: true, consultantCode: true, startDate: true },
       }),
     ]);
     return [
-      ...employees.map((e) => ({ type: "W2" as const, id: e.id, name: e.name, initials: e.initials, code: e.employeeCode })),
-      ...consultants.map((c) => ({ type: "C2C" as const, id: c.id, name: c.name, initials: c.initials, code: c.consultantCode })),
+      ...employees.map((e) => ({ type: "W2" as const, id: e.id, name: e.name, initials: e.initials, code: e.employeeCode, joinDate: isoDay(e.startDate) })),
+      ...consultants.map((c) => ({ type: "C2C" as const, id: c.id, name: c.name, initials: c.initials, code: c.consultantCode, joinDate: isoDay(c.startDate) })),
     ];
   }
 

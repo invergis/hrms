@@ -218,10 +218,19 @@ describe("TimesheetsService.update — after submission or approval", () => {
   });
 
   it("keeps history editable: same person and month, no more hours, no override needed", async () => {
+    prisma.client.employee.findFirst.mockResolvedValue({ name: "Jordan Lee", startDate: new Date("2026-10-15T00:00:00Z") });
+    const onFile = { ...existing("DRAFT"), employeeId: "p-1", periodStart: new Date("2026-10-01T00:00:00Z"), regularHours: 150, ptoHours: 0, holidayHours: 0 };
+    prisma.client.periodTimesheet.findFirst.mockResolvedValueOnce(onFile);
+    await service.update("co-1", "u-1", "ts-1", dto);
+    expect(prisma.client.periodTimesheet.update).toHaveBeenCalled();
+  });
+
+  it("locks a period before joining, even with nothing changed", async () => {
     prisma.client.employee.findFirst.mockResolvedValue({ name: "Jordan Lee", startDate: new Date("2026-12-01T00:00:00Z") });
     const onFile = { ...existing("DRAFT"), employeeId: "p-1", periodStart: new Date("2026-10-01T00:00:00Z"), regularHours: 150, ptoHours: 0, holidayHours: 0 };
     prisma.client.periodTimesheet.findFirst.mockResolvedValueOnce(onFile);
-    await service.update("co-1", "u-1", "ts-1", dto).catch((e: Error) => expect(e.message).not.toMatch(/joining date/));
+    await expect(service.update("co-1", "u-1", "ts-1", dto)).rejects.toThrow(/joining date/);
+    expect(prisma.client.periodTimesheet.update).not.toHaveBeenCalled();
   });
 
   it("still applies the rule when an edit adds hours to history", async () => {
@@ -235,5 +244,63 @@ describe("TimesheetsService.update — after submission or approval", () => {
     jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("APPROVED", "SENT"));
     await expect(service.update("co-1", "u-1", "ts-1", dto)).rejects.toThrow(/VI-1007, which has been sent/);
     expect(prisma.client.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+// A period ending before joining is locked for everyone but an Administrator,
+// however the request arrives.
+describe("TimesheetsService locked periods", () => {
+  const joinedLater = {
+    id: "ts-1", status: "DRAFT", companyId: "co-1", regularHours: 80, overtimeHours: 0, ptoHours: 0, holidayHours: 0, billRate: 80, payRate: 50,
+    periodStart: new Date("2026-07-01T00:00:00Z"), periodEnd: new Date("2026-07-31T00:00:00Z"), vendorName: "Acme", invoiceLine: null,
+    employee: { id: "e-1", name: "Ana", initials: "A", employeeCode: "E1", startDate: new Date("2026-08-15T00:00:00Z") }, consultant: null,
+  };
+  const valid = { ...joinedLater, id: "ts-2", periodStart: new Date("2026-08-01T00:00:00Z"), periodEnd: new Date("2026-08-31T00:00:00Z") };
+  let client: any;
+  let audit: any;
+  let service: TimesheetsService;
+
+  beforeEach(() => {
+    client = {
+      periodTimesheet: {
+        findMany: jest.fn(async ({ where }: any) => [joinedLater, valid].filter((t) => where.id.in.includes(t.id))),
+        findFirst: jest.fn(async ({ where }: any) => [joinedLater, valid].find((t) => t.id === where.id)),
+        update: jest.fn(), delete: jest.fn(),
+      },
+      $transaction: jest.fn((fn: any) => fn(client)),
+    };
+    audit = { log: jest.fn() };
+    const invoices = { withNumberingRetryMessage: (w: any) => w(), draftInvoicesFor: async () => [], logDrafts: jest.fn() };
+    service = new TimesheetsService({ client } as any, audit, invoices as any);
+  });
+
+  it("refuses submit and approve from a direct request", async () => {
+    await expect(service.submit("co-1", "u-1", ["ts-1"], "HR Manager")).rejects.toThrow("Unavailable – Before Joining Date");
+    await expect(service.approve("co-1", "u-1", ["ts-1"], "HR Manager")).rejects.toThrow("Unavailable – Before Joining Date");
+    expect(client.periodTimesheet.update).not.toHaveBeenCalled();
+  });
+
+  it("skips locked rows in a bulk action and still does the valid ones", async () => {
+    const result = await service.submit("co-1", "u-1", ["ts-1", "ts-2"], "HR Manager");
+    expect(result).toMatchObject({ submitted: 1, skipped: 1, skippedNames: ["Ana (before joining date)"] });
+    expect(client.periodTimesheet.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses delete and reject", async () => {
+    await expect(service.remove("co-1", "u-1", "ts-1", "HR Manager")).rejects.toThrow("Unavailable");
+    await expect(service.reject("co-1", "u-1", "ts-1", "no", "HR Manager")).rejects.toThrow("Unavailable");
+  });
+
+  it("lets an Administrator act, and audits it", async () => {
+    await service.submit("co-1", "u-1", ["ts-1"], "Administrator");
+    expect(client.periodTimesheet.update).toHaveBeenCalledTimes(1);
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: "Joining date override" }));
+  });
+
+  it("unlocks by itself when the joining date moves earlier", async () => {
+    joinedLater.employee.startDate = new Date("2026-07-20T00:00:00Z");
+    const result = await service.submit("co-1", "u-1", ["ts-1"], "HR Manager");
+    joinedLater.employee.startDate = new Date("2026-08-15T00:00:00Z");
+    expect(result).toMatchObject({ submitted: 1 });
   });
 });

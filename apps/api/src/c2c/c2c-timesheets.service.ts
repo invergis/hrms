@@ -6,7 +6,7 @@ import {
 } from "./dto/timesheet.dto";
 import { resolveMonthPeriod } from "../employees/timesheet-period.util";
 import { C2CTimesheet, Prisma } from "@prisma/client";
-import { enforceJoiningRule, periodViolation, workDateViolation } from "../timesheets/joining-date";
+import { assertUnlocked, enforceJoiningRule, periodViolation, workDateViolation } from "../timesheets/joining-date";
 
 const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode: true, billingRate: true, payRate: true, startDate: true };
 const CLIENT_SELECT = { id: true, name: true, vendorCode: true };
@@ -99,6 +99,7 @@ export class C2CTimesheetsService {
 
   async update(companyId: string, actorId: string, id: string, dto: UpdateC2CTimesheetDto, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(existing.consultant.startDate, existing.periodEnd, actorRole);
     assertEditable(existing);
     if (dto.totalHours !== undefined && existing.entries.length > 0) {
       throw new BadRequestException("Total hours are auto-calculated from the daily breakdown — remove the daily entries first to set it manually.");
@@ -123,16 +124,18 @@ export class C2CTimesheetsService {
     return timesheet;
   }
 
-  async remove(companyId: string, actorId: string, id: string) {
+  async remove(companyId: string, actorId: string, id: string, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(existing.consultant.startDate, existing.periodEnd, actorRole);
     assertEditable(existing);
     await this.prisma.client.c2CTimesheet.delete({ where: { id } });
     await this.log(companyId, actorId, "Deleted", `timesheet ${existing.label} for ${existing.consultant.name} @ ${existing.client.name}`);
     return { deleted: true };
   }
 
-  async submit(companyId: string, actorId: string, id: string) {
+  async submit(companyId: string, actorId: string, id: string, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(existing.consultant.startDate, existing.periodEnd, actorRole);
     if (existing.status !== "DRAFT") throw new BadRequestException("Only draft timesheets can be submitted.");
     if (Number(existing.totalHours) <= 0) throw new BadRequestException("Enter total hours before submitting.");
 
@@ -145,8 +148,9 @@ export class C2CTimesheetsService {
     return timesheet;
   }
 
-  async approve(companyId: string, actorId: string, id: string) {
+  async approve(companyId: string, actorId: string, id: string, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(existing.consultant.startDate, existing.periodEnd, actorRole);
     if (existing.status !== "SUBMITTED") throw new BadRequestException("Only submitted timesheets can be approved.");
 
     const timesheet = await this.prisma.client.c2CTimesheet.update({
@@ -158,8 +162,9 @@ export class C2CTimesheetsService {
     return timesheet;
   }
 
-  async reject(companyId: string, actorId: string, id: string, dto: RejectC2CTimesheetDto) {
+  async reject(companyId: string, actorId: string, id: string, dto: RejectC2CTimesheetDto, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
+    assertUnlocked(existing.consultant.startDate, existing.periodEnd, actorRole);
     if (existing.status !== "SUBMITTED" && existing.status !== "APPROVED") {
       throw new BadRequestException("Only submitted or approved timesheets can be sent back to draft.");
     }
@@ -180,6 +185,7 @@ export class C2CTimesheetsService {
 
   async addEntry(companyId: string, actorId: string, timesheetId: string, dto: CreateC2CTimesheetEntryDto, actorRole?: string) {
     const timesheet = await this.assertExists(companyId, timesheetId);
+    assertUnlocked(timesheet.consultant.startDate, timesheet.periodEnd, actorRole);
     assertEditable(timesheet);
     const workDate = new Date(dto.workDate);
     this.assertWithinPeriod(workDate, timesheet);
@@ -196,6 +202,7 @@ export class C2CTimesheetsService {
 
   async updateEntry(companyId: string, actorId: string, timesheetId: string, entryId: string, dto: UpdateC2CTimesheetEntryDto, actorRole?: string) {
     const timesheet = await this.assertExists(companyId, timesheetId);
+    assertUnlocked(timesheet.consultant.startDate, timesheet.periodEnd, actorRole);
     assertEditable(timesheet);
     const entry = await this.assertEntryExists(timesheetId, entryId);
     const workDate = dto.workDate ? new Date(dto.workDate) : undefined;
@@ -220,8 +227,9 @@ export class C2CTimesheetsService {
     return updated;
   }
 
-  async removeEntry(companyId: string, actorId: string, timesheetId: string, entryId: string) {
+  async removeEntry(companyId: string, actorId: string, timesheetId: string, entryId: string, actorRole?: string) {
     const timesheet = await this.assertExists(companyId, timesheetId);
+    assertUnlocked(timesheet.consultant.startDate, timesheet.periodEnd, actorRole);
     assertEditable(timesheet);
     await this.assertEntryExists(timesheetId, entryId);
 

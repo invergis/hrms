@@ -26,6 +26,7 @@ export interface Person {
   name: string;
   initials: string;
   code: string;
+  joinDate?: string | null; // live from the person's record; locks periods before it
 }
 
 export interface Period {

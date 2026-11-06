@@ -56,13 +56,13 @@ export class TimesheetsController {
   @Post("submit")
   @RequirePermission(AppModule.TIMESHEETS, "edit")
   submit(@CurrentUser() user: AuthedUser, @Body() dto: TimesheetIdsDto) {
-    return this.timesheets.submit(user.companyId, user.id, dto.ids);
+    return this.timesheets.submit(user.companyId, user.id, dto.ids, user.role);
   }
 
   @Post("approve")
   @RequirePermission(AppModule.TIMESHEETS, "edit")
   approve(@CurrentUser() user: AuthedUser, @Body() dto: TimesheetIdsDto) {
-    return this.timesheets.approve(user.companyId, user.id, dto.ids);
+    return this.timesheets.approve(user.companyId, user.id, dto.ids, user.role);
   }
 
   @Get(":id")
@@ -80,12 +80,12 @@ export class TimesheetsController {
   @Post(":id/reject")
   @RequirePermission(AppModule.TIMESHEETS, "edit")
   reject(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: RejectTimesheetDto) {
-    return this.timesheets.reject(user.companyId, user.id, id, dto.reason);
+    return this.timesheets.reject(user.companyId, user.id, id, dto.reason, user.role);
   }
 
   @Delete(":id")
   @RequirePermission(AppModule.TIMESHEETS, "delete")
   remove(@CurrentUser() user: AuthedUser, @Param("id") id: string) {
-    return this.timesheets.remove(user.companyId, user.id, id);
+    return this.timesheets.remove(user.companyId, user.id, id, user.role);
   }
 }
