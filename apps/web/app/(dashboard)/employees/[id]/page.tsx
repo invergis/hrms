@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  useEmployee, useEmployeeSummary, useDeleteEmployee, useRestoreEmployee, useRelatedCounts,
+  useEmployee, useEmployeeCashSurplus, useEmployeeSummary, useDeleteEmployee, useRestoreEmployee, useRelatedCounts,
   useEmployeeDocuments, useEmployeeActivity, type EmployeeDetail, type EmployeeDocument,
 } from "@/hooks/use-employees";
 import { usePayrollList } from "@/hooks/use-payroll";
@@ -13,7 +13,8 @@ import { PersonTimesheets } from "@/components/person-timesheets";
 import { DeleteEmployeeDialog } from "@/components/employee-delete-dialog";
 import { FileUpload } from "@/components/file-upload";
 import { downloadFile } from "@/hooks/use-file-upload";
-import { Panel, DialogShell, EmptyRow, StatusPill, formatEnum } from "@/components/ui";
+import { Panel, DialogShell, EmptyRow, InfoTip, StatusPill, formatEnum } from "@/components/ui";
+import { formatMoney, formatSurplus, periodRange, surplusColor, type SurplusPeriod } from "@/lib/cash-surplus";
 import { IconArrowLeft, IconDownload, IconPlus, IconFileText, IconMore } from "@/components/icons";
 import { EditableSection } from "@/components/employee-section";
 import {
@@ -252,6 +253,24 @@ export default function EmployeeProfilePage() {
 
 function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void }) {
   const { data: activity } = useEmployeeActivity(e.id);
+  // The other cards stay all-time; this period applies to Cash Surplus only, so
+  // its note spells out the two figures behind the selected period.
+  const [period, setPeriod] = useState<SurplusPeriod>("all");
+  const [custom, setCustom] = useState({ from: "", to: "" });
+  const range = period === "all" ? {} : period === "custom" ? custom : periodRange(period);
+  const customProblem = period !== "custom" ? null
+    : !custom.from || !custom.to ? "Choose a start and end date"
+    : custom.from > custom.to ? "The start date is after the end date"
+    : null;
+  const { data: surplus } = useEmployeeCashSurplus(e.id, range, !customProblem);
+  const surplusValue = customProblem ? "—"
+    : !surplus ? "…"
+    : <span style={{ color: surplusColor(surplus.cashSurplus) }}>{formatSurplus(surplus.cashSurplus)}</span>;
+  const surplusNote = (
+    <span className="metric-note-neutral">
+      {customProblem ?? (surplus ? `${formatMoney(surplus.paymentsReceived)} received − ${formatMoney(surplus.payrollCost)} payroll` : "")}
+    </span>
+  );
   const facts: [string, React.ReactNode][] = [
     ["Job title", e.title],
     ["Department", e.department],
@@ -287,7 +306,26 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
         </section>
 
         <section aria-label="Financial summary">
-          <h2 className="mb-3 text-[15px] font-semibold">Financial summary</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-[15px] font-semibold">Financial summary</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="filter-label flex items-center gap-2">
+                CASH SURPLUS PERIOD
+                <select value={period} onChange={(ev) => setPeriod(ev.target.value as SurplusPeriod)} className="input">
+                  <option value="month">This month</option>
+                  <option value="previous">Previous month</option>
+                  <option value="custom">Custom range</option>
+                  <option value="all">All time</option>
+                </select>
+              </label>
+              {period === "custom" && (
+                <>
+                  <input type="date" aria-label="From" value={custom.from} onChange={(ev) => setCustom((c) => ({ ...c, from: ev.target.value }))} className="input" />
+                  <input type="date" aria-label="To" value={custom.to} onChange={(ev) => setCustom((c) => ({ ...c, to: ev.target.value }))} className="input" />
+                </>
+              )}
+            </div>
+          </div>
           <div className="metric-row mb-0 sm:grid-cols-2 xl:grid-cols-3">
             {[
               ["Payroll cost", money(e.payrollCost), trend(e.trends?.payroll, true)],
@@ -309,6 +347,7 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
                   </span>
                 </span>
               )],
+              ["Cash surplus", surplusValue, surplusNote],
               ["Outstanding", money(e.outstanding ?? 0), (
                 <span key="n" className="metric-note-neutral">Invoiced but not yet paid</span>
               )],
@@ -317,7 +356,12 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
             ].map(([label, value, note]) => (
               <div key={label as string} className="metric">
                 <div className="min-w-0">
-                  <div className="metric-label">{label}</div>
+                  <div className="metric-label">
+                    {label}
+                    {label === "Cash surplus" && (
+                      <InfoTip text="Payments actually received for this employee, minus payroll cost including employer liabilities. Partial payments count on the day they arrive. Only finalized payroll counts. Not profit or a bank balance." />
+                    )}
+                  </div>
                   <div className={`metric-value ${label === "Profit" && e.profit < 0 ? "text-bad" : ""}`}>{value}</div>
                   {note}
                 </div>

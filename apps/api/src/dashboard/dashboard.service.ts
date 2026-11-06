@@ -4,6 +4,7 @@ import { calcPayroll } from "@invergis/shared";
 import { periodFor } from "../timesheets/timesheet-period";
 import { buildChecklist, monthBounds } from "./operations-checklist";
 import { refreshOverdue } from "../vendor-invoices/vendor-invoice.sync";
+import { fromCents, isCancelledExpense, toCents } from "../common/cash-surplus";
 import { cents, FINALIZED_PAYROLL, OPERATING_EXPENSE, payrollFigures } from "../payroll/payroll.calc";
 
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
@@ -32,7 +33,7 @@ export class DashboardService {
       // No permission list supplied means an internal call; return everything.
       permissions.length === 0 || permissions.some((p) => p.module === module && p.canView);
 
-    const [employees, expenses, c2c] = await Promise.all([
+    const [employees, expenses, c2c, cash] = await Promise.all([
       this.prisma.client.employee.findMany({
         where: { companyId, deleted: "NONE" },
         include: { payrollRecords: { where: FINALIZED_PAYROLL }, revenueRecords: true },
@@ -40,8 +41,9 @@ export class DashboardService {
       // Queried directly rather than via the employee include below — company
       // expenses (no employeeId) wouldn't be reachable through that relation.
       // Payroll's own rows are left out: payrollTotal already counts them.
-      this.prisma.client.expenseRecord.findMany({ where: { companyId, ...OPERATING_EXPENSE }, select: { amount: true } }),
+      this.prisma.client.expenseRecord.findMany({ where: { companyId, ...OPERATING_EXPENSE }, select: { amount: true, approvalStatus: true } }),
       this.c2cRevenue(companyId),
+      this.companyCashRecords(companyId),
     ]);
 
     let payrollTotal = 0, employerOwed = 0, w2Revenue = 0, w2Received = 0;
@@ -68,6 +70,13 @@ export class DashboardService {
     // to each consultant's employer. Profit on C2C is the spread.
     const profitTotal = revenueTotal - payrollTotal - c2cCost - expenseTotal;
 
+    // Taken from company-wide records rather than the employee loop above, so
+    // it also covers C2C, and people no longer on the active list. C2C money
+    // received counts, so the pass-through cost of earning it does too.
+    const companyReceiptsCents = cash.receiptsCents;
+    const companyExpensesCents = cash.payrollCents + toCents(c2cCost)
+      + expenses.filter((x) => !isCancelledExpense(x.approvalStatus)).reduce((s, x) => s + toCents(x.amount), 0);
+
     const showEmployees = canSee("EMPLOYEES");
     const showPayroll = canSee("PAYROLL");
     const showExpenses = canSee("EXPENSES");
@@ -92,11 +101,36 @@ export class DashboardService {
       c2cCost: showRevenue ? c2cCost : null,
       c2cMargin: showRevenue ? c2cRevenue - c2cCost : null,
       profitTotal: showProfit ? profitTotal : null,
+      companyCashSurplus: showProfit ? fromCents(companyReceiptsCents - companyExpensesCents) : null,
+      companyPaymentsReceived: showProfit ? fromCents(companyReceiptsCents) : null,
+      companyExpenses: showProfit ? fromCents(companyExpensesCents) : null,
       marginPercent: showProfit && revenueTotal > 0 ? (profitTotal / revenueTotal) * 100 : null,
       invoiceTotal: showRevenue ? revenueTotal : null,
       invoiceCount: showRevenue ? invoiceNumbers.size : null,
       paymentsReceived: showRevenue ? paymentsReceived : null,
       outstanding: showRevenue ? Math.max(0, revenueTotal - paymentsReceived) : null,
+    };
+  }
+
+  /** Money in and payroll out across the whole company. A deleted payment is
+   *  gone from its table and an invoice has no voided state, so everything
+   *  here stands. Manual revenue has no payment rows, only its own amount. */
+  private async companyCashRecords(companyId: string) {
+    const [payments, manualRevenue, payroll] = await Promise.all([
+      this.prisma.client.vendorInvoicePayment.findMany({ where: { invoice: { companyId } }, select: { amount: true } }),
+      this.prisma.client.revenueRecord.findMany({
+        where: { companyId, vendorInvoiceLineId: null },
+        select: { amountReceived: true },
+      }),
+      this.prisma.client.payrollRecord.findMany({
+        where: { employee: { companyId }, ...FINALIZED_PAYROLL },
+        select: { payrollExpense: true },
+      }),
+    ]);
+    return {
+      receiptsCents: payments.reduce((s, p) => s + toCents(p.amount), 0)
+        + manualRevenue.reduce((s, r) => s + toCents(r.amountReceived), 0),
+      payrollCents: payroll.reduce((s, p) => s + toCents(p.payrollExpense), 0),
     };
   }
 

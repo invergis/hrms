@@ -1,4 +1,5 @@
 import { FINALIZED_PAYROLL, OPERATING_EXPENSE } from "../payroll/payroll.calc";
+import { employeeCashSurplus, inRange, parseRange, receivedCents, toCents } from "../common/cash-surplus";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -152,6 +153,10 @@ export class EmployeesService {
     const expenseCost = employee.expenseRecords.reduce((s, x) => s + Number(x.amount), 0);
     const revenue = employee.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
     const profit = revenue - payrollCost - expenseCost;
+    const { cashSurplus } = employeeCashSurplus(
+      employee.revenueRecords.reduce((s, r) => s + toCents(r.amountReceived), 0),
+      employee.payrollRecords.reduce((s, p) => s + toCents(p.payrollExpense), 0),
+    );
 
     // Billed vs collected. Each revenue record is one invoice line for this
     // employee; several lines can share an invoice number.
@@ -198,7 +203,7 @@ export class EmployeesService {
       ...rest,
       ssnMasked: this.encryption.mask(ssn),
       payrollCost, expenseCost, revenue, profit,
-      invoiceTotal, invoiceCount, paymentsReceived, outstanding,
+      invoiceTotal, invoiceCount, paymentsReceived, outstanding, cashSurplus,
       trends: {
         payroll: delta(payrollThis, payrollLast),
         revenue: delta(revenueThis, revenueLast),
@@ -207,6 +212,40 @@ export class EmployeesService {
         payments: delta(receivedThis, receivedLast),
       },
     };
+  }
+
+  /** Payments received minus payroll cost for one employee, optionally over a
+   *  date range (see common/cash-surplus.ts for the rules). */
+  async cashSurplus(companyId: string, id: string, query: { from?: string; to?: string }) {
+    const range = parseRange(query.from, query.to);
+    const employee = await this.prisma.client.employee.findFirst({
+      where: { id, companyId },
+      select: {
+        payrollRecords: { where: FINALIZED_PAYROLL, select: { payrollExpense: true, payrollDate: true } },
+        revenueRecords: {
+          select: {
+            id: true, amountReceived: true, receivedDate: true,
+            vendorInvoiceLine: {
+              select: {
+                id: true,
+                invoice: {
+                  select: {
+                    lines: { select: { id: true, lineAmount: true, createdAt: true } },
+                    payments: { select: { amount: true, paymentDate: true, createdAt: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!employee) throw new NotFoundException("Employee not found.");
+
+    const payrollCents = employee.payrollRecords
+      .filter((p) => inRange(p.payrollDate, range))
+      .reduce((s, p) => s + toCents(p.payrollExpense), 0);
+    return { ...range, ...employeeCashSurplus(receivedCents(employee.revenueRecords, range), payrollCents) };
   }
 
   // ------------------------------ Documents ------------------------------

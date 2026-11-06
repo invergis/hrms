@@ -15,6 +15,9 @@ export interface DashboardSummary {
   c2cCost: number | null; // passed through to C2C consultants' employers
   c2cMargin: number | null;
   profitTotal: number | null;
+  companyCashSurplus: number | null;
+  companyPaymentsReceived: number | null;
+  companyExpenses: number | null;
   marginPercent: number | null;
   invoiceTotal: number | null;
   invoiceCount: number | null;

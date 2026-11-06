@@ -48,6 +48,11 @@ export interface RevenueSummary {
   overdueAmount: number;
 }
 
+/** These figures feed the dashboard and each employee's financial summary. */
+function invalidateMoneyViews(qc: ReturnType<typeof useQueryClient>) {
+  for (const queryKey of [["revenue"], ["dashboard"], ["employees"]]) qc.invalidateQueries({ queryKey });
+}
+
 function buildQuery(params: Record<string, unknown>) {
   const q = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== "") q.set(k, String(v)); });
@@ -80,7 +85,7 @@ export function useCreateRevenue() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.post("/api/revenue", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["revenue"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }
 
@@ -88,7 +93,7 @@ export function useUpdateRevenue(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.put(`/api/revenue/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["revenue"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }
 
@@ -96,6 +101,6 @@ export function useDeleteRevenue() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.delete(`/api/revenue/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["revenue"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }

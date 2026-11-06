@@ -182,7 +182,7 @@ function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) 
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      for (const key of [KEY, ["period-timesheets"], ["revenue"], ["dashboard"]]) qc.invalidateQueries({ queryKey: key });
+      for (const key of [KEY, ["period-timesheets"], ["revenue"], ["dashboard"], ["employees"]]) qc.invalidateQueries({ queryKey: key });
     },
   });
 }
