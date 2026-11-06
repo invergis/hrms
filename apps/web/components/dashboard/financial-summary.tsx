@@ -2,11 +2,13 @@
 
 import type { DashboardSummary, MonthlyPerformance } from "@/hooks/use-dashboard";
 import { latestComparison, profitChange } from "@/lib/dashboard-insights";
+import { formatMoney, formatSurplus, surplusColor } from "@/lib/cash-surplus";
+import { InfoTip } from "@/components/ui";
 
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
-type Figure = { key: string; label: string; value: string; note: React.ReactNode; tone?: "good" | "bad" };
+type Figure = { key: string; label: string; value: string; note: React.ReactNode; tone?: "good" | "bad"; color?: string; tip?: string };
 
 /**
  * Inline row of headline figures separated by hairline dividers.
@@ -81,11 +83,15 @@ export function FinancialSummary({ summary, monthly }: {
   if (show(summary?.expenseCost)) {
     figures.push({ key: "expenses", label: "Expenses", value: loading ? "…" : money(summary!.expenseCost!), note: "Employee & company, excl. payroll" });
   }
-  if (show(summary?.employeeCount)) {
+  if (show(summary?.companyCashSurplus)) {
+    const surplus = summary?.companyCashSurplus ?? 0;
     figures.push({
-      key: "people", label: "People",
-      value: loading ? "…" : String(summary!.employeeCount),
-      note: loading ? "" : `${summary!.activeEmployeeCount} active`,
+      key: "cash-surplus", label: "Company Cash Surplus",
+      value: loading ? "…" : formatSurplus(surplus),
+      color: loading ? undefined : surplusColor(surplus),
+      tip: "Payments actually received, minus payroll (with employer liabilities), C2C payouts and recorded expenses. "
+        + "Rejected and voided items are left out, and payroll is counted once. Not profit or a bank balance.",
+      note: loading ? "" : `${formatMoney(summary!.companyPaymentsReceived ?? 0)} in · ${formatMoney(summary!.companyExpenses ?? 0)} out`,
     });
   }
 
@@ -100,8 +106,8 @@ export function FinancialSummary({ summary, monthly }: {
           key={f.key}
           className={`min-w-0 bg-white px-4 py-4 sm:px-5 xl:py-5 2xl:flex-1 ${i === 0 ? "min-[420px]:col-span-2 sm:col-span-1" : ""}`}
         >
-          <div className="text-[12px] font-medium text-label">{f.label}</div>
-          <div className={`mt-1 break-words text-[22px] font-bold leading-tight tracking-[-.5px] tabular-nums sm:text-[26px] ${
+          <div className="text-[12px] font-medium text-label">{f.label}{f.tip && <InfoTip text={f.tip} />}</div>
+          <div style={f.color ? { color: f.color } : undefined} className={`mt-1 break-words text-[22px] font-bold leading-tight tracking-[-.5px] tabular-nums sm:text-[26px] ${
             f.tone === "bad" ? "text-bad" : "text-ink"}`}>
             {f.value}
           </div>

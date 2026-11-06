@@ -38,6 +38,11 @@ export interface ExpenseSummary {
   employerLiabilityUnpaid: number;
 }
 
+/** These figures feed the dashboard and each employee's financial summary. */
+function invalidateMoneyViews(qc: ReturnType<typeof useQueryClient>) {
+  for (const queryKey of [["expenses"], ["dashboard"], ["employees"]]) qc.invalidateQueries({ queryKey });
+}
+
 function buildQuery(params: Record<string, unknown>) {
   const q = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== "") q.set(k, String(v)); });
@@ -63,7 +68,7 @@ export function useCreateExpense() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.post("/api/expenses", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["expenses"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }
 
@@ -71,7 +76,7 @@ export function useUpdateExpense(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.put(`/api/expenses/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["expenses"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }
 
@@ -80,7 +85,7 @@ export function useSetExpenseApproval() {
   return useMutation({
     mutationFn: ({ id, approvalStatus }: { id: string; approvalStatus: string }) =>
       apiFetchClient.post(`/api/expenses/${id}/approval`, { approvalStatus }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["expenses"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }
 
@@ -88,6 +93,6 @@ export function useDeleteExpense() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.delete(`/api/expenses/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["expenses"] }),
+    onSuccess: () => invalidateMoneyViews(qc),
   });
 }

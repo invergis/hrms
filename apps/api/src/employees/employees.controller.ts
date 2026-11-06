@@ -53,6 +53,17 @@ export class EmployeesController {
     return this.employeesService.findOne(user.companyId, id);
   }
 
+  @Get(":id/cash-surplus")
+  @RequirePermission(AppModule.EMPLOYEES, "view")
+  cashSurplus(
+    @CurrentUser() user: { companyId: string },
+    @Param("id") id: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.employeesService.cashSurplus(user.companyId, id, { from, to });
+  }
+
   @Get(":id/related-counts")
   @RequirePermission(AppModule.EMPLOYEES, "view")
   relatedCounts(@CurrentUser() user: AuthedUser, @Param("id") id: string) {

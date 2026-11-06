@@ -32,8 +32,12 @@ describe("DashboardService profit", () => {
     },
     payrollRecord: { findMany: async ({ where }: any) => finalized(where.status) },
     revenueRecord: {
-      findMany: async ({ where }: any) => where.consultantId ? [] : [{ invoiceDate: new Date("2026-10-31T00:00:00Z"), revenueAmount: "3000" }],
+      findMany: async ({ where }: any) =>
+        where.consultantId ? []
+        : where.vendorInvoiceLineId === null ? [{ amountReceived: "250.50" }]
+        : [{ invoiceDate: new Date("2026-10-31T00:00:00Z"), revenueAmount: "3000" }],
     },
+    vendorInvoicePayment: { findMany: async () => [{ amount: "2000.10" }, { amount: "500.20" }] },
   };
   const service = new DashboardService({ client } as any);
 
@@ -48,6 +52,28 @@ describe("DashboardService profit", () => {
     const summary = await service.summary("co-1");
     expect(summary.employerLiabilityOwed).toBe(100);
     expect(summary.profitTotal).toBe(1700);
+  });
+
+  it("works out company cash surplus from company-wide receipts, counting payroll once", async () => {
+    const summary = await service.summary("co-1");
+    expect(summary.companyPaymentsReceived).toBe(2750.8); // 2000.10 + 500.20 + 250.50
+    expect(summary.companyExpenses).toBe(1300); // 1100 payroll + 200 other
+    expect(summary.companyCashSurplus).toBe(1450.8);
+  });
+
+  it("leaves rejected expenses out of company cash surplus", async () => {
+    expenseRows.push({ expenseDate: new Date("2026-10-31T00:00:00Z"), amount: "5000", payrollRecordId: null, approvalStatus: "REJECTED" } as any);
+    const summary = await service.summary("co-1");
+    expenseRows.pop();
+    expect(summary.companyExpenses).toBe(1300);
+  });
+
+  it("hides company cash surplus from roles that can't see all of it", async () => {
+    const summary = await service.summary("co-1", [
+      { module: "PAYROLL", canView: true, canEdit: false, canDelete: false },
+      { module: "REVENUE", canView: true, canEdit: false, canDelete: false },
+    ]);
+    expect(summary.companyCashSurplus).toBeNull();
   });
 
   it("keeps the monthly chart on the same basis", async () => {

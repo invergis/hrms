@@ -119,6 +119,22 @@ export function StatusPill({ status }: { status: string }) {
   return <span className={cls}>{formatEnum(status)}</span>;
 }
 
+/** Small "i" with an explanation. Focusable, so keyboard and touch users can
+ *  reach it, and the text is its accessible name. */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <span
+      tabIndex={0}
+      role="img"
+      title={text}
+      aria-label={text}
+      className="ml-1 inline-grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line align-[-1px] text-[9px] font-bold not-italic text-muted"
+    >
+      i
+    </span>
+  );
+}
+
 export function EmptyRow({ colSpan, message }: { colSpan: number; message: string }) {
   return <tr><td colSpan={colSpan} className="py-10 text-center text-[13px] text-muted">{message}</td></tr>;
 }

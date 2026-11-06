@@ -107,6 +107,7 @@ export interface EmployeeDetail {
   invoiceCount?: number;
   paymentsReceived?: number;
   outstanding?: number;
+  cashSurplus?: number;
   trends?: {
     payroll?: number | null; revenue?: number | null; profit?: number | null;
     invoices?: number | null; payments?: number | null;
@@ -162,6 +163,26 @@ export function useEmployees(params: EmployeeListParams) {
   return useQuery({
     queryKey: ["employees", params],
     queryFn: () => apiFetchClient.get<EmployeeListResult>(`/api/employees${buildQuery(params)}`),
+  });
+}
+
+export interface EmployeeCashSurplus {
+  from?: string;
+  to?: string;
+  paymentsReceived: number;
+  payrollCost: number;
+  cashSurplus: number;
+}
+
+/** Payments received minus payroll cost. No dates means all time. */
+export function useEmployeeCashSurplus(id: string, range: { from?: string; to?: string }, enabled = true) {
+  const q = new URLSearchParams();
+  if (range.from) q.set("from", range.from);
+  if (range.to) q.set("to", range.to);
+  return useQuery({
+    queryKey: ["employees", id, "cash-surplus", range.from, range.to],
+    queryFn: () => apiFetchClient.get<EmployeeCashSurplus>(`/api/employees/${id}/cash-surplus?${q.toString()}`),
+    enabled,
   });
 }
 
