@@ -6,7 +6,7 @@ import { ListTimesheetsQuery, RejectTimesheetDto, TimesheetIdsDto, UpsertTimeshe
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
-type AuthedUser = { id: string; companyId: string };
+type AuthedUser = { id: string; companyId: string; role: string };
 
 // Fixed paths (grid, people, vendors, person, submit, approve) are declared
 // before `:id` so they can't be swallowed by it.
@@ -50,7 +50,7 @@ export class TimesheetsController {
   @Post()
   @RequirePermission(AppModule.TIMESHEETS, "edit")
   create(@CurrentUser() user: AuthedUser, @Body() dto: UpsertTimesheetDto) {
-    return this.timesheets.create(user.companyId, user.id, dto);
+    return this.timesheets.create(user.companyId, user.id, dto, user.role);
   }
 
   @Post("submit")
@@ -74,7 +74,7 @@ export class TimesheetsController {
   @Put(":id")
   @RequirePermission(AppModule.TIMESHEETS, "edit")
   update(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: UpsertTimesheetDto) {
-    return this.timesheets.update(user.companyId, user.id, id, dto);
+    return this.timesheets.update(user.companyId, user.id, id, dto, user.role);
   }
 
   @Post(":id/reject")

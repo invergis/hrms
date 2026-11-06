@@ -177,7 +177,7 @@ export const PERIOD_TIMESHEET_PAYLOAD = {
   fields: [
     "personType", "personId", "periodDate", "vendorName",
     "regularHours", "overtimeHours", "ptoHours", "holidayHours",
-    "billRate", "payRate", "notes", "submit",
+    "billRate", "payRate", "notes", "submit", "overrideJoiningDate", "overrideReason",
   ],
   numbers: ["regularHours", "overtimeHours", "ptoHours", "holidayHours", "billRate", "payRate"],
 };
