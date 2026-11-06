@@ -320,7 +320,6 @@ export default function TimesheetsPage() {
                             cell={cell}
                             periodEnd={grid.periods[i].periodEnd}
                             joinDate={row.person.joinDate}
-                            isAdmin={isAdmin}
                             active={row.active}
                             canEdit={canEdit}
                             approving={approve.isPending}
@@ -523,14 +522,15 @@ function PersonCell({ person, inactive }: { person: PeriodTimesheet["person"]; i
   );
 }
 
-function GridCellView({ cell, periodEnd, joinDate, isAdmin, active, canEdit: canEditRole, approving, onAdd, onEdit, onApprove }: {
-  cell: GridCell; periodEnd: string; joinDate?: string | null; isAdmin: boolean; active: boolean; canEdit: boolean; approving: boolean;
+function GridCellView({ cell, periodEnd, joinDate, active, canEdit: canEditRole, approving, onAdd, onEdit, onApprove }: {
+  cell: GridCell; periodEnd: string; joinDate?: string | null; active: boolean; canEdit: boolean; approving: boolean;
   onAdd: () => void; onEdit: (t: PeriodTimesheet) => void; onApprove: (t: PeriodTimesheet) => void;
 }) {
   const started = cell.periodStart <= new Date().toISOString().slice(0, 10);
   const locked = beforeJoining(joinDate, periodEnd);
-  // Only an Administrator can act on what's in a locked period.
-  const canEdit = canEditRole && (!locked || isAdmin);
+  // Nothing in a locked cell can be clicked, whoever is signed in. An
+  // Administrator corrects these from the List view.
+  const canEdit = canEditRole && !locked;
   if (cell.timesheets.length === 0) {
     if (locked) return <UnavailableBadge />;
     if (!started) return <span className="text-[12px] text-muted">Not started</span>;
