@@ -190,6 +190,18 @@
   .data-table tbody tr:hover {
     @apply bg-sidebar;
   }
+  /* Keeps row actions on screen when a wide table scrolls sideways. The fill
+     hides cells passing underneath, and a shadow draws the divider because
+     borders on sticky cells scroll away under border-collapse. */
+  .data-table .col-actions {
+    @apply sticky right-0 bg-white shadow-[-1px_0_0_theme(colors.line)];
+  }
+  .data-table th.col-actions {
+    @apply z-[2] bg-sidebar;
+  }
+  .data-table tbody tr:hover .col-actions {
+    @apply bg-sidebar;
+  }
   .table-foot {
     @apply flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[12px] text-muted sm:px-5;
   }
