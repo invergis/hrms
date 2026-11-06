@@ -8,6 +8,7 @@ export type C2CTimesheetStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "INVOICED"
 export interface C2CTimesheetConsultant {
   id: string; name: string; initials: string; consultantCode: string;
   billingRate?: string | number | null; payRate?: string | number | null;
+  startDate?: string | null;
 }
 export interface C2CTimesheetClient {
   id: string; name: string; vendorCode: string;

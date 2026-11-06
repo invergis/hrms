@@ -19,6 +19,8 @@ export class UpsertTimesheetDto {
   @ApiProperty() @IsNumber() @Min(0) payRate!: number;
   @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
   @ApiPropertyOptional({ description: "Submit for approval straight away" }) @IsOptional() @IsBoolean() submit?: boolean;
+  @ApiPropertyOptional({ description: "Administrator only: save despite the joining date rule" }) @IsOptional() @IsBoolean() overrideJoiningDate?: boolean;
+  @ApiPropertyOptional({ description: "Required with overrideJoiningDate; goes in the audit log" }) @IsOptional() @IsString() overrideReason?: string;
 }
 
 export class TimesheetIdsDto {

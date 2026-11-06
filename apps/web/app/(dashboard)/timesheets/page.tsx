@@ -412,6 +412,7 @@ export default function TimesheetsPage() {
 
       {dialog && (
         <PeriodTimesheetDialog
+          editing={dialog.mode === "edit"}
           title={dialog.mode === "edit" ? `Edit timesheet · ${dialog.timesheet.person.name}` : "Add timesheet"}
           initial={dialog.mode === "edit" ? formFromTimesheet(dialog.timesheet) : dialog.initial}
           rejectionReason={dialog.mode === "edit" ? dialog.timesheet.rejectionReason : null}

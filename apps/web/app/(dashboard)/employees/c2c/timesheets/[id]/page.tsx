@@ -141,6 +141,8 @@ export default function C2CTimesheetDetailPage() {
 
       {entryDialog && (
         <C2CDailyEntryDialog
+          joinDate={timesheet.consultant.startDate}
+          personName={timesheet.consultant.name}
           periodStart={timesheet.periodStart}
           periodEnd={timesheet.periodEnd}
           initial={entryDialog.mode === "edit" ? entryDialog.entry : undefined}

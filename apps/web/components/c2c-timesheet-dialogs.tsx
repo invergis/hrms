@@ -3,6 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { DialogShell, Field, formInput } from "@/components/ui";
+import { JoiningDateNotice } from "@/components/joining-override";
+import {
+  JOINING_DATE_MESSAGE, formatJoined, monthProblem, monthRule, NO_OVERRIDE, overrideReady, type JoiningOverrideValue,
+} from "@/lib/joining-date";
 import { useC2CVendors } from "@/hooks/use-c2c-vendors";
 import { useC2CConsultants } from "@/hooks/use-c2c-consultants";
 import type { C2CTimesheet } from "@/hooks/use-c2c-timesheets";
@@ -19,7 +23,7 @@ export function C2CTimesheetDialog({
   consultantName?: string;
   timesheet?: C2CTimesheet;
   onCancel: () => void;
-  onSave: (v: { consultantId: string; clientId: string; periodStart: string; totalHours: number; notes?: string }) => void;
+  onSave: (v: { consultantId: string; clientId: string; periodStart: string; totalHours: number; notes?: string } & Partial<JoiningOverrideValue>) => void;
   isPending?: boolean;
   error?: (Error & { existingTimesheetId?: string }) | undefined;
 }) {
@@ -36,7 +40,17 @@ export function C2CTimesheetDialog({
   const [totalHours, setTotalHours] = useState(timesheet ? Number(timesheet.totalHours) : 8);
   const [notes, setNotes] = useState(timesheet?.notes ?? "");
 
-  const canSave = consultantId && clientId && month && totalHours >= 0;
+  const [override, setOverride] = useState(NO_OVERRIDE);
+  const consultant = consultants.find((c) => c.id === consultantId);
+  const joinDate = timesheet?.consultant.startDate ?? consultant?.startDate;
+  const name = timesheet?.consultant.name ?? consultant?.name ?? consultantName ?? "This consultant";
+  const rule = monthRule(joinDate, month);
+  // A saved timesheet can be kept or reduced; only added hours are checked.
+  const keepsHistory = isEdit && totalHours <= Number(timesheet!.totalHours);
+  const problem = keepsHistory ? null : monthProblem(rule, totalHours, name);
+  const overridden = !!problem && overrideReady(override);
+
+  const canSave = consultantId && clientId && month && totalHours >= 0 && (!problem || overridden);
 
   return (
     <DialogShell
@@ -46,7 +60,7 @@ export function C2CTimesheetDialog({
         <>
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
-            onClick={() => onSave({ consultantId, clientId, periodStart: `${month}-01`, totalHours, notes: notes || undefined })}
+            onClick={() => onSave({ consultantId, clientId, periodStart: `${month}-01`, totalHours, notes: notes || undefined, ...(overridden ? override : {}) })}
             disabled={isPending || !canSave}
             className="btn-primary disabled:opacity-60"
           >
@@ -64,6 +78,7 @@ export function C2CTimesheetDialog({
           <Link href={`/employees/c2c/timesheets/${error.existingTimesheetId}`} className="underline">View existing timesheet</Link>
         </div>
       )}
+      {problem && <JoiningDateNotice problem={problem} value={override} onChange={setOverride} />}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {fixedConsultantId ? (
           <Field label="Consultant" span={2}>
@@ -84,7 +99,13 @@ export function C2CTimesheetDialog({
           </select>
         </Field>
         <Field label="Billing month" required>
-          <input type="month" className={formInput} value={month} disabled={isEdit} onChange={(e) => setMonth(e.target.value)} />
+          <input
+            type="month" className={formInput} value={month} disabled={isEdit} onChange={(e) => setMonth(e.target.value)}
+            min={override.overrideJoiningDate ? undefined : joinDate?.slice(0, 7)}
+          />
+          {rule.kind === "partial" && (
+            <span className="mt-[3px] block text-[11px] text-muted">From {formatJoined(rule.joinDate)}: up to {rule.maxHours} hours</span>
+          )}
         </Field>
         <Field
           label="Total hours"
@@ -112,19 +133,31 @@ export function C2CTimesheetDialog({
 // ---------------------------------------------------------- Daily breakdown
 
 export function C2CDailyEntryDialog({
-  periodStart, periodEnd, initial, onCancel, onSave, isPending, error,
+  periodStart, periodEnd, joinDate, personName, initial, onCancel, onSave, isPending, error,
 }: {
   periodStart: string;
   periodEnd: string;
+  joinDate?: string | null;
+  personName: string;
   initial?: { workDate: string; hours: number | string; notes?: string | null };
   onCancel: () => void;
-  onSave: (v: { workDate: string; hours: number; notes?: string }) => void;
+  onSave: (v: { workDate: string; hours: number; notes?: string } & Partial<JoiningOverrideValue>) => void;
   isPending?: boolean;
   error?: string;
 }) {
-  const [workDate, setWorkDate] = useState(initial?.workDate.slice(0, 10) ?? periodStart.slice(0, 10));
+  // Days before joining are greyed out, and a new entry starts on the first allowed day.
+  const joined = joinDate?.slice(0, 10);
+  const firstDay = joined && joined > periodStart.slice(0, 10) ? joined : periodStart.slice(0, 10);
+  const [workDate, setWorkDate] = useState(initial?.workDate.slice(0, 10) ?? firstDay);
   const [hours, setHours] = useState(initial ? Number(initial.hours) : 8);
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [override, setOverride] = useState(NO_OVERRIDE);
+
+  const keepsHistory = !!initial && workDate === initial.workDate.slice(0, 10) && hours <= Number(initial.hours);
+  const problem = joined && workDate && workDate < joined && !keepsHistory
+    ? `${JOINING_DATE_MESSAGE} ${personName} joined on ${formatJoined(joined)}.`
+    : null;
+  const overridden = !!problem && overrideReady(override);
 
   return (
     <DialogShell
@@ -134,8 +167,8 @@ export function C2CDailyEntryDialog({
         <>
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           <button
-            onClick={() => onSave({ workDate, hours, notes: notes || undefined })}
-            disabled={isPending || !workDate || hours <= 0}
+            onClick={() => onSave({ workDate, hours, notes: notes || undefined, ...(overridden ? override : {}) })}
+            disabled={isPending || !workDate || hours <= 0 || (!!problem && !overridden)}
             className="btn-primary disabled:opacity-60"
           >
             {isPending ? "Saving…" : "Save"}
@@ -144,13 +177,17 @@ export function C2CDailyEntryDialog({
       }
     >
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2.5 text-[13px] font-semibold text-bad">{error}</div>}
+      {problem && <JoiningDateNotice problem={problem} value={override} onChange={setOverride} />}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Date" required>
           <input
             type="date" className={formInput} value={workDate}
-            min={periodStart.slice(0, 10)} max={periodEnd.slice(0, 10)}
+            min={override.overrideJoiningDate ? periodStart.slice(0, 10) : firstDay} max={periodEnd.slice(0, 10)}
             onChange={(e) => setWorkDate(e.target.value)}
           />
+          {joined && joined > periodStart.slice(0, 10) && (
+            <span className="mt-[3px] block text-[11px] text-muted">Available from {formatJoined(joined)}</span>
+          )}
         </Field>
         <Field label="Hours" required>
           <input type="number" step="0.25" min={0} max={24} className={formInput} value={hours} onChange={(e) => setHours(Number(e.target.value))} />

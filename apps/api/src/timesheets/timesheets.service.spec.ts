@@ -103,18 +103,45 @@ describe("TimesheetsService.create — date of joining", () => {
 
   it("rejects a month before the employee's date of joining", async () => {
     await expect(service.create("company-1", "actor-1", dto("2026-09-01"))).rejects.toThrow(
-      "Jordan Lee joined on Oct 15, 2026, so September 2026 is before their date of joining. Choose October 2026 or later.",
+      "Timesheet entries cannot be created before the employee's joining date. Jordan Lee joined on Oct 15, 2026, so September 2026 isn't available.",
     );
     expect(prisma.client.periodTimesheet.create).not.toHaveBeenCalled();
   });
 
   it("allows the month of joining, even when they joined mid-month", async () => {
-    await expect(service.create("company-1", "actor-1", dto("2026-10-01"))).rejects.toThrow("inserted");
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-10-01"), regularHours: 96 })).rejects.toThrow("inserted");
   });
 
   it("applies the C2C consultant's start date the same way", async () => {
-    await expect(service.create("company-1", "actor-1", dto("2026-08-20", "C2C"))).rejects.toThrow(/before their date of joining/);
+    await expect(service.create("company-1", "actor-1", dto("2026-08-20", "C2C"))).rejects.toThrow(/before the employee's joining date/);
     await expect(service.create("company-1", "actor-1", dto("2026-09-01", "C2C"))).rejects.toThrow("inserted");
+  });
+
+  it("caps hours in the joining month at the weekdays left, 12 from Oct 15", async () => {
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-10-01"), regularHours: 96 })).rejects.toThrow("inserted");
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-10-01"), regularHours: 96.25 })).rejects.toThrow(/up to 96 regular/);
+  });
+
+  it("counts PTO and holiday hours toward that cap, but not overtime", async () => {
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-10-01"), regularHours: 92, ptoHours: 8 })).rejects.toThrow(/up to 96 regular/);
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-10-01"), regularHours: 96, overtimeHours: 20 })).rejects.toThrow("inserted");
+  });
+
+  it("lets an Administrator override with a reason, and audits it", async () => {
+    const override = { overrideJoiningDate: true, overrideReason: "Joining date on file is wrong" };
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-09-01"), ...override }, "Administrator")).rejects.toThrow("inserted");
+    expect(prisma.client.periodTimesheet.create).toHaveBeenCalled();
+  });
+
+  it("refuses the override for anyone else, even if they send the flag", async () => {
+    const override = { overrideJoiningDate: true, overrideReason: "Joining date on file is wrong" };
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-09-01"), ...override }, "HR Manager")).rejects.toThrow(/Only an Administrator/);
+    expect(prisma.client.periodTimesheet.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an override without a real reason", async () => {
+    const override = { overrideJoiningDate: true, overrideReason: "  ok  " };
+    await expect(service.create("company-1", "actor-1", { ...dto("2026-09-01"), ...override }, "Administrator")).rejects.toThrow(/at least 10 characters/);
   });
 
   it("allows any month when no joining date is recorded", async () => {
@@ -188,6 +215,20 @@ describe("TimesheetsService.update — after submission or approval", () => {
   it("requires hours on an approved timesheet", async () => {
     jest.spyOn(service as any, "assertExists").mockResolvedValue(existing("APPROVED"));
     await expect(service.update("co-1", "u-1", "ts-1", { ...dto, regularHours: 0 })).rejects.toThrow("Enter hours before submitting.");
+  });
+
+  it("keeps history editable: same person and month, no more hours, no override needed", async () => {
+    prisma.client.employee.findFirst.mockResolvedValue({ name: "Jordan Lee", startDate: new Date("2026-12-01T00:00:00Z") });
+    const onFile = { ...existing("DRAFT"), employeeId: "p-1", periodStart: new Date("2026-10-01T00:00:00Z"), regularHours: 150, ptoHours: 0, holidayHours: 0 };
+    prisma.client.periodTimesheet.findFirst.mockResolvedValueOnce(onFile);
+    await service.update("co-1", "u-1", "ts-1", dto).catch((e: Error) => expect(e.message).not.toMatch(/joining date/));
+  });
+
+  it("still applies the rule when an edit adds hours to history", async () => {
+    prisma.client.employee.findFirst.mockResolvedValue({ name: "Jordan Lee", startDate: new Date("2026-12-01T00:00:00Z") });
+    const onFile = { ...existing("DRAFT"), employeeId: "p-1", periodStart: new Date("2026-10-01T00:00:00Z"), regularHours: 100, ptoHours: 0, holidayHours: 0 };
+    prisma.client.periodTimesheet.findFirst.mockResolvedValueOnce(onFile);
+    await expect(service.update("co-1", "u-1", "ts-1", dto)).rejects.toThrow(/joining date/);
   });
 
   it("refuses once the timesheet is on a sent invoice", async () => {

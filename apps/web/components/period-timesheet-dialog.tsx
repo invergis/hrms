@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { FormDialog, FormSection, Field, formInput } from "@/components/ui";
+import { JoiningDateNotice } from "@/components/joining-override";
+import { formatJoined, monthProblem, monthRule, NO_OVERRIDE, overrideReady } from "@/lib/joining-date";
 import {
   useTimesheetPeople, useTimesheetVendors, type PeriodTimesheet, type PersonType,
 } from "@/hooks/use-period-timesheets";
@@ -17,6 +19,8 @@ export interface TimesheetFormValues {
   billRate: number | "";
   payRate: number | "";
   notes: string;
+  overrideJoiningDate?: boolean;
+  overrideReason?: string;
 }
 
 const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
@@ -46,6 +50,7 @@ export function toRequest(v: TimesheetFormValues, submit: boolean) {
     ptoHours: v.ptoHours, holidayHours: v.holidayHours,
     billRate: v.billRate, payRate: v.payRate,
     notes: v.notes, submit,
+    ...(v.overrideJoiningDate ? { overrideJoiningDate: true, overrideReason: v.overrideReason } : {}),
   };
 }
 
@@ -58,13 +63,15 @@ interface Props {
    *  line is updated, so there's a single save button. */
   approved?: boolean;
   lockPerson?: boolean;
+  /** Editing a saved timesheet: it can be kept as it is, whatever the rule says. */
+  editing?: boolean;
   onCancel: () => void;
   onSave: (values: TimesheetFormValues, submit: boolean) => void;
   isPending?: boolean;
   error?: string;
 }
 
-export function PeriodTimesheetDialog({ title, initial, rejectionReason, approved, lockPerson, onCancel, onSave, isPending, error }: Props) {
+export function PeriodTimesheetDialog({ title, initial, rejectionReason, approved, lockPerson, editing, onCancel, onSave, isPending, error }: Props) {
   const { data: people } = useTimesheetPeople();
   const { data: vendors } = useTimesheetVendors();
   const [values, setValues] = useState<TimesheetFormValues>({
@@ -103,16 +110,22 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
   const passThrough = (num(values.regularHours) + num(values.overtimeHours)) * num(values.payRate);
   const anyHours = num(values.regularHours) + num(values.overtimeHours) + num(values.ptoHours) + num(values.holidayHours) > 0;
 
-  // Timesheets start from the month of joining, never earlier.
+  // Timesheets start from the joining date. A month has one total, so the
+  // joining month is limited by the hours the remaining weekdays can hold.
+  const [override, setOverride] = useState(NO_OVERRIDE);
+  const workdayHours = num(values.regularHours) + num(values.ptoHours) + num(values.holidayHours);
+  const keepsHistory = !!editing
+    && values.personKey === initial.personKey && values.month === initial.month
+    && workdayHours <= num(initial.regularHours ?? "") + num(initial.ptoHours ?? "") + num(initial.holidayHours ?? "");
+  const rule = monthRule(person?.joinDate, values.month);
+  const problem = person && !keepsHistory ? monthProblem(rule, workdayHours, person.name) : null;
+  const overridden = !!problem && overrideReady(override);
   const joinMonth = person?.joinDate?.slice(0, 7);
-  const beforeJoining = !!joinMonth && !!values.month && values.month < joinMonth;
-  const joinedOn = person?.joinDate
-    ? new Date(`${person.joinDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
-    : null;
+  const save = (submit: boolean) => onSave({ ...values, ...(overridden ? override : NO_OVERRIDE) }, submit);
 
   const missing = [
     !values.personKey ? "person" : null,
-    beforeJoining ? "a month on or after joining" : null,
+    problem && !overridden ? "dates on or after joining" : null,
     !values.vendorName.trim() ? "vendor" : null,
     values.billRate === "" || values.payRate === "" ? "rates" : null,
   ].filter(Boolean);
@@ -138,7 +151,7 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
           <button onClick={onCancel} className="btn-secondary">Cancel</button>
           {approved ? (
             <button
-              onClick={() => onSave(values, false)}
+              onClick={() => save(false)}
               disabled={isPending || missing.length > 0 || !anyHours}
               className="btn-primary"
             >
@@ -146,11 +159,11 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
             </button>
           ) : (
             <>
-              <button onClick={() => onSave(values, false)} disabled={isPending || missing.length > 0} className="btn-secondary">
+              <button onClick={() => save(false)} disabled={isPending || missing.length > 0} className="btn-secondary">
                 Save draft
               </button>
               <button
-                onClick={() => onSave(values, true)}
+                onClick={() => save(true)}
                 disabled={isPending || missing.length > 0 || !anyHours}
                 className="btn-primary"
               >
@@ -162,6 +175,7 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
       }
     >
       {error && <div className="mb-4 rounded-lg bg-bad-bg px-4 py-3 text-[13px] font-semibold text-bad">{error}</div>}
+      {problem && <JoiningDateNotice problem={problem} value={override} onChange={setOverride} />}
       {approved && (
         <div className="mb-4 rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-warn">
           This timesheet is approved. Saving keeps it approved and updates its line on the draft invoice.
@@ -189,11 +203,13 @@ export function PeriodTimesheetDialog({ title, initial, rejectionReason, approve
             )}
           </select>
         </Field>
-        <Field
-          label="Month" required span={2}
-          error={beforeJoining ? `Before ${person!.name}'s date of joining (${joinedOn}).` : undefined}
-        >
-          <input type="month" className={formInput} value={values.month} onChange={set("month")} min={joinMonth} />
+        <Field label="Month" required span={2}>
+          <input type="month" className={formInput} value={values.month} onChange={set("month")} min={override.overrideJoiningDate ? undefined : joinMonth} />
+          {rule.kind === "partial" && (
+            <span className="mt-[3px] block text-[11px] text-muted">
+              From {formatJoined(rule.joinDate)}: {rule.weekdays} working day{rule.weekdays === 1 ? "" : "s"}, up to {rule.maxHours} regular, PTO and holiday hours
+            </span>
+          )}
         </Field>
         <Field label="Vendor (billed to)" required span={2}>
           <input

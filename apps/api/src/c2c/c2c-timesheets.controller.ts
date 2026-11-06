@@ -8,7 +8,7 @@ import {
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermission } from "../auth/decorators/module-permission.decorator";
 
-type AuthedUser = { id: string; companyId: string };
+type AuthedUser = { id: string; companyId: string; role: string };
 
 @ApiTags("c2c")
 @Controller("c2c/timesheets")
@@ -42,13 +42,13 @@ export class C2CTimesheetsController {
   @Post()
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   create(@CurrentUser() user: AuthedUser, @Body() dto: CreateC2CTimesheetDto) {
-    return this.timesheets.create(user.companyId, user.id, dto);
+    return this.timesheets.create(user.companyId, user.id, dto, user.role);
   }
 
   @Put(":id")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   update(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: UpdateC2CTimesheetDto) {
-    return this.timesheets.update(user.companyId, user.id, id, dto);
+    return this.timesheets.update(user.companyId, user.id, id, dto, user.role);
   }
 
   @Delete(":id")
@@ -78,7 +78,7 @@ export class C2CTimesheetsController {
   @Post(":id/entries")
   @RequirePermission(AppModule.EMPLOYEES, "edit")
   addEntry(@CurrentUser() user: AuthedUser, @Param("id") id: string, @Body() dto: CreateC2CTimesheetEntryDto) {
-    return this.timesheets.addEntry(user.companyId, user.id, id, dto);
+    return this.timesheets.addEntry(user.companyId, user.id, id, dto, user.role);
   }
 
   @Put(":id/entries/:entryId")
@@ -86,7 +86,7 @@ export class C2CTimesheetsController {
   updateEntry(
     @CurrentUser() user: AuthedUser, @Param("id") id: string, @Param("entryId") entryId: string, @Body() dto: UpdateC2CTimesheetEntryDto,
   ) {
-    return this.timesheets.updateEntry(user.companyId, user.id, id, entryId, dto);
+    return this.timesheets.updateEntry(user.companyId, user.id, id, entryId, dto, user.role);
   }
 
   @Delete(":id/entries/:entryId")

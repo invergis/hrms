@@ -6,8 +6,9 @@ import {
 } from "./dto/timesheet.dto";
 import { resolveMonthPeriod } from "../employees/timesheet-period.util";
 import { C2CTimesheet, Prisma } from "@prisma/client";
+import { enforceJoiningRule, periodViolation, workDateViolation } from "../timesheets/joining-date";
 
-const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode: true, billingRate: true, payRate: true };
+const CONSULTANT_SELECT = { id: true, name: true, initials: true, consultantCode: true, billingRate: true, payRate: true, startDate: true };
 const CLIENT_SELECT = { id: true, name: true, vendorCode: true };
 const TIMESHEET_INCLUDE = {
   consultant: { select: CONSULTANT_SELECT },
@@ -62,10 +63,11 @@ export class C2CTimesheetsService {
     return this.assertExists(companyId, id);
   }
 
-  async create(companyId: string, actorId: string, dto: CreateC2CTimesheetDto) {
-    await this.assertConsultant(companyId, dto.consultantId);
+  async create(companyId: string, actorId: string, dto: CreateC2CTimesheetDto, actorRole?: string) {
+    const consultant = await this.assertConsultant(companyId, dto.consultantId);
     await this.assertClient(companyId, dto.clientId);
     const { periodStart, periodEnd, label } = resolveMonthPeriod(dto.periodStart);
+    const override = enforceJoiningRule(periodViolation(consultant, { periodStart, periodEnd, label }, dto.totalHours), actorRole, dto);
 
     const existing = await this.prisma.client.c2CTimesheet.findUnique({
       where: { consultantId_clientId_periodStart_periodEnd: { consultantId: dto.consultantId, clientId: dto.clientId, periodStart, periodEnd } },
@@ -91,15 +93,22 @@ export class C2CTimesheetsService {
     }
 
     await this.log(companyId, actorId, "Created", `timesheet ${timesheet.label} for ${dto.consultantId} @ ${dto.clientId}`);
+    await this.logOverride(companyId, actorId, override, consultant.name, timesheet.label);
     return this.assertExists(companyId, timesheet.id);
   }
 
-  async update(companyId: string, actorId: string, id: string, dto: UpdateC2CTimesheetDto) {
+  async update(companyId: string, actorId: string, id: string, dto: UpdateC2CTimesheetDto, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
     assertEditable(existing);
     if (dto.totalHours !== undefined && existing.entries.length > 0) {
       throw new BadRequestException("Total hours are auto-calculated from the daily breakdown — remove the daily entries first to set it manually.");
     }
+
+    // Hours going down, or notes alone, leave what's on file no worse.
+    const addsHours = dto.totalHours !== undefined && dto.totalHours > Number(existing.totalHours);
+    const override = addsHours
+      ? enforceJoiningRule(periodViolation(existing.consultant, existing, dto.totalHours!), actorRole, dto)
+      : null;
 
     const timesheet = await this.prisma.client.c2CTimesheet.update({
       where: { id },
@@ -110,6 +119,7 @@ export class C2CTimesheetsService {
       include: TIMESHEET_INCLUDE,
     });
     await this.log(companyId, actorId, "Updated", `timesheet ${timesheet.id}`);
+    await this.logOverride(companyId, actorId, override, existing.consultant.name, existing.label);
     return timesheet;
   }
 
@@ -168,26 +178,33 @@ export class C2CTimesheetsService {
     return timesheet;
   }
 
-  async addEntry(companyId: string, actorId: string, timesheetId: string, dto: CreateC2CTimesheetEntryDto) {
+  async addEntry(companyId: string, actorId: string, timesheetId: string, dto: CreateC2CTimesheetEntryDto, actorRole?: string) {
     const timesheet = await this.assertExists(companyId, timesheetId);
     assertEditable(timesheet);
     const workDate = new Date(dto.workDate);
     this.assertWithinPeriod(workDate, timesheet);
+    const override = enforceJoiningRule(workDateViolation(timesheet.consultant, workDate), actorRole, dto);
 
     await this.prisma.client.c2CTimesheetEntry.create({
       data: { timesheetId, workDate, hours: dto.hours, notes: dto.notes },
     });
     const updated = await this.recomputeTotal(timesheetId);
     await this.log(companyId, actorId, "Added", `${dto.hours}h entry to timesheet ${timesheet.label}`);
+    await this.logOverride(companyId, actorId, override, timesheet.consultant.name, dto.workDate.slice(0, 10));
     return updated;
   }
 
-  async updateEntry(companyId: string, actorId: string, timesheetId: string, entryId: string, dto: UpdateC2CTimesheetEntryDto) {
+  async updateEntry(companyId: string, actorId: string, timesheetId: string, entryId: string, dto: UpdateC2CTimesheetEntryDto, actorRole?: string) {
     const timesheet = await this.assertExists(companyId, timesheetId);
     assertEditable(timesheet);
     const entry = await this.assertEntryExists(timesheetId, entryId);
     const workDate = dto.workDate ? new Date(dto.workDate) : undefined;
     if (workDate) this.assertWithinPeriod(workDate, timesheet);
+
+    // An entry already on file can keep its date; moving it or adding hours can't dodge the rule.
+    const newDate = workDate ?? entry.workDate;
+    const keepsHistory = newDate.getTime() === entry.workDate.getTime() && (dto.hours === undefined || dto.hours <= Number(entry.hours));
+    const override = keepsHistory ? null : enforceJoiningRule(workDateViolation(timesheet.consultant, newDate), actorRole, dto);
 
     await this.prisma.client.c2CTimesheetEntry.update({
       where: { id: entry.id },
@@ -199,6 +216,7 @@ export class C2CTimesheetsService {
     });
     const updated = await this.recomputeTotal(timesheetId);
     await this.log(companyId, actorId, "Updated", `daily entry on timesheet ${timesheet.label}`);
+    await this.logOverride(companyId, actorId, override, timesheet.consultant.name, newDate.toISOString().slice(0, 10));
     return updated;
   }
 
@@ -211,6 +229,10 @@ export class C2CTimesheetsService {
     const updated = await this.recomputeTotal(timesheetId);
     await this.log(companyId, actorId, "Removed", `daily entry from timesheet ${timesheet.label}`);
     return updated;
+  }
+
+  private async logOverride(companyId: string, actorId: string, reason: string | null, name: string, when: string) {
+    if (reason) await this.log(companyId, actorId, "Joining date override", `${name}, ${when}: ${reason}`);
   }
 
   private assertWithinPeriod(workDate: Date, timesheet: Pick<C2CTimesheet, "periodStart" | "periodEnd" | "label">) {

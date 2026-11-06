@@ -6,6 +6,7 @@ import { DraftResult, VendorInvoicesService } from "../vendor-invoices/vendor-in
 import { ListTimesheetsQuery, UpsertTimesheetDto } from "./dto/timesheet.dto";
 import { MonthPeriod, labelFor, monthOf, monthPeriods, parseMonth, periodFor } from "./timesheet-period";
 import { PersonKind, Totals, sumTotals, totalsFor } from "./timesheet.calc";
+import { enforceJoiningRule, periodViolation } from "./joining-date";
 
 const PERSON_INCLUDE = {
   employee: { select: { id: true, name: true, initials: true, employeeCode: true, department: true } },
@@ -53,19 +54,9 @@ const figuresOf = (t: PeriodTimesheet) => ({
 /** "2026-10-15" for a date's UTC calendar day, or null. */
 const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
-/** No hours before the date of joining: the period must end on or after it.
- *  The joining month itself is allowed, since it holds the first days worked. */
-function assertOnOrAfterJoining(person: { name: string; startDate: Date | null }, period: MonthPeriod) {
-  if (!person.startDate) return;
-  const joined = person.startDate;
-  const joinDay = new Date(Date.UTC(joined.getUTCFullYear(), joined.getUTCMonth(), joined.getUTCDate()));
-  if (period.periodEnd < joinDay) {
-    const on = joinDay.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-    throw new BadRequestException(
-      `${person.name} joined on ${on}, so ${period.label} is before their date of joining. Choose ${periodFor(joinDay).label} or later.`,
-    );
-  }
-}
+/** Regular, PTO and holiday hours: the ones that need a working day. */
+const workdayHours = (h: { regularHours: unknown; ptoHours: unknown; holidayHours: unknown }) =>
+  Number(h.regularHours) + Number(h.ptoHours) + Number(h.holidayHours);
 
 @Injectable()
 export class TimesheetsService {
@@ -260,8 +251,8 @@ export class TimesheetsService {
 
   // ---------------------------------------------------------------- writes
 
-  async create(companyId: string, actorId: string, dto: UpsertTimesheetDto) {
-    const data = await this.resolveInput(companyId, dto);
+  async create(companyId: string, actorId: string, dto: UpsertTimesheetDto, actorRole?: string) {
+    const { joiningOverride, ...data } = await this.resolveInput(companyId, dto, actorRole);
     await this.assertNoDuplicate(companyId, data);
 
     const created = await this.saveUnique(() =>
@@ -275,6 +266,7 @@ export class TimesheetsService {
       }),
     );
     await this.log(companyId, actorId, dto.submit ? "Created and submitted" : "Created", this.describe(created));
+    if (joiningOverride) await this.log(companyId, actorId, "Joining date override", `${this.describe(created)}: ${joiningOverride}`);
     return this.get(companyId, created.id);
   }
 
@@ -283,7 +275,7 @@ export class TimesheetsService {
    *  as asked. Approved ones stay approved, and their line on the draft
    *  invoice is rebuilt from the new figures in the same transaction (moving
    *  to another vendor's or month's draft if those changed). */
-  async update(companyId: string, actorId: string, id: string, dto: UpsertTimesheetDto) {
+  async update(companyId: string, actorId: string, id: string, dto: UpsertTimesheetDto, actorRole?: string) {
     const existing = await this.assertExists(companyId, id);
     const invoice = existing.invoiceLine?.invoice;
     if (invoice && invoice.status !== "DRAFT") {
@@ -292,7 +284,7 @@ export class TimesheetsService {
       );
     }
     const approved = existing.status === "APPROVED";
-    const data = await this.resolveInput(companyId, { ...dto, submit: dto.submit || approved });
+    const { joiningOverride, ...data } = await this.resolveInput(companyId, { ...dto, submit: dto.submit || approved }, actorRole, existing);
     await this.assertNoDuplicate(companyId, data, id);
 
     const fields = {
@@ -327,6 +319,7 @@ export class TimesheetsService {
         );
     const action = approved ? "Updated approved" : dto.submit ? "Updated and submitted" : "Updated";
     await this.log(companyId, actorId, action, this.describe(updated));
+    if (joiningOverride) await this.log(companyId, actorId, "Joining date override", `${this.describe(updated)}: ${joiningOverride}`);
     await this.vendorInvoices.logDrafts(companyId, actorId, drafts, " — after editing an approved timesheet");
     return this.get(companyId, id);
   }
@@ -451,7 +444,7 @@ export class TimesheetsService {
 
   /** Validates the person, snaps the date to its month, and
    *  returns the columns to write. */
-  private async resolveInput(companyId: string, dto: UpsertTimesheetDto) {
+  private async resolveInput(companyId: string, dto: UpsertTimesheetDto, actorRole?: string, existing?: PeriodTimesheet) {
     let period: MonthPeriod;
     try {
       period = periodFor(dto.periodDate);
@@ -463,7 +456,6 @@ export class TimesheetsService {
       ? await this.prisma.client.employee.findFirst({ where: { id: dto.personId, companyId }, select: { name: true, startDate: true } })
       : await this.prisma.client.c2CConsultant.findFirst({ where: { id: dto.personId, companyId }, select: { name: true, startDate: true } });
     if (!person) throw new NotFoundException(dto.personType === "W2" ? "Employee not found." : "C2C consultant not found.");
-    assertOnOrAfterJoining(person, period);
 
     const vendorName = cleanVendor(dto.vendorName);
     if (!vendorName) throw new BadRequestException("Enter the vendor this work is billed to.");
@@ -478,6 +470,16 @@ export class TimesheetsService {
       throw new BadRequestException("Enter hours before submitting.");
     }
 
+    // A record already on file stays editable as long as the change doesn't
+    // make it worse, so history can be kept and tidied without an override.
+    const keepsHistory = !!existing
+      && (dto.personType === "W2" ? existing.employeeId : existing.consultantId) === dto.personId
+      && iso(existing.periodStart) === iso(period.periodStart)
+      && workdayHours(hours) <= workdayHours(existing);
+    const joiningOverride = keepsHistory
+      ? null
+      : enforceJoiningRule(periodViolation(person, period, workdayHours(hours)), actorRole, dto);
+
     return {
       employeeId: dto.personType === "W2" ? dto.personId : undefined,
       consultantId: dto.personType === "C2C" ? dto.personId : undefined,
@@ -488,6 +490,7 @@ export class TimesheetsService {
       billRate: dto.billRate,
       payRate: dto.payRate,
       notes: dto.notes?.trim() || null,
+      joiningOverride,
     };
   }
 
