@@ -159,7 +159,7 @@ async function main() {
   for (const p of payrollSeed) {
     const gross = p.hours * p.rate + p.ot * p.rate * 1.5;
     const net = gross + p.bonus + p.commission + p.allowance - p.tax - p.insurance - p.retirement - p.other;
-    const expense = gross + p.employer;
+    const expense = gross + p.bonus + p.commission + p.allowance + p.employer;
     await prisma.payrollRecord.create({
       data: {
         payrollCode: p.code,

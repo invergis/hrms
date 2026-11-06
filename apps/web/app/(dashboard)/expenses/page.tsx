@@ -9,7 +9,7 @@ import {
   useSetExpenseApproval, useDeleteExpense, type ExpenseListItem,
 } from "@/hooks/use-expenses";
 import { ExpenseDialog, type ExpenseFormValues } from "@/components/expense-dialog";
-import { EXPENSE_CATEGORIES } from "@invergis/shared";
+import { EXPENSE_CATEGORIES, PAYROLL_EXPENSE_CATEGORIES } from "@invergis/shared";
 import { PageHeader, Metric, Panel, TableFoot, Avatar, StatusPill, EmptyRow, ConfirmDialog, formatEnum } from "@/components/ui";
 import { IconArrowLeft, IconDownload, IconPlus, IconSearch, IconRefresh, IconUsers, IconDollar, IconWallet, IconReceipt, IconTrendingUp, IconChart, IconCalendar, IconBriefcase, IconTarget, IconFileText, IconUser, IconBuilding } from "@/components/icons";
 
@@ -18,6 +18,8 @@ const money = (n: number) =>
 
 const DEPARTMENTS = ["Engineering", "Operations", "Finance", "Sales"];
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "PAID"];
+const FILTER_STATUSES = [...STATUSES, "VOIDED"];
+const CATEGORY_OPTIONS = [...Object.values(PAYROLL_EXPENSE_CATEGORIES), ...EXPENSE_CATEGORIES];
 const PAGE_SIZE = 10;
 
 export default function ExpensesPage() {
@@ -39,12 +41,13 @@ export default function ExpensesPage() {
   const deleteExpense = useDeleteExpense();
 
   const items = data?.items ?? [];
+  const liveItems = items.filter((x) => x.approvalStatus !== "VOIDED");
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   // Category breakdown for the horizontal bar panel, computed from the
   // current page's rows (matches the original's "Expense by category").
   const byCategory = Object.entries(
-    items.reduce<Record<string, number>>((acc, x) => {
+    liveItems.reduce<Record<string, number>>((acc, x) => {
       acc[x.category] = (acc[x.category] ?? 0) + Number(x.amount);
       return acc;
     }, {}),
@@ -78,11 +81,15 @@ export default function ExpensesPage() {
       />
 
       <section className="metric-row md:grid-cols-3 xl:grid-cols-5">
-        <Metric label="Total expenses" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalAmount) : "…"} note="Across all employees" />
+        <Metric label="Total expenses" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.totalAmount) : "…"} note="Payroll and other expenses" />
+        <Metric label="Payroll – Employee Compensation" tone="purple" icon={<IconWallet size={20} />} value={summary ? money(summary.payrollCompensation) : "…"} note="Gross employee earnings" />
+        <Metric label="Employer Payroll Liability" tone="purple" icon={<IconReceipt size={20} />} value={summary ? money(summary.employerLiability) : "…"} note={summary && summary.otherEmployerCosts ? `Plus ${money(summary.otherEmployerCosts)} other employer costs` : "Employer taxes and contributions"} />
+        <Metric label="Unpaid employer liability" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.employerLiabilityUnpaid) : "…"} note="Owed, already expensed" />
+        <Metric label="Other expenses" tone="blue" icon={<IconDollar size={20} />} value={summary ? money(summary.operatingExpenses) : "…"} note="Employee and company, excl. payroll" />
         <Metric label="Expense records" tone="purple" icon={<IconReceipt size={20} />} value={summary ? String(summary.recordCount) : "…"} note="All time" />
         <Metric label="Pending approvals" tone="amber" icon={<IconCalendar size={20} />} value={summary ? String(summary.pendingCount) : "…"} note="Awaiting review" />
         <Metric label="Pending amount" tone="amber" icon={<IconCalendar size={20} />} value={summary ? money(summary.pendingAmount) : "…"} note="Not yet approved" />
-        <Metric label="Paid expenses" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.paidAmount) : "…"} note="Reimbursed" good />
+        <Metric label="Paid expenses" tone="green" icon={<IconTrendingUp size={20} />} value={summary ? money(summary.paidAmount) : "…"} note="Marked paid" good />
       </section>
 
       <section className="mb-[19px] grid gap-[18px] lg:grid-cols-2">
@@ -91,7 +98,7 @@ export default function ExpensesPage() {
             {byCategory.length === 0 ? (
               <p className="py-4 text-muted">No expense data yet.</p>
             ) : byCategory.map(([cat, val], i) => (
-              <div key={cat} className="grid grid-cols-[minmax(0,98px)_1fr_auto] items-center gap-2.5 text-[12px]">
+              <div key={cat} className="grid grid-cols-[minmax(0,170px)_1fr_auto] items-center gap-2.5 text-[12px]">
                 <span className="truncate font-semibold text-muted">{cat}</span>
                 <div className="h-2 overflow-hidden rounded-md bg-[#eef1f6]">
                   <div className={`h-full rounded-md ${barColors[i % barColors.length]}`} style={{ width: `${(val / catMax) * 100}%` }} />
@@ -105,8 +112,8 @@ export default function ExpensesPage() {
         <Panel title="Approval status" subtitle="Breakdown of current records">
           <div className="grid grid-cols-2 gap-3 px-[18px] pb-[18px]">
             {STATUSES.map((s) => {
-              const count = items.filter((x) => x.approvalStatus === s).length;
-              const total = items.filter((x) => x.approvalStatus === s).reduce((sum, x) => sum + Number(x.amount), 0);
+              const count = liveItems.filter((x) => x.approvalStatus === s).length;
+              const total = liveItems.filter((x) => x.approvalStatus === s).reduce((sum, x) => sum + Number(x.amount), 0);
               return (
                 <div key={s} className="rounded-[10px] bg-[#f6f8fc] p-[15px]">
                   <span className="block text-[12px] font-bold uppercase text-muted">{s}</span>
@@ -130,13 +137,13 @@ export default function ExpensesPage() {
         <label className="filter-label">CATEGORY
           <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[150px]">
             <option value="">All categories</option>
-            {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
         <label className="filter-label">STATUS
           <select value={approvalStatus} onChange={(e) => { setApprovalStatus(e.target.value); setPage(1); }} className="input ml-1.5 min-w-[130px]">
             <option value="">All statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
+            {FILTER_STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
           </select>
         </label>
         <label className="filter-label">SORT
@@ -188,6 +195,11 @@ export default function ExpensesPage() {
                     <td><StatusPill status={x.approvalStatus} /></td>
                     <td>{new Date(x.expenseDate).toLocaleDateString()}</td>
                     <td>
+                      {x.payrollRecord ? (
+                        <Link href="/payroll" className="icon-btn" title="Payroll expenses are managed from the payroll record">
+                          {x.payrollRecord.payrollCode}
+                        </Link>
+                      ) : (
                       <div className="flex flex-wrap gap-1.5">
                         {x.approvalStatus === "PENDING" && (
                           <>
@@ -198,6 +210,7 @@ export default function ExpensesPage() {
                         <button onClick={() => { setActive(x); setDialogMode("edit"); }} className="icon-btn">Edit</button>
                         <button onClick={() => setDeleteTarget(x)} className="icon-btn-danger">Delete</button>
                       </div>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -31,6 +31,7 @@ export interface PayrollFormValues {
   retirement: number;
   otherDeductions: number;
   employerLiability: number;
+  otherEmployerCosts: number;
   method: string;
   status: string;
   checkNumber?: string;
@@ -41,7 +42,7 @@ export interface PayrollFormValues {
 const empty: PayrollFormValues = {
   employeeId: "", payrollCode: "", department: "", periodStart: "", periodEnd: "", payrollDate: "",
   hours: 0, overtimeHours: 0, rate: 0, bonus: 0, commission: 0, allowance: 0, tax: 0, insurance: 0,
-  retirement: 0, otherDeductions: 0, employerLiability: 0, method: "BANK_TRANSFER", status: "DRAFT",
+  retirement: 0, otherDeductions: 0, employerLiability: 0, otherEmployerCosts: 0, method: "BANK_TRANSFER", status: "DRAFT",
   checkNumber: "", bankRef: "", notes: "",
 };
 
@@ -49,7 +50,7 @@ const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency",
 
 const NUMERIC_FIELDS = [
   "hours", "overtimeHours", "rate", "bonus", "commission", "allowance",
-  "tax", "insurance", "retirement", "otherDeductions", "employerLiability",
+  "tax", "insurance", "retirement", "otherDeductions", "employerLiability", "otherEmployerCosts",
 ] as const;
 
 /**
@@ -88,7 +89,7 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
       setValues((s) => ({ ...s, [k]: v }));
     };
 
-  const { gross, net, expense } = calcPayroll(values);
+  const { totalPay, net, expense } = calcPayroll(values);
 
   const missing = [
     !values.employeeId ? "employee" : null,
@@ -105,9 +106,9 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
           {/* The running totals sit with the Save button — the figures being
               committed should be visible at the moment of committing them. */}
           <div className="mr-auto flex flex-wrap items-center gap-5">
-            <Total label="Gross" value={money(gross)} />
-            <Total label="Net" value={money(net)} strong />
-            <Total label="Expense" value={money(expense)} />
+            <Total label="Total pay" value={money(totalPay)} />
+            <Total label="Net pay" value={money(net)} strong />
+            <Total label="Total expenses" value={money(expense)} />
           </div>
           {missing.length > 0 && (
             <span className="self-center text-[12.5px] text-muted">Still needed: {missing.join(" and ")}</span>
@@ -187,6 +188,9 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
         <Field label="Employer liability" hint="Employer cost, not deducted">
           <input type="number" step="0.01" min={0} className={formInput} value={values.employerLiability ?? ""} onChange={set("employerLiability")} />
         </Field>
+        <Field label="Other employer costs" hint="Employer-paid, beyond liability">
+          <input type="number" step="0.01" min={0} className={formInput} value={values.otherEmployerCosts ?? ""} onChange={set("otherEmployerCosts")} />
+        </Field>
         {values.method === "CHECK" && (
           <Field label="Check number">
             <input className={formInput} placeholder="e.g. 10245" value={values.checkNumber ?? ""} onChange={set("checkNumber")} />
@@ -200,7 +204,7 @@ export function PayrollDialog({ title, initial, onCancel, onSave, isPending, err
       </FormSection>
 
       <FormSection title="Deductions" columns={4}>
-        <Field label="Tax">
+        <Field label="Tax withheld">
           <input type="number" step="0.01" min={0} className={formInput} value={values.tax ?? ""} onChange={set("tax")} />
         </Field>
         <Field label="Insurance">

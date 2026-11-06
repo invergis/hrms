@@ -4,6 +4,7 @@ import { calcPayroll } from "@invergis/shared";
 import { periodFor } from "../timesheets/timesheet-period";
 import { buildChecklist, monthBounds } from "./operations-checklist";
 import { refreshOverdue } from "../vendor-invoices/vendor-invoice.sync";
+import { cents, FINALIZED_PAYROLL, OPERATING_EXPENSE, payrollFigures } from "../payroll/payroll.calc";
 
 // Ports the old app's renderSummary()/renderRank()/renderChart()/companyTotals()
 // logic 1:1 — same bucketing (last 6 months), same profit/margin math — but
@@ -34,21 +35,23 @@ export class DashboardService {
     const [employees, expenses, c2c] = await Promise.all([
       this.prisma.client.employee.findMany({
         where: { companyId, deleted: "NONE" },
-        include: { payrollRecords: true, revenueRecords: true },
+        include: { payrollRecords: { where: FINALIZED_PAYROLL }, revenueRecords: true },
       }),
       // Queried directly rather than via the employee include below — company
       // expenses (no employeeId) wouldn't be reachable through that relation.
-      this.prisma.client.expenseRecord.findMany({ where: { companyId }, select: { amount: true } }),
+      // Payroll's own rows are left out: payrollTotal already counts them.
+      this.prisma.client.expenseRecord.findMany({ where: { companyId, ...OPERATING_EXPENSE }, select: { amount: true } }),
       this.c2cRevenue(companyId),
     ]);
 
-    let payrollTotal = 0, w2Revenue = 0, w2Received = 0;
+    let payrollTotal = 0, employerOwed = 0, w2Revenue = 0, w2Received = 0;
     const invoiceNumbers = new Set<string>();
     let activeCount = 0;
 
     for (const e of employees) {
       if (e.status === "ACTIVE") activeCount++;
       payrollTotal += e.payrollRecords.reduce((s, p) => s + Number(p.payrollExpense), 0);
+      employerOwed += e.payrollRecords.reduce((s, p) => s + payrollFigures(p).employerBalance, 0);
       w2Revenue += e.revenueRecords.reduce((s, r) => s + Number(r.revenueAmount), 0);
       w2Received += e.revenueRecords.reduce((s, r) => s + Number(r.amountReceived), 0);
       e.revenueRecords.forEach((r) => invoiceNumbers.add(r.invoiceNumber));
@@ -79,6 +82,9 @@ export class DashboardService {
       employeeCount: showEmployees ? employees.length : null,
       activeEmployeeCount: showEmployees ? activeCount : null,
       payrollCost: showPayroll ? payrollTotal : null,
+      // Already inside payrollCost and so inside profit: this is cash still to
+      // go out, not a further cost.
+      employerLiabilityOwed: showPayroll ? cents(employerOwed) : null,
       expenseCost: showExpenses ? expenseTotal : null,
       revenueTotal: showRevenue ? revenueTotal : null,
       w2Revenue: showRevenue ? w2Revenue : null,
@@ -102,7 +108,7 @@ export class DashboardService {
 
     const [payroll, revenue, c2c, expenses] = await Promise.all([
       this.prisma.client.payrollRecord.findMany({
-        where: { employee: { companyId } },
+        where: { employee: { companyId }, ...FINALIZED_PAYROLL },
         select: { payrollDate: true, payrollExpense: true },
       }),
       this.prisma.client.revenueRecord.findMany({
@@ -111,7 +117,7 @@ export class DashboardService {
       }),
       this.c2cRevenue(companyId),
       this.prisma.client.expenseRecord.findMany({
-        where: { companyId },
+        where: { companyId, ...OPERATING_EXPENSE },
         select: { expenseDate: true, amount: true },
       }),
     ]);
@@ -162,7 +168,7 @@ export class DashboardService {
       canSee("INVOICES") ? this.invoiceProgress(companyId, start, end) : null,
       canSee("EXPENSES")
         ? this.prisma.client.expenseRecord.findMany({
-            where: { companyId, expenseDate: { gte: start, lte: end } },
+            where: { companyId, ...OPERATING_EXPENSE, expenseDate: { gte: start, lte: end } },
             select: { approvalStatus: true },
           })
         : null,
@@ -257,7 +263,11 @@ export class DashboardService {
 
     const employees = await this.prisma.client.employee.findMany({
       where: { companyId, deleted: "NONE" },
-      include: { payrollRecords: true, expenseRecords: true, revenueRecords: true },
+      include: {
+        payrollRecords: { where: FINALIZED_PAYROLL },
+        expenseRecords: { where: OPERATING_EXPENSE },
+        revenueRecords: true,
+      },
     });
 
     const ranked = employees

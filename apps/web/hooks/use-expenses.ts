@@ -20,6 +20,8 @@ export interface ExpenseListItem {
   client?: string | null;
   description?: string | null;
   notes?: string | null;
+  payrollRecordId?: string | null;
+  payrollRecord?: { id: string; payrollCode: string; status: string } | null;
 }
 
 export interface ExpenseSummary {
@@ -29,6 +31,11 @@ export interface ExpenseSummary {
   pendingAmount: number;
   approvedCount: number;
   paidAmount: number;
+  payrollCompensation: number;
+  employerLiability: number;
+  otherEmployerCosts: number;
+  operatingExpenses: number;
+  employerLiabilityUnpaid: number;
 }
 
 function buildQuery(params: Record<string, unknown>) {

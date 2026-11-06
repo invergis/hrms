@@ -23,6 +23,8 @@ export interface ReportPreview {
     totalCost: number;
     totalProfit: number;
     payrollCost: number;
+    employerLiability: number;
+    employerLiabilityUnpaid: number;
     expenseCost: number;
     margin: number;
     employeeCount: number;

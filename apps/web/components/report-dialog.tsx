@@ -178,6 +178,11 @@ export function ReportDialog({ onCancel, onSave, isPending, error }: Props) {
                 <div className="mt-2 text-[12px] text-muted">
                   {totals.employeeCount} employees · {totals.payrollCount} payroll · {totals.expenseCount} expenses · {totals.revenueCount} invoices · {totals.margin.toFixed(1)}% margin
                 </div>
+                {totals.payrollCount > 0 && (
+                  <div className="mt-1 text-[12px] text-muted">
+                    Payroll {money(totals.payrollCost)}, incl. {money(totals.employerLiability)} employer liability ({money(totals.employerLiabilityUnpaid)} unpaid) · Other expenses {money(totals.expenseCost)}
+                  </div>
+                )}
                 {totals.c2cPaymentCount > 0 && (
                   <div className="mt-1 text-[12px] text-muted">
                     {totals.c2cPaymentCount} C2C payment{totals.c2cPaymentCount === 1 ? "" : "s"} · {money(totals.c2cPaymentTotal)} total (separate from W2 cost above)

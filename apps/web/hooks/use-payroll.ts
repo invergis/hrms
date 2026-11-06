@@ -17,6 +17,17 @@ export interface PayrollListItem {
   gross: number;
   net: number;
   expense: number;
+  totalPay: number;
+  taxWithheld: number;
+  otherDeductions: number;
+  netPay: number;
+  employerLiability: number;
+  otherEmployerCosts: number;
+  totalExpenses: number;
+  employerBalance: number;
+  employerPaymentStatus: "NOT_DUE" | "UNPAID" | "PARTIAL" | "PAID";
+  checkNumber?: string | null;
+  bankRef?: string | null;
 }
 
 export interface PayrollListResult {
@@ -27,9 +38,12 @@ export interface PayrollListResult {
 }
 
 export interface PayrollSummary {
-  totalGross: number;
+  totalPay: number;
+  totalTaxWithheld: number;
   totalNet: number;
+  totalEmployerLiability: number;
   totalExpense: number;
+  employerLiabilityUnpaid: number;
   uniqueEmployees: number;
   pending: number;
   completed: number;
@@ -58,6 +72,13 @@ function buildQuery(params: PayrollListParams) {
   return qs ? `?${qs}` : "";
 }
 
+/** Payroll changes reach Expenses, the dashboard and employee profitability. */
+function invalidatePayrollViews(qc: ReturnType<typeof useQueryClient>) {
+  for (const queryKey of [["payroll"], ["expenses"], ["dashboard"], ["employees"]]) {
+    qc.invalidateQueries({ queryKey });
+  }
+}
+
 export function usePayrollList(params: PayrollListParams) {
   return useQuery({
     queryKey: ["payroll", params],
@@ -76,7 +97,7 @@ export function useCreatePayroll() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.post("/api/payroll", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll"] }),
+    onSuccess: () => invalidatePayrollViews(qc),
   });
 }
 
@@ -84,7 +105,7 @@ export function useUpdatePayroll(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => apiFetchClient.put(`/api/payroll/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll"] }),
+    onSuccess: () => invalidatePayrollViews(qc),
   });
 }
 
@@ -92,7 +113,7 @@ export function useDuplicatePayroll() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.post(`/api/payroll/${id}/duplicate`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll"] }),
+    onSuccess: () => invalidatePayrollViews(qc),
   });
 }
 
@@ -100,7 +121,7 @@ export function useDeletePayroll() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiFetchClient.delete(`/api/payroll/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["payroll"] }),
+    onSuccess: () => invalidatePayrollViews(qc),
   });
 }
 
@@ -127,9 +148,36 @@ export function useApprovePayroll() {
       apiFetchClient.post<{ approved: number; skipped: number; totalNet: number; skippedCodes: string[] }>(
         "/api/payroll/approve", { ids },
       ),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["payroll"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-    },
+    onSuccess: () => invalidatePayrollViews(qc),
+  });
+}
+
+export function usePayEmployerLiability() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (target: { ids?: string[]; periodStart?: string; periodEnd?: string }) =>
+      apiFetchClient.post<{ paid: number; totalPaid: number }>("/api/payroll/employer-liability/pay", target),
+    onSuccess: () => invalidatePayrollViews(qc),
+  });
+}
+
+export interface PayrollReportRow {
+  key: string;
+  label: string;
+  records: number;
+  totalPay: number;
+  taxWithheld: number;
+  otherDeductions: number;
+  netPay: number;
+  employerLiability: number;
+  otherEmployerCosts: number;
+  totalExpenses: number;
+  employerBalance: number;
+}
+
+export function usePayrollReport(groupBy: "month" | "employee") {
+  return useQuery({
+    queryKey: ["payroll", "report", groupBy],
+    queryFn: () => apiFetchClient.get<{ groupBy: string; rows: PayrollReportRow[] }>(`/api/payroll/report?groupBy=${groupBy}`),
   });
 }

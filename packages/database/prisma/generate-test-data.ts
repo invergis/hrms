@@ -221,7 +221,7 @@ async function main() {
           hours, overtimeHours: overtime, rate,
           bonus, commission, allowance,
           tax, insurance, retirement, otherDeductions: 0, employerLiability,
-          grossPay: gross, netPay: net, payrollExpense: gross + employerLiability,
+          grossPay: gross, netPay: net, payrollExpense: gross + bonus + commission + allowance + employerLiability,
           method: pick(["BANK_TRANSFER","BANK_TRANSFER","BANK_TRANSFER","CHECK"]) as PaymentMethod,
           status: m === 0 && chance(30) ? "PENDING" : "PAID" as PayrollStatus,
         },

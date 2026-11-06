@@ -66,7 +66,10 @@ export function FinancialSummary({ summary, monthly }: {
     });
   }
   if (show(summary?.payrollCost)) {
-    figures.push({ key: "payroll", label: "Payroll cost", value: loading ? "…" : money(summary!.payrollCost!), note: "Incl. employer liability" });
+    figures.push({ key: "payroll", label: "Payroll cost", value: loading ? "…" : money(summary!.payrollCost!), note: "Finalized, incl. employer liability" });
+  }
+  if (show(summary?.employerLiabilityOwed)) {
+    figures.push({ key: "liability", label: "Employer liability owed", value: loading ? "…" : money(summary!.employerLiabilityOwed!), note: "Unpaid, already in payroll cost" });
   }
   if (show(summary?.c2cCost)) {
     figures.push({
@@ -76,7 +79,7 @@ export function FinancialSummary({ summary, monthly }: {
     });
   }
   if (show(summary?.expenseCost)) {
-    figures.push({ key: "expenses", label: "Expenses", value: loading ? "…" : money(summary!.expenseCost!), note: "Employee & company" });
+    figures.push({ key: "expenses", label: "Expenses", value: loading ? "…" : money(summary!.expenseCost!), note: "Employee & company, excl. payroll" });
   }
   if (show(summary?.employeeCount)) {
     figures.push({

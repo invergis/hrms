@@ -21,6 +21,7 @@ export class UpsertPayrollDto {
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) retirement?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) otherDeductions?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) employerLiability?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(0) otherEmployerCosts?: number;
   @ApiProperty({ enum: PaymentMethod }) @IsEnum(PaymentMethod) method!: PaymentMethod;
   @ApiProperty({ enum: PayrollStatus }) @IsEnum(PayrollStatus) status!: PayrollStatus;
   @ApiPropertyOptional() @IsOptional() @IsString() checkNumber?: string;

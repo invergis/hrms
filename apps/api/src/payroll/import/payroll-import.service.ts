@@ -1,3 +1,4 @@
+import { cents } from "../payroll.calc";
 import { Injectable, BadRequestException, NotFoundException, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuditService } from "../../audit/audit.service";
@@ -547,6 +548,10 @@ export class PayrollImportService {
         // The file gives totals, not an hourly rate; derive one so the record
         // is consistent with manually entered payroll.
         const rate = hours > 0 ? Math.round((gross / hours) * 100) / 100 : gross;
+        // A file total above gross + liability is other employer-paid cost.
+        // One below it was already flagged at review; the formula wins.
+        const liability = Number(item.employerLiability);
+        const otherEmployerCosts = Math.max(0, cents(Number(item.totalExpense) - gross - liability));
 
         // Rows can carry their own check date, so the pay month comes from
         // this item's date, not the batch's. Month/year use UTC getters
@@ -592,10 +597,11 @@ export class PayrollImportService {
             insurance: 0,
             retirement: 0,
             otherDeductions: Number(item.deductions),
-            employerLiability: Number(item.employerLiability),
+            employerLiability: liability,
+            otherEmployerCosts,
             grossPay: gross,
             netPay: Number(item.netPay),
-            payrollExpense: Number(item.totalExpense),
+            payrollExpense: cents(gross + liability + otherEmployerCosts),
             method: paymentMethodFrom(item.rawPaymentDetails),
             checkNumber: checkNumberFrom(item.rawPaymentDetails),
             status: "PENDING", // imported payroll still needs the usual approval

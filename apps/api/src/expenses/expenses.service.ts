@@ -1,8 +1,12 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { UpsertExpenseDto } from "./dto/expense.dto";
 import { Prisma } from "@prisma/client";
+import { FINALIZED_PAYROLL, PAYROLL_EXPENSE_CATEGORIES, payrollFigures } from "../payroll/payroll.calc";
+
+const RESERVED_CATEGORIES: readonly string[] = Object.values(PAYROLL_EXPENSE_CATEGORIES);
+const PAYROLL_MANAGED = "This expense comes from payroll. Change it on the payroll record.";
 
 export interface ListExpensesQuery {
   search?: string;
@@ -52,7 +56,10 @@ export class ExpensesService {
         orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: { employee: { select: { id: true, name: true, initials: true } } },
+        include: {
+          employee: { select: { id: true, name: true, initials: true } },
+          payrollRecord: { select: { id: true, payrollCode: true, status: true } },
+        },
       }),
     ]);
 
@@ -60,8 +67,15 @@ export class ExpensesService {
   }
 
   async summary(companyId: string) {
-    const records = await this.prisma.client.expenseRecord.findMany({ where: { companyId } });
+    const [all, payroll] = await Promise.all([
+      this.prisma.client.expenseRecord.findMany({ where: { companyId } }),
+      this.prisma.client.payrollRecord.findMany({ where: { employee: { companyId }, ...FINALIZED_PAYROLL } }),
+    ]);
+    // Voided rows stay listed for the audit trail but are no longer expenses.
+    const records = all.filter((r) => r.approvalStatus !== "VOIDED");
     const total = records.reduce((s, r) => s + Number(r.amount), 0);
+    const byComponent = (component: string) =>
+      records.filter((r) => r.payrollComponent === component).reduce((s, r) => s + Number(r.amount), 0);
     const pending = records.filter((r) => r.approvalStatus === "PENDING");
     const approved = records.filter((r) => r.approvalStatus === "APPROVED");
     const paid = records.filter((r) => r.approvalStatus === "PAID");
@@ -72,19 +86,29 @@ export class ExpensesService {
       pendingAmount: pending.reduce((s, r) => s + Number(r.amount), 0),
       approvedCount: approved.length,
       paidAmount: paid.reduce((s, r) => s + Number(r.amount), 0),
+      payrollCompensation: byComponent("EMPLOYEE_COMPENSATION"),
+      employerLiability: byComponent("EMPLOYER_LIABILITY"),
+      otherEmployerCosts: byComponent("OTHER_EMPLOYER_COST"),
+      operatingExpenses: records.filter((r) => !r.payrollRecordId).reduce((s, r) => s + Number(r.amount), 0),
+      // From the payroll records, which know about part-paid balances.
+      employerLiabilityUnpaid: payroll.reduce((s, p) => s + payrollFigures(p).employerBalance, 0),
     };
   }
 
   async findOne(companyId: string, id: string) {
     const record = await this.prisma.client.expenseRecord.findFirst({
       where: { id, companyId },
-      include: { employee: { select: { id: true, name: true, initials: true } } },
+      include: {
+        employee: { select: { id: true, name: true, initials: true } },
+        payrollRecord: { select: { id: true, payrollCode: true, status: true } },
+      },
     });
     if (!record) throw new NotFoundException("Expense record not found.");
     return record;
   }
 
   async create(companyId: string, actorId: string, dto: UpsertExpenseDto) {
+    assertNotReservedCategory(dto.category);
     if (dto.employeeId) await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const record = await this.prisma.client.expenseRecord.create({
       data: {
@@ -112,7 +136,8 @@ export class ExpensesService {
   }
 
   async update(companyId: string, actorId: string, id: string, dto: UpsertExpenseDto) {
-    await this.assertExists(companyId, id);
+    assertNotReservedCategory(dto.category);
+    await this.assertManual(companyId, id);
     if (dto.employeeId) await this.assertEmployeeInCompany(companyId, dto.employeeId);
     const record = await this.prisma.client.expenseRecord.update({
       where: { id },
@@ -141,7 +166,7 @@ export class ExpensesService {
   /** Quick approve/reject action from the list, mirroring the original app's
    *  inline approval buttons. */
   async setApproval(companyId: string, actorId: string, id: string, approvalStatus: "APPROVED" | "REJECTED" | "PAID") {
-    const existing = await this.assertExists(companyId, id);
+    const existing = await this.assertManual(companyId, id);
     const record = await this.prisma.client.expenseRecord.update({
       where: { id },
       data: { approvalStatus, approvedById: actorId },
@@ -151,7 +176,7 @@ export class ExpensesService {
   }
 
   async delete(companyId: string, actorId: string, id: string) {
-    const record = await this.assertExists(companyId, id);
+    const record = await this.assertManual(companyId, id);
     await this.prisma.client.expenseRecord.delete({ where: { id } });
     await this.auditService.log({ companyId, userId: actorId, action: "Deleted", module: "Expenses", details: `Deleted expense ${record.expenseCode}` });
     return { deleted: true };
@@ -163,9 +188,23 @@ export class ExpensesService {
     return record;
   }
 
+  /** Payroll-linked rows are written only by syncPayrollExpenses. Editing one
+   *  here would break its match with the payroll record it mirrors. */
+  private async assertManual(companyId: string, id: string) {
+    const record = await this.assertExists(companyId, id);
+    if (record.payrollRecordId) throw new BadRequestException(PAYROLL_MANAGED);
+    return record;
+  }
+
   private async assertEmployeeInCompany(companyId: string, employeeId: string) {
     const employee = await this.prisma.client.employee.findFirst({ where: { id: employeeId, companyId } });
     if (!employee) throw new NotFoundException("Employee not found.");
     return employee;
+  }
+}
+
+function assertNotReservedCategory(category: string) {
+  if (RESERVED_CATEGORIES.includes(category)) {
+    throw new BadRequestException(`"${category}" is used for payroll expenses, which are created from payroll.`);
   }
 }

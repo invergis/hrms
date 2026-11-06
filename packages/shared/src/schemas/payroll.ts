@@ -19,6 +19,7 @@ export const payrollSchema = z
     retirement: z.coerce.number().nonnegative(),
     otherDeductions: z.coerce.number().nonnegative(),
     employerLiability: z.coerce.number().nonnegative(),
+    otherEmployerCosts: z.coerce.number().nonnegative().default(0),
     method: z.enum(["BANK_TRANSFER", "CHECK", "CASH", "CREDIT_CARD", "COMPANY_CARD", "ONLINE_PAYMENT", "CHEQUE"]),
     checkNumber: z.string().optional(),
     bankRef: z.string().optional(),
@@ -31,16 +32,19 @@ export const payrollSchema = z
   });
 export type PayrollInput = z.infer<typeof payrollSchema>;
 
-// gross = hours*rate + overtime*rate*1.5; net = gross + bonus + commission + allowance
-// - tax - insurance - retirement - otherDeductions; expense = gross + employerLiability.
-// (identical to calcPayroll() in the original app — kept as the single source of truth)
+// gross = hours*rate + overtime*rate*1.5; totalPay = gross + bonus + commission + allowance;
+// net = totalPay - tax - insurance - retirement - otherDeductions;
+// expense = totalPay + employerLiability + otherEmployerCosts.
+// Mirrors apps/api/src/payroll/payroll.calc.ts.
 export function calcPayroll(v: {
   hours: number; overtimeHours: number; rate: number; bonus: number; commission: number;
   allowance: number; tax: number; insurance: number; retirement: number; otherDeductions: number;
-  employerLiability: number;
+  employerLiability: number; otherEmployerCosts?: number;
 }) {
-  const gross = v.hours * v.rate + v.overtimeHours * v.rate * 1.5;
-  const net = gross + v.bonus + v.commission + v.allowance - v.tax - v.insurance - v.retirement - v.otherDeductions;
-  const expense = gross + v.employerLiability;
-  return { gross, net, expense };
+  const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const gross = cents(v.hours * v.rate + v.overtimeHours * v.rate * 1.5);
+  const totalPay = cents(gross + v.bonus + v.commission + v.allowance);
+  const net = cents(totalPay - v.tax - v.insurance - v.retirement - v.otherDeductions);
+  const expense = cents(totalPay + v.employerLiability + (v.otherEmployerCosts ?? 0));
+  return { gross, totalPay, net, expense };
 }
