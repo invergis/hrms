@@ -253,8 +253,8 @@ export default function EmployeeProfilePage() {
 
 function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void }) {
   const { data: activity } = useEmployeeActivity(e.id);
-  // The other cards stay all-time; this period applies to Cash Surplus only, so
-  // its note spells out the two figures behind the selected period.
+  // This period applies to Cash Surplus, Total pay and Employer liability; the
+  // other cards stay all-time. Cash Surplus's note spells out its two figures.
   const [period, setPeriod] = useState<SurplusPeriod>("all");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const range = period === "all" ? {} : period === "custom" ? custom : periodRange(period);
@@ -270,6 +270,10 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
     <span className="metric-note-neutral">
       {customProblem ?? (surplus ? `${formatMoney(surplus.paymentsReceived)} received − ${formatMoney(surplus.payrollCost)} payroll` : "")}
     </span>
+  );
+  const periodValue = (amount?: number) => customProblem ? "—" : !surplus ? "…" : formatMoney(amount ?? 0);
+  const periodNote = (text: string) => (
+    <span className="metric-note-neutral">{customProblem ?? text}</span>
   );
   const facts: [string, React.ReactNode][] = [
     ["Job title", e.title],
@@ -310,7 +314,7 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
             <h2 className="m-0 text-[15px] font-semibold">Financial summary</h2>
             <div className="flex flex-wrap items-center gap-2">
               <label className="filter-label flex items-center gap-2">
-                CASH SURPLUS PERIOD
+                PERIOD
                 <select value={period} onChange={(ev) => setPeriod(ev.target.value as SurplusPeriod)} className="input">
                   <option value="month">This month</option>
                   <option value="previous">Previous month</option>
@@ -347,6 +351,8 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
                   </span>
                 </span>
               )],
+              ["Total pay", periodValue(surplus?.totalPay), periodNote("Tax withheld + deductions + net pay")],
+              ["Employer liability", periodValue(surplus?.employerLiability), periodNote("Employer taxes and contributions")],
               ["Cash surplus", surplusValue, surplusNote],
               ["Outstanding", money(e.outstanding ?? 0), (
                 <span key="n" className="metric-note-neutral">Invoiced but not yet paid</span>
@@ -358,6 +364,12 @@ function Overview({ e, onOpen }: { e: EmployeeDetail; onOpen: (t: TabId) => void
                 <div className="min-w-0">
                   <div className="metric-label">
                     {label}
+                    {label === "Total pay" && (
+                      <InfoTip text="Tax withheld + employee deductions + net pay, on finalized payroll in the selected period. Excludes employer taxes and liabilities." />
+                    )}
+                    {label === "Employer liability" && (
+                      <InfoTip text="Employer payroll taxes and contributions on finalized payroll in the selected period, such as employer Social Security, Medicare, FUTA and SUTA. Excludes employee withholdings and other employer costs. Counted once per payroll record." />
+                    )}
                     {label === "Cash surplus" && (
                       <InfoTip text="Payments actually received for this employee, minus payroll cost including employer liabilities. Partial payments count on the day they arrive. Only finalized payroll counts. Not profit or a bank balance." />
                     )}
