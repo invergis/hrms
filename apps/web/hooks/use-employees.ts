@@ -172,9 +172,14 @@ export interface EmployeeCashSurplus {
   paymentsReceived: number;
   payrollCost: number;
   cashSurplus: number;
+  /** Tax withheld + employee deductions + net pay on finalized payroll. */
+  totalPay: number;
+  /** Employer taxes and contributions on finalized payroll. */
+  employerLiability: number;
 }
 
-/** Payments received minus payroll cost. No dates means all time. */
+/** Payments received minus payroll cost, plus that payroll's pay and employer
+ *  liability. No dates means all time. */
 export function useEmployeeCashSurplus(id: string, range: { from?: string; to?: string }, enabled = true) {
   const q = new URLSearchParams();
   if (range.from) q.set("from", range.from);

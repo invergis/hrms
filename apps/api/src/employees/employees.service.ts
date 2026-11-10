@@ -1,5 +1,5 @@
 import { FINALIZED_PAYROLL, OPERATING_EXPENSE } from "../payroll/payroll.calc";
-import { employeeCashSurplus, inRange, parseRange, receivedCents, toCents } from "../common/cash-surplus";
+import { employeeCashSurplus, fromCents, inRange, parseRange, receivedCents, toCents } from "../common/cash-surplus";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -215,13 +215,22 @@ export class EmployeesService {
   }
 
   /** Payments received minus payroll cost for one employee, optionally over a
-   *  date range (see common/cash-surplus.ts for the rules). */
+   *  date range (see common/cash-surplus.ts for the rules). Also returns the
+   *  two halves of that payroll cost the profile breaks out: pay to the
+   *  employee and employer liability, both from finalized payroll by pay date. */
   async cashSurplus(companyId: string, id: string, query: { from?: string; to?: string }) {
     const range = parseRange(query.from, query.to);
     const employee = await this.prisma.client.employee.findFirst({
       where: { id, companyId },
       select: {
-        payrollRecords: { where: FINALIZED_PAYROLL, select: { payrollExpense: true, payrollDate: true } },
+        payrollRecords: {
+          where: FINALIZED_PAYROLL,
+          select: {
+            payrollExpense: true, payrollDate: true,
+            tax: true, insurance: true, retirement: true, otherDeductions: true, netPay: true,
+            employerLiability: true,
+          },
+        },
         revenueRecords: {
           select: {
             id: true, amountReceived: true, receivedDate: true,
@@ -242,10 +251,20 @@ export class EmployeesService {
     });
     if (!employee) throw new NotFoundException("Employee not found.");
 
-    const payrollCents = employee.payrollRecords
-      .filter((p) => inRange(p.payrollDate, range))
-      .reduce((s, p) => s + toCents(p.payrollExpense), 0);
-    return { ...range, ...employeeCashSurplus(receivedCents(employee.revenueRecords, range), payrollCents) };
+    const payroll = employee.payrollRecords.filter((p) => inRange(p.payrollDate, range));
+    const sum = (amount: (p: (typeof payroll)[number]) => unknown[]) =>
+      payroll.reduce((s, p) => s + amount(p).reduce<number>((t, v) => t + toCents(v), 0), 0);
+    const payrollCents = sum((p) => [p.payrollExpense]);
+    return {
+      ...range,
+      ...employeeCashSurplus(receivedCents(employee.revenueRecords, range), payrollCents),
+      // Everything paid out on the employee's behalf: tax withheld + employee
+      // deductions (insurance, retirement, other) + net pay. Employer taxes are excluded.
+      totalPay: fromCents(sum((p) => [p.tax, p.insurance, p.retirement, p.otherDeductions, p.netPay])),
+      // Employer-side taxes and contributions only. Employee withholdings and
+      // other employer costs are not part of it.
+      employerLiability: fromCents(sum((p) => [p.employerLiability])),
+    };
   }
 
   // ------------------------------ Documents ------------------------------

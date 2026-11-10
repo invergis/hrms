@@ -119,3 +119,39 @@ describe("EmployeesService.delete", () => {
     );
   });
 });
+
+describe("EmployeesService.cashSurplus payroll breakdown", () => {
+  const payroll = (payrollDate: string, v: Record<string, string>) => ({
+    payrollDate: new Date(payrollDate), tax: "0", insurance: "0", retirement: "0", otherDeductions: "0", netPay: "0",
+    employerLiability: "0", payrollExpense: "0", ...v,
+  });
+  const make = (payrollRecords: unknown[]) => {
+    const prisma: any = {
+      client: { employee: { findFirst: jest.fn().mockResolvedValue({ payrollRecords, revenueRecords: [] }) } },
+    };
+    return { prisma, service: new EmployeesService(prisma, {} as any, {} as any) };
+  };
+
+  const records = [
+    // Total pay = tax 150.10 + deductions (50.20 + 25 + 10) + net 850 = 1,085.30; liability 83.03.
+    payroll("2026-10-15", { tax: "150.10", insurance: "50.20", retirement: "25", otherDeductions: "10", netPay: "850",
+      employerLiability: "83.03", payrollExpense: "1208.33" }),
+    payroll("2026-11-01", { tax: "300", netPay: "1700", employerLiability: "153", payrollExpense: "2153" }),
+  ];
+
+  it("totals tax withheld + employee deductions + net pay, and employer liability, on finalized payroll", async () => {
+    const { service, prisma } = make(records);
+    const result = await service.cashSurplus("c", "e", {});
+    expect(result.totalPay).toBe(3085.3);
+    expect(result.employerLiability).toBe(236.03);
+    expect(result.payrollCost).toBe(3361.33);
+    expect(prisma.client.employee.findFirst.mock.calls[0][0].select.payrollRecords.where).toEqual({ status: "PAID" });
+  });
+
+  it("applies the date range by pay date, inclusive", async () => {
+    const { service } = make(records);
+    const result = await service.cashSurplus("c", "e", { from: "2026-10-01", to: "2026-10-31" });
+    expect(result.totalPay).toBe(1085.3);
+    expect(result.employerLiability).toBe(83.03);
+  });
+});
